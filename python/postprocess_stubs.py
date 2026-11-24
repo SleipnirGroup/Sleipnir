@@ -10,8 +10,9 @@ stubgen can't express some things the bindings support at runtime:
    ComplexSubmatrix converts to ComplexMatrix. Every RealMatrix parameter also
    accepts a RealSubmatrix, and every ComplexMatrix parameter also accepts a
    ComplexSubmatrix. Every Real parameter also accepts a float, and every
-   Complex parameter also accepts a complex and a Real. Return types and callback arguments are left alone since those are
-   never widened types.
+   Complex parameter also accepts a complex and a Real. Return types, callback
+   arguments, and the parameters of methods Python classes override
+   (Manifold's) are left alone since those are never widened types.
    Sparse matrix parameters annotated as scipy.sparse.csc_matrix also accept
    scipy.sparse.csr_matrix.
 2. Sparse matrices are annotated as scipy.sparse.csc_matrix[float] or
@@ -136,6 +137,10 @@ class Widening:
     widened: str
 
 
+# Classes whose methods Python classes override. C++ calls the overrides with
+# exactly the annotated types, so widening them would reject valid overrides.
+OVERRIDABLE_CLASSES = {"Manifold"}
+
 # \1 is "sleipnir._sleipnir.autodiff." prefix or empty
 WIDENINGS = [
     Widening(
@@ -212,6 +217,9 @@ def widen_signatures(stub: str) -> str:
     # Group overloads by name within each module or class body
     overload_sets: dict[tuple[int, str], list[ast.FunctionDef]] = {}
     for node in ast.walk(ast.parse(stub)):
+        if isinstance(node, ast.ClassDef) and node.name in OVERRIDABLE_CLASSES:
+            continue
+
         for child in getattr(node, "body", []):
             if isinstance(child, ast.FunctionDef):
                 overload_sets.setdefault((id(node), child.name), []).append(child)

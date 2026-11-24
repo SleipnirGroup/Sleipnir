@@ -16,6 +16,7 @@
 
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
 #include <sleipnir/optimization/solver/options.hpp>
@@ -23,6 +24,7 @@
 #include "arity.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
+#include "py_manifold.hpp"
 #include "real_scalar.hpp"
 #include "real_vector_caster.hpp"
 #include "text_wrap.hpp"
@@ -153,6 +155,38 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
         return self.complex_decision_variable(rows, cols);
       },
       "rows"_a, "cols"_a = 1, DOC(slp, Problem, complex_decision_variable, 3));
+  cls.def(
+      "manifold_decision_variable",
+      [](Problem<double>& self, const Manifold<double>& manifold, int rows,
+         int cols) {
+        nb::object object = nb::find(&manifold);
+        return object.attr("point_type")(
+            object,
+            self.manifold_decision_variable(PyManifoldRef{manifold}, rows, cols)
+                .point);
+      },
+      "manifold"_a, "rows"_a, "cols"_a,
+      nb::sig("def manifold_decision_variable(self, manifold: Manifold, "
+              "rows: int, cols: int) -> typing.Any"),
+      R"doc(Creates a decision variable on a manifold in the optimization problem.
+
+The solver keeps the point on the manifold by stepping along it
+instead of through the ambient space, so no equality constraint is
+needed.
+
+The point has the initial value its point_type's constructor sets.
+
+Args:
+    manifold: The manifold.
+    rows: The number of rows in the point's matrix.
+    cols: The number of columns in the point's matrix.
+
+Returns:
+    The manifold's point_type, made of decision variables.
+
+Precondition:
+    manifold.tangent_size(rows, cols) ≥ 1.
+)doc");
   cls.def("real_parameter",
           nb::overload_cast<>(&Problem<double>::real_parameter),
           DOC(slp, Problem, real_parameter));
@@ -169,6 +203,34 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
         return self.complex_parameter(rows, cols);
       },
       "rows"_a, "cols"_a = 1, DOC(slp, Problem, complex_parameter, 3));
+  cls.def(
+      "manifold_parameter",
+      [](Problem<double>& self, const Manifold<double>& manifold, int rows,
+         int cols) {
+        nb::object object = nb::find(&manifold);
+        return object.attr("point_type")(
+            object,
+            self.manifold_parameter(PyManifoldRef{manifold}, rows, cols).point);
+      },
+      "manifold"_a, "rows"_a, "cols"_a,
+      nb::sig("def manifold_parameter(self, manifold: Manifold, rows: int, "
+              "cols: int) -> typing.Any"),
+      R"doc(Creates a parameter on a manifold in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+The point has the initial value its point_type's constructor sets.
+
+Args:
+    manifold: The manifold.
+    rows: The number of rows in the point's matrix.
+    cols: The number of columns in the point's matrix.
+
+Returns:
+    The manifold's point_type, made of parameters.
+)doc");
   for_each_type<RealScalar, const Real<double>&, const RealMatrix<double>&>(
       [&]<typename T> {
         cls.def(

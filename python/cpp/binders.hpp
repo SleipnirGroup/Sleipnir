@@ -12,6 +12,8 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/submatrix.hpp>
+#include <sleipnir/optimization/manifold/manifold.hpp>
+#include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/ocp.hpp>
 #include <sleipnir/optimization/ocp/dynamics_type.hpp>
 #include <sleipnir/optimization/ocp/timestep_method.hpp>
@@ -19,6 +21,8 @@
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
+
+#include "py_manifold.hpp"
 
 namespace nb = nanobind;
 
@@ -47,6 +51,9 @@ void bind_inequality_constraints(
 
 void bind_exit_status(nb::enum_<ExitStatus>& e);
 void bind_iteration_info(nb::class_<IterationInfo<double>>& cls);
+
+void bind_manifold(nb::class_<Manifold<double>, PyManifold>& cls);
+void bind_manifold_point(nb::class_<ManifoldPoint<double>>& cls);
 
 void bind_problem(nb::class_<Problem<double>>& cls);
 

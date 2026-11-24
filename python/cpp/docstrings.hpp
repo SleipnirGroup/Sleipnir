@@ -599,6 +599,10 @@ same. if_else() and the conversion to bool distinguish them.)doc";
 constexpr char mkd_doc_slp_IterationInfo[] =
 R"doc(Solver iteration information exposed to an iteration callback.
 
+If some decision variables lie on a manifold, x is the point in the
+ambient space, and the derivatives are with respect to the manifold's
+tangent space at x, so they have fewer columns than x has rows.
+
 Template Args:
     Scalar: Scalar type.)doc";
 
@@ -699,6 +703,153 @@ R"doc(Evaluates the Jacobian at wrt's value.
 
 Returns:
     The Jacobian at wrt's value.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold[] =
+R"doc(Base class for manifolds that decision variables can lie on.
+
+Derive from this class to define a manifold, then create decision
+variables on it with Problem::manifold_decision_variable(). A derived
+class must satisfy ManifoldLike.
+
+A point x on the manifold is a rows × cols matrix, which the solver
+stores as rows·cols entries in row-major order. Steps p are tangent
+vectors with tangent_size(rows, cols) entries.
+
+A derived class whose points always have the same number of rows
+and/or columns should declare `static constexpr int ROWS` and/or
+`static constexpr int COLS`. Problem::manifold_decision_variable() and
+Problem::manifold_parameter() then fill in those dimensions instead of
+taking them as arguments.
+
+Template Args:
+    Scalar: Scalar type.)doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint[] =
+R"doc(A point on a manifold, created by
+Problem::manifold_decision_variable() and
+Problem::manifold_parameter() for the manifold's Point type to wrap.
+
+Read and write the point with value() and set_value(). Build the cost
+and constraints from local_parameterization().
+
+Template Args:
+    Scalar: Scalar type.)doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_ManifoldPoint[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_cols[] =
+R"doc(Returns the number of columns in the point's matrix.
+
+Returns:
+    The number of columns in the point's matrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_local_parameterization[] =
+R"doc(Returns the local parameterization around the point, in terms of a
+step along the manifold.
+
+Build the cost and constraints from it.
+
+Returns:
+    The local parameterization around the point.
+
+)doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_m_ambient_coordinates[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_m_local_parameterization[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_rows[] =
+R"doc(Returns the number of rows in the point's matrix.
+
+Returns:
+    The number of rows in the point's matrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_set_value[] =
+R"doc(Sets the point's value.
+
+Args:
+    values: The values.
+
+Precondition:
+    values has as many rows and columns as the point.
+
+Precondition:
+    values is on the manifold.
+
+)doc";
+
+constexpr char mkd_doc_slp_ManifoldPoint_value[] =
+R"doc(Returns the point's value.
+
+Returns:
+    The point's value.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_log[] =
+R"doc(Computes logₓ(y), a tangent vector at x that points from x toward y.
+
+It must satisfy logₓ(Rₓ(p)) = p for p near 0. ‖logₓ(y)‖ should be the
+geodesic distance from x to y.
+
+Args:
+    rows [in]: The number of rows in the point's matrix.
+    cols [in]: The number of columns in the point's matrix.
+    x [in]: The point on the manifold the tangent space is at.
+    y [in]: The other point on the manifold.
+    result [out]: The tangent vector.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_retraction[] =
+R"doc(Computes the retraction Rₓ(αp), which maps a step back onto the
+manifold.
+
+It must satisfy Rₓ(0) = x, and its Jacobian ∂R/∂p at p = 0 must have
+full column rank. Rₓ(αp) should move x a distance proportional to
+α‖p‖, like an exponential map.
+
+Args:
+    rows [in]: The number of rows in the point's matrix.
+    cols [in]: The number of columns in the point's matrix.
+    x [in]: The point on the manifold.
+    α [in]: The step size [0, 1].
+    p [in]: The tangent vector.
+    result [out]: The retracted point.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_retraction_taylor[] =
+R"doc(Returns the second-order Taylor polynomial of Rₓ(p) about p = 0, as an
+expression of x and p.
+
+It must match retraction() to second order at p = 0.
+
+Args:
+    x: The point's decision variables as a rows × cols matrix.
+    p: The tangent variables.
+
+Returns:
+    The polynomial as a rows × cols matrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_tangent_size[] =
+R"doc(Returns the dimension of the tangent space at a point whose matrix is
+rows × cols.
+
+Args:
+    rows: The number of rows in the point's matrix.
+    cols: The number of columns in the point's matrix.
+
+Returns:
+    The dimension of the tangent space, which is at least 1.
 
 )doc";
 
@@ -1994,7 +2145,9 @@ R"doc(The solver will stop once the error is below this tolerance.
 
 Defaults to the square root of the scalar type's machine epsilon.)doc";
 
-constexpr char mkd_doc_slp_Problem[] =
+constexpr char mkd_doc_slp_Problem[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_2[] =
 R"doc(This class allows the user to pose a constrained nonlinear
 optimization problem in natural mathematical notation and solve it.
 
@@ -2022,7 +2175,7 @@ mathematical form and it'll be converted for them.
 Template Args:
     Scalar: Scalar type.)doc";
 
-constexpr char mkd_doc_slp_Problem_2[] = R"doc()doc";
+constexpr char mkd_doc_slp_Problem_3[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_Problem[] = R"doc(Constructs the optimization problem.)doc";
 
@@ -2191,6 +2344,58 @@ constexpr char mkd_doc_slp_Problem_m_inequality_constraints[] = R"doc()doc";
 constexpr char mkd_doc_slp_Problem_m_iteration_callbacks[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_m_persistent_iteration_callbacks[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_m_product_manifold[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_m_tangent_variables[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_manifold_decision_variable[] =
+R"doc(Creates a decision variable on a manifold in the optimization problem.
+
+The solver keeps the point on the manifold by stepping along it
+instead of through the ambient space, so no equality constraint is
+needed.
+
+The point has the initial value its Point type's constructor sets.
+
+Args:
+    manifold: The manifold. The problem stores a copy.
+    dimensions: The rows, then the columns, of the point's matrix,
+                omitting any the manifold fixes with ROWS or COLS.
+
+Template Args:
+    M: The manifold's type.
+
+Returns:
+    The manifold's Point, made of decision variables.
+
+Precondition:
+    manifold.tangent_size(rows, cols) ≥ 1 for the point's rows and
+    columns.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_manifold_parameter[] =
+R"doc(Creates a parameter on a manifold in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+The point has the initial value its Point type's constructor sets.
+
+Args:
+    manifold: The manifold.
+    dimensions: The rows, then the columns, of the point's matrix,
+                omitting any the manifold fixes with ROWS or COLS.
+
+Template Args:
+    M: The manifold's type.
+
+Returns:
+    The manifold's Point, made of parameters.
+
+)doc";
 
 constexpr char mkd_doc_slp_Problem_maximize[] =
 R"doc(Tells the solver to maximize the output of the given objective
@@ -3878,6 +4083,20 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_detail_gradient_tree_2[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_detail_point_shape[] =
+R"doc(Returns the rows and columns of a point's matrix on a manifold.
+
+Args:
+    dimensions: The rows, then the columns, omitting any M fixes.
+
+Template Args:
+    M: The manifold type.
+
+Returns:
+    The rows and columns of the point's matrix.
+
+)doc";
 
 constexpr char mkd_doc_slp_detail_solve[] =
 R"doc(Solves the matrix equation AX = B for X.
