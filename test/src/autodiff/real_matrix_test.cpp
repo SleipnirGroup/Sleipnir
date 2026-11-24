@@ -530,6 +530,65 @@ TEMPLATE_TEST_CASE("RealMatrix - trace()", "[RealMatrix]", SCALAR_TYPES) {
   CHECK(A.block(2, 0, 1, 1).trace().value() == T(7));
 }
 
+TEMPLATE_TEST_CASE("RealMatrix - norm() and squared_norm()", "[RealMatrix]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  // Vector
+  slp::RealVector<T> v{{T(2)}, {T(-3)}, {T(6)}};
+  CHECK(v.squared_norm().value() == T(49));
+  CHECK(v.norm().value() == T(7));
+
+  // Frobenius norm of a matrix
+  slp::RealMatrix<T> A{{T(3), T(4)}, {T(0), T(12)}};
+  CHECK(A.squared_norm().value() == T(169));
+  CHECK(A.norm().value() == T(13));
+
+  // Block
+  CHECK(A.row(0).squared_norm().value() == T(25));
+  CHECK(A.row(0).norm().value() == T(5));
+  CHECK(A[slp::all, slp::range(1, 2)].squared_norm().value() == T(160));
+}
+
+TEMPLATE_TEST_CASE("RealMatrix - dot()", "[RealMatrix]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::RealVector<T> a{{T(2)}, {T(1)}, {T(-1)}};
+  const Eigen::Vector3<T> b{T(-1), T(3), T(2)};
+
+  CHECK(a.dot(b).value() == T(-1));
+  CHECK(a.dot(a).value() == a.squared_norm().value());
+
+  // Row vector
+  CHECK(a.T().dot(b).value() == T(-1));
+
+  // Vector slice
+  CHECK(a[slp::first(2)].dot(b.head(2)).value() == T(1));
+}
+
+TEMPLATE_TEST_CASE("RealMatrix - cross()", "[RealMatrix]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::RealVector<T> a{{T(2)}, {T(1)}, {T(-1)}};
+  const Eigen::Vector3<T> b{T(-1), T(3), T(2)};
+  const Eigen::Vector3<T> expected{T(5), T(-3), T(7)};
+
+  CHECK(slp::cross(a, slp::RealVector<T>{b}).value() == expected);
+  CHECK(slp::cross(a, b).value() == expected);
+  CHECK(slp::cross(b, a).value() == -expected);
+  CHECK(slp::cross(a, a).value() == Eigen::Vector3<T>::Zero());
+
+  // Vector slice
+  slp::RealVector<T> c{{T(0)}, {T(2)}, {T(1)}, {T(-1)}};
+  CHECK(slp::cross(c[slp::from(1)], b).value() == expected);
+
+  // 2D
+  const Eigen::Vector2<T> b_2d{T(-1), T(3)};
+  CHECK(slp::cross(a[slp::first(2)], b_2d).value() ==
+        Eigen::Vector<T, 1>{T(7)});
+  CHECK(slp::Real{slp::cross(b_2d, a[slp::first(2)])}.value() == T(-7));
+}
+
 TEMPLATE_TEST_CASE("RealMatrix - Value", "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
 

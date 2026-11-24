@@ -292,6 +292,24 @@ void bind_real_submatrix(nb::module_& autodiff,
                   DOC(slp, Submatrix, T));
   cls.def("trace", &Submatrix<RealMatrix<double>>::trace,
           DOC(slp, Submatrix, trace));
+  cls.def("squared_norm", &Submatrix<RealMatrix<double>>::squared_norm,
+          DOC(slp, Submatrix, squared_norm));
+  cls.def("norm", &Submatrix<RealMatrix<double>>::norm,
+          DOC(slp, Submatrix, norm));
+  cls.def(
+      "dot",
+      [](const Submatrix<RealMatrix<double>>& self,
+         const RealMatrix<double>& other) {
+        return RealVector<double>{self}.dot(other);
+      },
+      "other"_a, DOC(slp, Submatrix, dot));
+  cls.def(
+      "dot",
+      [](const Submatrix<RealMatrix<double>>& self,
+         const Eigen::MatrixXd& other) {
+        return RealVector<double>{self}.dot(RealMatrix<double>{other});
+      },
+      "other"_a, DOC(slp, Submatrix, dot));
   cls.def("rows", &Submatrix<RealMatrix<double>>::rows,
           DOC(slp, Submatrix, rows));
   cls.def("cols", &Submatrix<RealMatrix<double>>::cols,

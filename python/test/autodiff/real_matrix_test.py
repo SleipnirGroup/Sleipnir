@@ -561,6 +561,53 @@ def test_trace() -> None:
     assert A[0:2, 1:3].trace().value() == 8.0
 
 
+def test_norm_and_squared_norm() -> None:
+    # Vector
+    v = RealMatrix([[2.0], [-3.0], [6.0]])
+    assert v.squared_norm().value() == 49.0
+    assert v.norm().value() == 7.0
+
+    # Frobenius norm of a matrix
+    A = RealMatrix([[3.0, 4.0], [0.0, 12.0]])
+    assert A.squared_norm().value() == 169.0
+    assert A.norm().value() == 13.0
+
+    # Slice
+    assert A[0:1, :].squared_norm().value() == 25.0
+    assert A[0:1, :].norm().value() == 5.0
+    assert A[:, 1:2].squared_norm().value() == 160.0
+
+
+def test_dot() -> None:
+    a = RealMatrix([[2.0], [1.0], [-1.0]])
+    b = np.array([[-1.0], [3.0], [2.0]])
+
+    assert a.dot(b).value() == -1.0
+    assert a.dot(a).value() == a.squared_norm().value()
+
+    # Slice
+    assert a[0:2, :].dot(b[0:2, :]).value() == 1.0
+
+
+def test_cross() -> None:
+    a = RealMatrix([[2.0], [1.0], [-1.0]])
+    b = np.array([[-1.0], [3.0], [2.0]])
+    expected = np.array([[5.0], [-3.0], [7.0]])
+
+    assert (autodiff.cross(a, RealMatrix(b)).value() == expected).all()
+    assert (autodiff.cross(a, b).value() == expected).all()
+    assert (autodiff.cross(b, a).value() == -expected).all()
+    assert (autodiff.cross(a, a).value() == np.zeros((3, 1))).all()
+
+    # Slice
+    c = RealMatrix([[0.0], [2.0], [1.0], [-1.0]])
+    assert (autodiff.cross(c[1:4, :], b).value() == expected).all()
+
+    # 2D
+    assert (autodiff.cross(a[0:2, :], b[0:2, :]).value() == np.array([[7.0]])).all()
+    assert autodiff.cross(b[0:2, :], a[0:2, :])[0].value() == -7.0
+
+
 def test_value() -> None:
     A = RealMatrix([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]])
     expected = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]])

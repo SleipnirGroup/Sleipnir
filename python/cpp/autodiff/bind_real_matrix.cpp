@@ -34,6 +34,7 @@
 #include "for_each_type.hpp"
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
+#include "real_vector_caster.hpp"
 #include "slice_tuple.hpp"
 #include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
@@ -357,6 +358,21 @@ void bind_real_matrix(nb::module_& autodiff,
 
   cls.def_prop_ro("T", &RealMatrix<double>::T, DOC(slp, Matrix, T));
   cls.def("trace", &RealMatrix<double>::trace, DOC(slp, Matrix, trace));
+  cls.def("squared_norm", &RealMatrix<double>::squared_norm,
+          DOC(slp, Matrix, squared_norm));
+  cls.def("norm", &RealMatrix<double>::norm, DOC(slp, Matrix, norm));
+  cls.def(
+      "dot",
+      [](const RealMatrix<double>& self, const RealMatrix<double>& other) {
+        return RealVector<double>{self}.dot(other);
+      },
+      "other"_a, DOC(slp, Matrix, dot));
+  cls.def(
+      "dot",
+      [](const RealMatrix<double>& self, const Eigen::MatrixXd& other) {
+        return RealVector<double>{self}.dot(RealMatrix<double>{other});
+      },
+      "other"_a, DOC(slp, Matrix, dot));
   cls.def("rows", &RealMatrix<double>::rows, DOC(slp, Matrix, rows));
   cls.def("cols", &RealMatrix<double>::cols, DOC(slp, Matrix, cols));
   cls.def_prop_ro("shape", [](const RealMatrix<double>& self) {
@@ -494,6 +510,25 @@ void bind_real_matrix(nb::module_& autodiff,
         return solve(RealMatrix<double>(A), B);
       },
       "A"_a, "B"_a, DOC(slp, solve));
+
+  autodiff.def(
+      "cross",
+      [](const RealMatrix<double>& a, const RealMatrix<double>& b) {
+        return cross(a, b);
+      },
+      "a"_a, "b"_a, DOC(slp, cross));
+  autodiff.def(
+      "cross",
+      [](const RealMatrix<double>& a, nb::DRef<Eigen::MatrixXd> b) {
+        return cross(a, b);
+      },
+      "a"_a, "b"_a, DOC(slp, cross));
+  autodiff.def(
+      "cross",
+      [](nb::DRef<Eigen::MatrixXd> a, const RealMatrix<double>& b) {
+        return cross(a, b);
+      },
+      "a"_a, "b"_a, DOC(slp, cross));
 
   // RealMatrix multiplication with SciPy sparse matrices on the right. These
   // come after every other overload because the sparse caster converts scalars

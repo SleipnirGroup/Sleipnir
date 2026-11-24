@@ -1015,6 +1015,58 @@ class Matrix : public SleipnirBase {
     return result;
   }
 
+  /// Returns the squared norm of the matrix, the sum of its elements' squared
+  /// magnitudes.
+  ///
+  /// @return The squared norm of the matrix.
+  Real<Scalar> squared_norm() const {
+    Real<Scalar> result{Scalar(0)};
+
+    for (const auto& elem : m_storage) {
+      if constexpr (detail::is_complex<Element>) {
+        result += elem.real() * elem.real() + elem.imag() * elem.imag();
+      } else {
+        result += elem * elem;
+      }
+    }
+
+    return result;
+  }
+
+  /// Returns the norm of the matrix, the square root of squared_norm().
+  ///
+  /// The norm isn't differentiable at zero. For constraints and costs that can
+  /// reach zero norm, use squared_norm().
+  ///
+  /// @return The norm of the matrix.
+  Real<Scalar> norm() const { return slp::sqrt(squared_norm()); }
+
+  /// Returns the dot product with another vector.
+  ///
+  /// For complex vectors, this vector's elements are conjugated.
+  ///
+  /// @param other The other vector.
+  /// @pre other is a vector with the same number of elements.
+  /// @return The dot product.
+  Element dot(const Matrix<Element, Dynamic, Dynamic>& other) const
+    requires(Rows == 1 || Cols == 1)
+  {
+    slp_assert((other.rows() == 1 || other.cols() == 1) &&
+               other.size() == size());
+
+    Element result{Scalar(0)};
+
+    for (int i = 0; i < static_cast<int>(size()); ++i) {
+      if constexpr (detail::is_complex<Element>) {
+        result += slp::conj((*this)[i]) * other[i];
+      } else {
+        result += (*this)[i] * other[i];
+      }
+    }
+
+    return result;
+  }
+
   /// Returns the coefficient-wise complex conjugate of the matrix.
   ///
   /// @return The coefficient-wise complex conjugate of the matrix.
@@ -2088,6 +2140,35 @@ template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
     const gch::small_vector<gch::small_vector<ComplexMatrix<Scalar>>>& list) {
   return detail::assemble_blocks<ComplexMatrix<Scalar>>(list);
+}
+
+/// Returns the cross product of two 2D or 3D vectors.
+///
+/// @tparam LHS Type of a.
+/// @tparam RHS Type of b.
+/// @tparam Scalar Scalar type.
+/// @param a The first vector.
+/// @param b The second vector.
+/// @pre a and b are both 2D or both 3D column vectors.
+/// @return a × b, with one element in 2D and three in 3D.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealMatrixOperands<LHS, RHS, Scalar>
+RealVector<Scalar> cross(const LHS& a, const RHS& b) {
+  slp_assert(a.cols() == 1 && b.cols() == 1 && a.rows() == b.rows() &&
+             (a.rows() == 2 || a.rows() == 3));
+
+  // The cross product holds the independent entries of the wedge product
+  // W = a ∧ b = abᵀ − baᵀ
+  const RealVector<Scalar> u = a;
+  const RealVector<Scalar> v = b;
+  RealMatrix<Scalar> W = u * v.T() - v * u.T();
+
+  if (W.rows() == 2) {
+    return RealVector{{W[0, 1]}};
+  } else {
+    return RealVector{{W[1, 2]}, {W[2, 0]}, {W[0, 1]}};
+  }
 }
 
 namespace detail {

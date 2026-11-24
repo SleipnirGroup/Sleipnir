@@ -255,6 +255,20 @@ void bind_complex_submatrix(nb::module_& autodiff,
   cls.def("real", &S::real, DOC(slp, Submatrix, real));
   cls.def("imag", &S::imag, DOC(slp, Submatrix, imag));
   cls.def("trace", &S::trace, DOC(slp, Submatrix, trace));
+  cls.def("squared_norm", &S::squared_norm, DOC(slp, Submatrix, squared_norm));
+  cls.def("norm", &S::norm, DOC(slp, Submatrix, norm));
+  cls.def(
+      "dot",
+      [](const S& self, const ComplexMatrix<double>& other) {
+        return ComplexVector<double>{self}.dot(other);
+      },
+      "other"_a, DOC(slp, Submatrix, dot));
+  cls.def(
+      "dot",
+      [](const S& self, const Eigen::MatrixXcd& other) {
+        return ComplexVector<double>{self}.dot(ComplexMatrix<double>{other});
+      },
+      "other"_a, DOC(slp, Submatrix, dot));
   cls.def("rows", &S::rows, DOC(slp, Submatrix, rows));
   cls.def("cols", &S::cols, DOC(slp, Submatrix, cols));
   cls.def_prop_ro("shape", [](const S& self) {

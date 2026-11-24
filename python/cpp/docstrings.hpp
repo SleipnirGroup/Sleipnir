@@ -1171,6 +1171,22 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Matrix_dot[] =
+R"doc(Returns the dot product with another vector.
+
+For complex vectors, this vector's elements are conjugated.
+
+Args:
+    other: The other vector.
+
+Returns:
+    The dot product.
+
+Precondition:
+    other is a vector with the same number of elements.
+
+)doc";
+
 constexpr char mkd_doc_slp_Matrix_end[] =
 R"doc(Returns end iterator.
 
@@ -1242,6 +1258,17 @@ constexpr char mkd_doc_slp_Matrix_m_cols[] = R"doc()doc";
 constexpr char mkd_doc_slp_Matrix_m_rows[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_m_storage[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Matrix_norm[] =
+R"doc(Returns the norm of the matrix, the square root of squared_norm().
+
+The norm isn't differentiable at zero. For constraints and costs that
+can reach zero norm, use squared_norm().
+
+Returns:
+    The norm of the matrix.
+
+)doc";
 
 constexpr char mkd_doc_slp_Matrix_one[] =
 R"doc(Returns a matrix filled with ones.
@@ -1621,6 +1648,15 @@ R"doc(Returns number of elements in matrix.
 
 Returns:
     Number of elements in matrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_squared_norm[] =
+R"doc(Returns the squared norm of the matrix, the sum of its elements'
+squared magnitudes.
+
+Returns:
+    The squared norm of the matrix.
 
 )doc";
 
@@ -2772,6 +2808,22 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Submatrix_dot[] =
+R"doc(Returns the dot product with another vector.
+
+For complex vectors, this vector's elements are conjugated.
+
+Args:
+    other: The other vector.
+
+Returns:
+    The dot product.
+
+Precondition:
+    other is a vector with the same number of elements.
+
+)doc";
+
 constexpr char mkd_doc_slp_Submatrix_end[] =
 R"doc(Returns end iterator.
 
@@ -2831,6 +2883,17 @@ constexpr char mkd_doc_slp_Submatrix_m_cols[] = R"doc()doc";
 constexpr char mkd_doc_slp_Submatrix_m_mat[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_m_rows[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Submatrix_norm[] =
+R"doc(Returns the norm of the submatrix, the square root of squared_norm().
+
+The norm isn't differentiable at zero. For constraints and costs that
+can reach zero norm, use squared_norm().
+
+Returns:
+    The norm of the submatrix.
+
+)doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_T0_Element[] =
 R"doc(Implicit conversion operator from a submatrix whose type is 1x1 to its
@@ -3268,6 +3331,15 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Submatrix_squared_norm[] =
+R"doc(Returns the squared norm of the submatrix, the sum of its elements'
+squared magnitudes.
+
+Returns:
+    The squared norm of the submatrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_Submatrix_trace[] =
 R"doc(Returns the trace of the submatrix, the sum of its diagonal.
 
@@ -3692,6 +3764,26 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_cross[] =
+R"doc(Returns the cross product of two 2D or 3D vectors.
+
+Args:
+    a: The first vector.
+    b: The second vector.
+
+Template Args:
+    LHS: Type of a.
+    RHS: Type of b.
+    Scalar: Scalar type.
+
+Returns:
+    a × b, with one element in 2D and three in 3D.
+
+Precondition:
+    a and b are both 2D or both 3D column vectors.
 
 )doc";
 

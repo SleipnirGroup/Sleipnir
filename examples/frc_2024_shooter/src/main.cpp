@@ -11,7 +11,6 @@
 #include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
-#include <sleipnir/util/concepts.hpp>
 
 // FRC 2024 shooter trajectory optimization.
 //
@@ -41,13 +40,6 @@ constexpr Vector6d target_wrt_field{
     {0.0}};
 constexpr Eigen::Vector3d g{{0.0}, {0.0}, {9.806}};  // m/s²
 
-slp::RealVector<double> cross(const slp::RealVectorLike auto& a,
-                              const slp::RealVectorLike auto& b) {
-  return {{a[1] * b[2] - a[2] * b[1]},
-          {a[2] * b[0] - a[0] * b[2]},
-          {a[0] * b[1] - a[1] * b[0]}};
-}
-
 slp::RealVector<double> f(const slp::RealVector<double>& x) {
   // x' = x'
   // y' = y'
@@ -64,8 +56,8 @@ slp::RealVector<double> f(const slp::RealVector<double>& x) {
   // m is the object mass in kg
   constexpr double ρ = 1.204;  // kg/m³
   auto v = x[slp::last(3)];
-  slp::Real v2 = v.T() * v;
-  auto v_norm = sqrt(v2);
+  auto v2 = v.squared_norm();
+  auto v_norm = v.norm();
   auto v_hat = v / v_norm;
   constexpr Eigen::Vector3d ω{{0.0}, {0.0}, {2.0}};  // rad/s
   constexpr double r = 0.15;                         // m
@@ -85,7 +77,7 @@ slp::RealVector<double> f(const slp::RealVector<double>& x) {
   auto F_L = 0.5 * ρ * v_norm * C_L * A;
 
   return slp::block<double>(
-      {{v}, {-g - F_D / m * v_hat - F_L / m * cross(v, ω)}});
+      {{v}, {-g - F_D / m * v_hat - F_L / m * slp::cross(v, ω)}});
 }
 
 #ifndef RUNNING_TESTS

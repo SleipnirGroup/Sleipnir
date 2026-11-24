@@ -1,4 +1,5 @@
 import cmath
+import math
 import operator
 import sys
 from collections.abc import Callable
@@ -589,6 +590,39 @@ def test_trace() -> None:
 
     # 1x1
     assert A[2:3, 0:1].trace().value() == 7 * u
+
+
+def test_norm_and_squared_norm() -> None:
+    # Vector
+    v = ComplexMatrix(np.array([[2], [-3], [6]]) * u)
+    assert v.squared_norm().value() == 98.0
+    assert v.norm().value() == math.sqrt(98.0)
+
+    # Frobenius norm of a matrix
+    A = ComplexMatrix(np.array([[3, 4], [0, 12]]) * u)
+    assert A.squared_norm().value() == 338.0
+    assert A.norm().value() == math.sqrt(338.0)
+
+    # Slice
+    assert A[0:1, :].squared_norm().value() == 50.0
+    assert A[0:1, :].norm().value() == math.sqrt(50.0)
+    assert A[:, 1:2].squared_norm().value() == 320.0
+
+
+def test_dot() -> None:
+    w = 2 + 1j
+
+    # conj(u)w = (1 + i)(2 + i) = 1 + 3i
+    a = ComplexMatrix(np.array([[2], [1], [-1]]) * u)
+    b = np.array([[-1], [3], [2]]) * w
+
+    assert a.dot(b).value() == -1 - 3j
+
+    # Conjugating this vector makes a ⋅ a its squared norm
+    assert a.dot(a).value() == 12
+
+    # Slice
+    assert a[0:2, :].dot(b[0:2, :]).value() == 1 + 3j
 
 
 def test_value() -> None:
