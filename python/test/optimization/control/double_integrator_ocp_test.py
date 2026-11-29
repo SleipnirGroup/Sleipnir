@@ -5,7 +5,16 @@ from sleipnir.optimization import OCP, ExitStatus, TimestepMethod, Transcription
 from tolerance import solution_tolerance
 
 
-def test_double_integrator_ocp_with_vector_state() -> None:
+@pytest.mark.parametrize(
+    "transcription_method",
+    [
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+        TranscriptionMethod.RADAU_COLLOCATION,
+    ],
+)
+def test_double_integrator_ocp_with_vector_state(
+    transcription_method: TranscriptionMethod,
+) -> None:
     N = 10
     dt = 0.1
 
@@ -21,7 +30,7 @@ def test_double_integrator_ocp_with_vector_state() -> None:
         dt,
         N,
         dynamics,
-        transcription_method=TranscriptionMethod.DIRECT_COLLOCATION,
+        transcription_method=transcription_method,
     )
     problem.constrain_initial_state(x_initial)
     problem.constrain_final_state(x_final)
@@ -53,13 +62,17 @@ def test_double_integrator_ocp_with_vector_state() -> None:
     for k in range(N):
         # Dynamics constraints
         #
-        # The input is linear over each timestep, so the position is cubic and
-        # direct collocation is exact.
+        # Over each timestep, the input is linear for Hermite-Simpson collocation
+        # and constant for Radau collocation. The position is at most cubic, so
+        # collocation is exact.
         x_k = X[k].value()
         p = x_k[:3, :]
         v = x_k[3:, :]
         u_begin = U[k].value()
-        u_end = U[k + 1].value()
+        if transcription_method == TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION:
+            u_end = U[k + 1].value()
+        else:
+            u_end = u_begin
 
         expected_x_k1 = np.vstack(
             [
@@ -82,7 +95,16 @@ def test_double_integrator_ocp_with_vector_state() -> None:
     assert X[N].value(5) == pytest.approx(x_final[5, 0], abs=solution_tolerance(1))
 
 
-def test_double_integrator_ocp_with_tuple_state() -> None:
+@pytest.mark.parametrize(
+    "transcription_method",
+    [
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+        TranscriptionMethod.RADAU_COLLOCATION,
+    ],
+)
+def test_double_integrator_ocp_with_tuple_state(
+    transcription_method: TranscriptionMethod,
+) -> None:
     N = 10
     dt = 0.1
 
@@ -106,7 +128,7 @@ def test_double_integrator_ocp_with_tuple_state() -> None:
         dt,
         N,
         dynamics,
-        transcription_method=TranscriptionMethod.DIRECT_COLLOCATION,
+        transcription_method=transcription_method,
     )
     problem.constrain_initial_state(
         (
@@ -156,8 +178,9 @@ def test_double_integrator_ocp_with_tuple_state() -> None:
     for k in range(N):
         # Dynamics constraints
         #
-        # The input is linear over each timestep, so the position is cubic and
-        # direct collocation is exact.
+        # Over each timestep, the input is linear for Hermite-Simpson collocation
+        # and constant for Radau collocation. The position is at most cubic, so
+        # collocation is exact.
         x_k = np.vstack(
             [
                 X[k][0].value(),
@@ -169,7 +192,10 @@ def test_double_integrator_ocp_with_tuple_state() -> None:
         p = x_k[:3, :]
         v = x_k[3:, :]
         u_begin = U[k].value()
-        u_end = U[k + 1].value()
+        if transcription_method == TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION:
+            u_end = U[k + 1].value()
+        else:
+            u_end = u_begin
 
         expected_x_k1 = np.vstack(
             [
@@ -205,11 +231,13 @@ def test_double_integrator_ocp_with_tuple_state() -> None:
     )
 
 
-# Direct collocation is omitted because its linear inputs allow local minima
+# Hermite-Simpson collocation is omitted because its linear inputs allow local
+# minima
 @pytest.mark.parametrize(
     "transcription_method",
     [
         TranscriptionMethod.DIRECT_TRANSCRIPTION,
+        TranscriptionMethod.RADAU_COLLOCATION,
         TranscriptionMethod.SINGLE_SHOOTING,
     ],
 )

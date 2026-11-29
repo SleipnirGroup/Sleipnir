@@ -1,6 +1,8 @@
 // Copyright (c) Sleipnir contributors
 
 #include <chrono>
+#include <cmath>
+#include <cstddef>
 
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -59,14 +61,28 @@ void single_integrator_time_varying_test(
   }
   problem.minimize(J);
 
+  gch::small_vector<T> expected_times;
+  for (int k = 0; k < N + 1; ++k) {
+    expected_times.push_back(T(k) * dt.count());
+    if (transcription_method == slp::TranscriptionMethod::RADAU_COLLOCATION &&
+        k < N) {
+      // Add Radau collocation's interior points
+      using std::sqrt;
+      expected_times.push_back((T(k) + (T(4) - sqrt(T(6))) / T(10)) *
+                               dt.count());
+      expected_times.push_back((T(k) + (T(4) + sqrt(T(6))) / T(10)) *
+                               dt.count());
+    }
+  }
+
   gch::small_vector<T> times;
   problem.for_each_step(
       [&](slp::Real<T> t, const slp::RealVector<T>&, const slp::RealVector<T>&,
           const slp::Real<T>&) { times.push_back(t.value()); });
-  REQUIRE(times.size() == N + 1);
-  for (int k = 0; k < N + 1; ++k) {
-    CHECK_THAT(times[k],
-               WithinAbs(T(k) * dt.count(), solution_tolerance<T>(1)));
+  REQUIRE(times.size() == expected_times.size());
+  for (size_t i = 0; i < times.size(); ++i) {
+    CHECK_THAT(times[i],
+               WithinAbs(expected_times[i], solution_tolerance<T>(1)));
   }
 
   CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
@@ -95,7 +111,9 @@ TEMPLATE_TEST_CASE("OCP - Single integrator with time-varying dynamics",
   single_integrator_time_varying_test<T>(
       slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
   single_integrator_time_varying_test<T>(
-      slp::TranscriptionMethod::DIRECT_COLLOCATION);
+      slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION);
+  single_integrator_time_varying_test<T>(
+      slp::TranscriptionMethod::RADAU_COLLOCATION);
   single_integrator_time_varying_test<T>(
       slp::TranscriptionMethod::SINGLE_SHOOTING);
 }

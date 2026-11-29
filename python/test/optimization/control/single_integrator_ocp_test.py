@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from sleipnir.autodiff import ExpressionType, Real, RealMatrix
 from sleipnir.optimization import OCP, ExitStatus, TranscriptionMethod
@@ -8,7 +10,8 @@ from tolerance import solution_tolerance
     "transcription_method",
     [
         TranscriptionMethod.DIRECT_TRANSCRIPTION,
-        TranscriptionMethod.DIRECT_COLLOCATION,
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+        TranscriptionMethod.RADAU_COLLOCATION,
         TranscriptionMethod.SINGLE_SHOOTING,
     ],
 )
@@ -34,11 +37,17 @@ def test_single_integrator_ocp_with_time_varying_dynamics(
         J += dt * (u[0] - 1.5) ** 2
     problem.minimize(J)
 
+    expected_times: list[float] = []
+    for k in range(N + 1):
+        expected_times.append(k * dt)
+        if transcription_method == TranscriptionMethod.RADAU_COLLOCATION and k < N:
+            # Add Radau collocation's interior points
+            expected_times.append((k + (4.0 - math.sqrt(6.0)) / 10.0) * dt)
+            expected_times.append((k + (4.0 + math.sqrt(6.0)) / 10.0) * dt)
+
     times: list[float] = []
     problem.for_each_step(lambda t, x, u, h: times.append(t.value()))
-    assert times == pytest.approx(
-        [k * dt for k in range(N + 1)], abs=solution_tolerance(1)
-    )
+    assert times == pytest.approx(expected_times, abs=solution_tolerance(1))
 
     assert problem.cost_function_type() == ExpressionType.QUADRATIC
     assert problem.equality_constraint_type() == ExpressionType.LINEAR

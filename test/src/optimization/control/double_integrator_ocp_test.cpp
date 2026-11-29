@@ -28,10 +28,9 @@
 #include "scalar_types.hpp"
 #include "tolerance.hpp"
 
-TEMPLATE_TEST_CASE("OCP - Double integrator with vector state", "[OCP]",
-                   SCALAR_TYPES) {
-  using T = TestType;
-
+template <typename T>
+void double_integrator_vector_state_test(
+    slp::TranscriptionMethod transcription_method) {
   slp::detail::scope_exit exit{
       [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
@@ -51,7 +50,7 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with vector state", "[OCP]",
       },
       slp::DynamicsType::EXPLICIT_ODE,
       slp::TimestepMethod::FIXED,
-      slp::TranscriptionMethod::DIRECT_COLLOCATION};
+      transcription_method};
   problem.constrain_initial_state(x_initial);
   problem.constrain_final_state(x_final);
 
@@ -83,14 +82,19 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with vector state", "[OCP]",
   for (int k = 0; k < N; ++k) {
     // Dynamics constraints
     //
-    // The input is linear over each timestep, so the position is cubic and
-    // direct collocation is exact.
+    // Over each timestep, the input is linear for Hermite-Simpson collocation
+    // and constant for Radau collocation. The position is at most cubic, so
+    // collocation is exact.
     constexpr T h = dt.count();
     Eigen::Vector<T, 6> x_k = X[k].value();
     Eigen::Vector3<T> p = x_k.template head<3>();
     Eigen::Vector3<T> v = x_k.template tail<3>();
     Eigen::Vector3<T> u_begin = U[k].value();
-    Eigen::Vector3<T> u_end = U[k + 1].value();
+    Eigen::Vector3<T> u_end =
+        transcription_method ==
+                slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION
+            ? Eigen::Vector3<T>{U[k + 1].value()}
+            : u_begin;
 
     Eigen::Vector<T, 6> expected_x_k1;
     expected_x_k1 << p + h * v + h * h / T(6) * (T(2) * u_begin + u_end),
@@ -112,10 +116,18 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with vector state", "[OCP]",
   CHECK_THAT(X[N].value(5), WithinAbs(x_final[5], solution_tolerance<T>(1)));
 }
 
-TEMPLATE_TEST_CASE("OCP - Double integrator with tuple state", "[OCP]",
+TEMPLATE_TEST_CASE("OCP - Double integrator with vector state", "[OCP]",
                    SCALAR_TYPES) {
   using T = TestType;
 
+  using enum slp::TranscriptionMethod;
+  double_integrator_vector_state_test<T>(HERMITE_SIMPSON_COLLOCATION);
+  double_integrator_vector_state_test<T>(RADAU_COLLOCATION);
+}
+
+template <typename T>
+void double_integrator_tuple_state_test(
+    slp::TranscriptionMethod transcription_method) {
   slp::detail::scope_exit exit{
       [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
@@ -145,7 +157,7 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with tuple state", "[OCP]",
                    },
                    slp::DynamicsType::EXPLICIT_ODE,
                    slp::TimestepMethod::FIXED,
-                   slp::TranscriptionMethod::DIRECT_COLLOCATION};
+                   transcription_method};
   problem.constrain_initial_state(
       State{x_initial.template segment<2>(0), x_initial[2],
             slp::Twist2<T>{x_initial.template segment<2>(3), x_initial[5]}});
@@ -187,8 +199,9 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with tuple state", "[OCP]",
   for (int k = 0; k < N; ++k) {
     // Dynamics constraints
     //
-    // The input is linear over each timestep, so the position is cubic and
-    // direct collocation is exact.
+    // Over each timestep, the input is linear for Hermite-Simpson collocation
+    // and constant for Radau collocation. The position is at most cubic, so
+    // collocation is exact.
     constexpr T h = dt.count();
     Eigen::Vector<T, 6> x_k;
     x_k << std::get<0>(X[k]).value(), std::get<1>(X[k]).value(),
@@ -196,7 +209,11 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with tuple state", "[OCP]",
     Eigen::Vector3<T> p = x_k.template head<3>();
     Eigen::Vector3<T> v = x_k.template tail<3>();
     Eigen::Vector3<T> u_begin = U[k].value();
-    Eigen::Vector3<T> u_end = U[k + 1].value();
+    Eigen::Vector3<T> u_end =
+        transcription_method ==
+                slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION
+            ? Eigen::Vector3<T>{U[k + 1].value()}
+            : u_begin;
 
     Eigen::Vector<T, 6> expected_x_k1;
     expected_x_k1 << p + h * v + h * h / T(6) * (T(2) * u_begin + u_end),
@@ -225,6 +242,15 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with tuple state", "[OCP]",
              WithinAbs(x_final[4], solution_tolerance<T>(1)));
   CHECK_THAT(std::get<2>(X[N]).angular().value(),
              WithinAbs(x_final[5], solution_tolerance<T>(1)));
+}
+
+TEMPLATE_TEST_CASE("OCP - Double integrator with tuple state", "[OCP]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  using enum slp::TranscriptionMethod;
+  double_integrator_tuple_state_test<T>(HERMITE_SIMPSON_COLLOCATION);
+  double_integrator_tuple_state_test<T>(RADAU_COLLOCATION);
 }
 
 template <typename T>
@@ -297,8 +323,10 @@ TEMPLATE_TEST_CASE("OCP - Double integrator with variable timestep", "[OCP]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  // Direct collocation is omitted because its linear inputs allow local minima
+  // Hermite-Simpson collocation is omitted because its linear inputs allow
+  // local minima
   using enum slp::TranscriptionMethod;
   double_integrator_variable_timestep_test<T>(DIRECT_TRANSCRIPTION);
+  double_integrator_variable_timestep_test<T>(RADAU_COLLOCATION);
   double_integrator_variable_timestep_test<T>(SINGLE_SHOOTING);
 }

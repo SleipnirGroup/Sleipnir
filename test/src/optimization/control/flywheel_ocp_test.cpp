@@ -86,7 +86,8 @@ void flywheel_test(
   for (int k = 0; k < N + 1; ++k) {
     INFO(std::format("  k = {}", k));
 
-    if (transcription_method == slp::TranscriptionMethod::DIRECT_COLLOCATION) {
+    if (transcription_method ==
+        slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION) {
       // After the input leaves saturation, the spline's inputs chatter (see
       // below). The cost barely depends on that alternating mode, so the
       // solution is degenerate.
@@ -149,12 +150,15 @@ TEMPLATE_TEST_CASE("OCP - Flywheel (explicit)", "[OCP]", SCALAR_TYPES) {
     return A * x + B * u;
   };
 
-  flywheel_test<T>("OCP - Flywheel (explicit) direct collocation", A, B, f_ode,
-                   slp::DynamicsType::EXPLICIT_ODE,
-                   slp::TranscriptionMethod::DIRECT_COLLOCATION);
   flywheel_test<T>("OCP - Flywheel (explicit) direct transcription", A, B,
                    f_ode, slp::DynamicsType::EXPLICIT_ODE,
                    slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
+  flywheel_test<T>("OCP - Flywheel (explicit) Hermite-Simpson collocation", A,
+                   B, f_ode, slp::DynamicsType::EXPLICIT_ODE,
+                   slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION);
+  flywheel_test<T>("OCP - Flywheel (explicit) Radau collocation", A, B, f_ode,
+                   slp::DynamicsType::EXPLICIT_ODE,
+                   slp::TranscriptionMethod::RADAU_COLLOCATION);
   flywheel_test<T>("OCP - Flywheel (explicit) single-shooting", A, B, f_ode,
                    slp::DynamicsType::EXPLICIT_ODE,
                    slp::TranscriptionMethod::SINGLE_SHOOTING);

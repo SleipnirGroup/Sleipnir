@@ -5,7 +5,9 @@
 #include <stdint.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <concepts>
 #include <tuple>
 #include <type_traits>
@@ -33,31 +35,17 @@ namespace slp {
 /// This class allows the user to pose and solve a constrained optimal control
 /// problem (OCP) in a variety of ways.
 ///
-/// The system is transcribed by one of three methods (direct transcription,
-/// direct collocation, or single-shooting) and additional constraints can be
-/// added.
+/// TranscriptionMethod determines how the system is transcribed into decision
+/// variables and constraints. Additional constraints can be added. See
+/// https://sleipnirgroup.github.io/Sleipnir/md_control.html#transcription for
+/// how to choose a transcription method.
 ///
 /// The trajectory is divided into num_steps timesteps. The num_steps+1 times at
 /// their ends are called knot points. The state x and input u are defined at
 /// each knot point.
 ///
-/// In direct transcription, x at each knot point is made of decision variables
-/// constrained to the integrated dynamics from the previous knot point. In
-/// direct collocation, the trajectory is modeled as a series of cubic
-/// polynomials where the centerpoint slope is constrained. In single-shooting,
-/// x at each knot point is an explicit function of the initial state and all
-/// previous inputs.
-///
-/// Explicit ODEs are integrated using rk4().
-///
 /// For explicit ODEs, the function must be in the form dx/dt = f(t, x, u).
 /// For discrete dynamics, the function must be in the form xₖ₊₁ = f(t, xₖ, uₖ).
-///
-/// Direct collocation requires an explicit ODE. Direct transcription and
-/// single-shooting can use either an explicit ODE or discrete dynamics.
-///
-/// https://underactuated.mit.edu/trajopt.html goes into more detail on each
-/// transcription method.
 ///
 /// @tparam Scalar Scalar type.
 /// @tparam State The type of x.
@@ -215,22 +203,36 @@ class OCP : public Problem<Scalar> {
   /// Sets the constraint evaluation function. This function is called
   /// `num_steps+1` times, once per knot point.
   ///
+  /// With Radau collocation, it's also called at the two interior collocation
+  /// points of each timestep, in time order, so state constraints also hold
+  /// there.
+  ///
   /// @param callback The callback f(x, u) where x is the state and u is the
-  ///     input vector at the knot point.
+  ///     input vector.
   void for_each_step(
       const function_ref<void(const State& x, const RealVector<Scalar>& u)>
           callback) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       callback(m_X[i], m_U[i]);
+
+      if (m_transcription_method == TranscriptionMethod::RADAU_COLLOCATION &&
+          i < m_num_steps) {
+        for (int j = 0; j < 2; ++j) {
+          callback(m_stage_X[2 * i + j], m_U[i]);
+        }
+      }
     }
   }
 
   /// Sets the constraint evaluation function. This function is called
   /// `num_steps+1` times, once per knot point.
   ///
+  /// With Radau collocation, it's also called at the two interior collocation
+  /// points of each timestep, in time order, so state constraints also hold
+  /// there.
+  ///
   /// @param callback The callback f(t, x, u, dt) where t is the time, x is the
-  ///     state, and u is the input vector at the knot point, and dt is the
-  ///     timestep duration.
+  ///     state, u is the input vector, and dt is the timestep duration.
   void for_each_step(const function_ref<
                      void(const Real<Scalar>& t, const State& x,
                           const RealVector<Scalar>& u, const Real<Scalar>& dt)>
@@ -240,6 +242,15 @@ class OCP : public Problem<Scalar> {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       auto dt = this->dt()[0, i];
       callback(time, m_X[i], m_U[i], dt);
+
+      if (m_transcription_method == TranscriptionMethod::RADAU_COLLOCATION &&
+          i < m_num_steps) {
+        auto c = radau_collocation_points();
+        for (int j = 0; j < 2; ++j) {
+          callback(time + c[j] * dt, m_stage_X[2 * i + j], m_U[i], dt);
+        }
+      }
+
       time += dt;
     }
   }
@@ -291,8 +302,8 @@ class OCP : public Problem<Scalar> {
   /// Gets u at each knot point. After the problem is solved, this will contain
   /// the inputs corresponding to the optimized trajectory.
   ///
-  /// u at the last knot point only affects the trajectory with direct
-  /// collocation.
+  /// u at the last knot point only affects the trajectory with
+  /// Hermite-Simpson collocation.
   ///
   /// @return u at each of the num_steps+1 knot points.
   gch::small_vector<RealVector<Scalar>>& U() { return m_U; }
@@ -324,6 +335,36 @@ class OCP : public Problem<Scalar> {
   gch::small_vector<State> m_X;
   gch::small_vector<RealVector<Scalar>> m_U;
   RealRowVector<Scalar> m_DT;
+
+  // x at the two interior collocation points of each timestep for Radau
+  // collocation
+  gch::small_vector<State> m_stage_X;
+
+  /// Returns the three-stage Radau IIA collocation points on [0, 1].
+  ///
+  /// @return The collocation points.
+  static std::array<Scalar, 3> radau_collocation_points() {
+    // https://en.wikipedia.org/wiki/List_of_Runge–Kutta_methods#Radau_IIA_methods
+    using std::sqrt;
+    return {(Scalar(4) - sqrt(Scalar(6))) / Scalar(10),
+            (Scalar(4) + sqrt(Scalar(6))) / Scalar(10), Scalar(1)};
+  }
+
+  /// Creates decision variables with the same type and shape as a displacement.
+  ///
+  /// @param k The displacement.
+  /// @return The decision variables, which are initialized to zero.
+  template <typename T>
+  T decision_variable_like(const T& k) {
+    if constexpr (requires { k.linear(); }) {
+      return T{decision_variable_like(k.linear()),
+               decision_variable_like(k.angular())};
+    } else if constexpr (requires { k.rows(); }) {
+      return this->real_decision_variable(k.rows());
+    } else {
+      return this->real_decision_variable();
+    }
+  }
 
   /// Converts a vector to a state, or makes a state with every element set to a
   /// scalar.
@@ -416,9 +457,13 @@ class OCP : public Problem<Scalar> {
     if (m_transcription_method == TranscriptionMethod::DIRECT_TRANSCRIPTION) {
       constrain_direct_transcription(dynamics, dynamics_type);
     } else if (m_transcription_method ==
-               TranscriptionMethod::DIRECT_COLLOCATION) {
+               TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION) {
       slp_assert(dynamics_type == DynamicsType::EXPLICIT_ODE);
-      constrain_direct_collocation(dynamics);
+      constrain_hermite_simpson_collocation(dynamics);
+    } else if (m_transcription_method ==
+               TranscriptionMethod::RADAU_COLLOCATION) {
+      slp_assert(dynamics_type == DynamicsType::EXPLICIT_ODE);
+      constrain_radau_collocation(dynamics);
     } else if (m_transcription_method == TranscriptionMethod::SINGLE_SHOOTING) {
       constrain_single_shooting(dynamics, dynamics_type);
     }
@@ -450,10 +495,10 @@ class OCP : public Problem<Scalar> {
     return std::get<1>(rk4(f, std::tuple{t, x}, u, dt));
   }
 
-  /// Applies direct collocation dynamics constraints.
+  /// Applies Hermite-Simpson collocation dynamics constraints.
   ///
   /// @param dynamics The explicit ODE f(x, u) or f(t, x, u, dt).
-  void constrain_direct_collocation(auto& dynamics) {
+  void constrain_hermite_simpson_collocation(auto& dynamics) {
     Real<Scalar> time{0};
 
     auto displacement_rate = [](const auto& x, const auto& k,
@@ -514,6 +559,103 @@ class OCP : public Problem<Scalar> {
 
       this->subject_to(detail::StateComponents<Derivative>::equal(
           kdot_c, Components::map(displacement_rate, x_begin, k_c, xdot_c)));
+
+      time += h;
+    }
+  }
+
+  /// Applies Radau collocation dynamics constraints.
+  ///
+  /// @param dynamics The explicit ODE f(x, u) or f(t, x, u, dt).
+  void constrain_radau_collocation(auto& dynamics) {
+    // Derivation at
+    // https://www.do-mpc.com/en/latest/theory_orthogonal_collocation.html
+    //
+    // The cubic polynomial is the displacement k(t) from the state at the start
+    // of the timestep, so it also works for rotations and poses. k(t) is zero
+    // at the start of the timestep.
+    //
+    // The polynomial through k at the start of the timestep and its three
+    // collocation points has derivative Σₘ Dⱼₘ kₘ / h at collocation point j,
+    // where D is the differentiation matrix of the Lagrange basis on the nodes
+    // {0, c₁, c₂, c₃} computed from barycentric weights. See equations (3.2),
+    // (9.4), and (9.5) of
+    // https://people.maths.ox.ac.uk/trefethen/barycentric.pdf.
+    auto c = radau_collocation_points();
+    std::array<Scalar, 4> nodes{Scalar(0), c[0], c[1], c[2]};
+
+    std::array<Scalar, 4> weights;
+    for (int k = 0; k < 4; ++k) {
+      weights[k] = Scalar(1);
+      for (int m = 0; m < 4; ++m) {
+        if (m != k) {
+          weights[k] /= nodes[k] - nodes[m];
+        }
+      }
+    }
+
+    std::array<std::array<Scalar, 4>, 4> D;
+    for (int j = 0; j < 4; ++j) {
+      D[j][j] = Scalar(0);
+      for (int k = 0; k < 4; ++k) {
+        if (k != j) {
+          D[j][k] = weights[k] / weights[j] / (nodes[j] - nodes[k]);
+          D[j][j] -= D[j][k];
+        }
+      }
+    }
+
+    Real<Scalar> time{0};
+
+    for (int i = 0; i < m_num_steps; ++i) {
+      Real h = dt()[0, i];
+
+      const auto& x_begin = m_X[i];
+      const auto& x_end = m_X[i + 1];
+      const auto& u = m_U[i];
+
+      const Derivative k_end = Components::displacement(x_begin, x_end);
+
+      // Each interior collocation point's displacement is a fraction of k_end
+      // plus a decision variable offset, so its state starts between the
+      // timestep's endpoint states when the offset starts at zero
+      auto interior_displacement = [&](Scalar c_j) -> Derivative {
+        return Components::map(
+            [&](const auto&, const auto& k_end) {
+              return k_end * Real{c_j} + decision_variable_like(k_end);
+            },
+            x_begin, k_end);
+      };
+      const std::array<Derivative, 3> k{interior_displacement(c[0]),
+                                        interior_displacement(c[1]), k_end};
+
+      for (int j = 0; j < 2; ++j) {
+        m_stage_X.push_back(Components::map(
+            [](const auto& x, const auto& k) { return detail::displace(x, k); },
+            x_begin, k[j]));
+      }
+
+      for (int j = 0; j < 3; ++j) {
+        const State& x = j < 2 ? m_stage_X[2 * i + j] : x_end;
+        const Derivative xdot =
+            evaluate<Derivative>(dynamics, time + c[j] * h, x, u, h);
+
+        const auto& D_j = D[j + 1];
+        const Derivative kdot = Components::map(
+            [&](const auto&, const auto& k_1, const auto& k_2,
+                const auto& k_3) {
+              return k_1 * (D_j[1] / h) + k_2 * (D_j[2] / h) +
+                     k_3 * (D_j[3] / h);
+            },
+            x_begin, k[0], k[1], k[2]);
+
+        this->subject_to(detail::StateComponents<Derivative>::equal(
+            kdot, Components::map(
+                      [](const auto& x, const auto& k, const auto& xdot) {
+                        return detail::displacement_rate(x, k, xdot);
+                      },
+                      x_begin, k[j], xdot)));
+      }
 
       time += h;
     }

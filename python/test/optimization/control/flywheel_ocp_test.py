@@ -61,7 +61,7 @@ def flywheel_test(
 
     # Verify solution
     for k in range(N + 1):
-        if transcription_method == TranscriptionMethod.DIRECT_COLLOCATION:
+        if transcription_method == TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION:
             # After the input leaves saturation, the spline's inputs chatter (see
             # below). The cost barely depends on that alternating mode, so the
             # solution is degenerate.
@@ -110,20 +110,28 @@ def test_flywheel_explicit_ocp() -> None:
         return A * x + B * u
 
     flywheel_test(
-        "OCP Flywheel Explicit Collocation",
-        A,
-        B,
-        f_ode,
-        DynamicsType.EXPLICIT_ODE,
-        TranscriptionMethod.DIRECT_COLLOCATION,
-    )
-    flywheel_test(
         "OCP Flywheel Explicit Transcription",
         A,
         B,
         f_ode,
         DynamicsType.EXPLICIT_ODE,
         TranscriptionMethod.DIRECT_TRANSCRIPTION,
+    )
+    flywheel_test(
+        "OCP Flywheel Explicit Hermite-Simpson Collocation",
+        A,
+        B,
+        f_ode,
+        DynamicsType.EXPLICIT_ODE,
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+    )
+    flywheel_test(
+        "OCP Flywheel Explicit Radau Collocation",
+        A,
+        B,
+        f_ode,
+        DynamicsType.EXPLICIT_ODE,
+        TranscriptionMethod.RADAU_COLLOCATION,
     )
     flywheel_test(
         "OCP Flywheel Explicit Single-Shooting",

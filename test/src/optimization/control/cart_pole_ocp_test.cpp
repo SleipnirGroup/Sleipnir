@@ -4,6 +4,7 @@
 #include <format>
 #include <fstream>
 #include <numbers>
+#include <string_view>
 
 #include <Eigen/Core>
 #include <catch2/catch_message.hpp>
@@ -25,12 +26,13 @@
 #include "catch_matchers.hpp"
 #include "catch_string_converters.hpp"
 #include "lerp.hpp"
+#include "radau_iia.hpp"
 #include "scalar_types.hpp"
 #include "tolerance.hpp"
 
-TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
-  using T = TestType;
-
+template <typename T>
+void cart_pole_test(std::string_view test_name,
+                    slp::TranscriptionMethod transcription_method) {
   slp::detail::scope_exit exit{
       [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
@@ -46,8 +48,7 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
   slp::OCP<T> problem(4, 1, dt, N, CartPoleUtil<T>::dynamics_variable,
                       slp::DynamicsType::EXPLICIT_ODE,
-                      slp::TimestepMethod::FIXED,
-                      slp::TranscriptionMethod::DIRECT_COLLOCATION);
+                      slp::TimestepMethod::FIXED, transcription_method);
 
   // x = [q, q̇]ᵀ = [x, θ, ẋ, θ̇]ᵀ
   auto X = problem.X();
@@ -109,10 +110,26 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
     CHECK(U[k].value(0) >= -u_max - solution_tolerance<T>(1));
     CHECK(U[k].value(0) <= u_max + solution_tolerance<T>(1));
 
+    if (transcription_method == slp::TranscriptionMethod::RADAU_COLLOCATION) {
+      // Dynamics constraints
+      //
+      // Radau collocation's state at the end of a step equals one step of the
+      // three-stage Radau IIA method with the step's input held constant.
+      CHECK_THAT(
+          X[k + 1].value(),
+          WithinAbs(Eigen::MatrixX<T>{radau_iia<T>(
+                        CartPoleUtil<T>::dynamics_variable, X[k].value(),
+                        U[k].value(),
+                        std::chrono::duration<T>{problem.dt().value(0, k)})},
+                    solution_tolerance<T>(1)));
+
+      continue;
+    }
+
     // Dynamics constraints
     //
-    // Direct collocation interpolates linearly between inputs. The tolerance
-    // allows for its integration error.
+    // Hermite-Simpson collocation interpolates linearly between inputs. The
+    // tolerance allows for its integration error.
     CHECK_THAT(X[k + 1].value(),
                WithinAbs(Eigen::MatrixX<T>{CartPoleUtil<T>::simulate(
                              X[k].value(), U[k].value(), U[k + 1].value(),
@@ -129,7 +146,7 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
   CHECK_THAT(X[N].value(3), WithinAbs(x_final[3], solution_tolerance<T>(1)));
 
   // Log states for offline viewing
-  std::ofstream states{"OCP - Cart-pole states.csv"};
+  std::ofstream states{std::format("{} states.csv", test_name)};
   if (states.is_open()) {
     states << "Time (s),Cart position (m),Pole angle (rad),Cart velocity (m/s),"
               "Pole angular velocity (rad/s)\n";
@@ -144,7 +161,7 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
   }
 
   // Log inputs for offline viewing
-  std::ofstream inputs{"OCP - Cart-pole inputs.csv"};
+  std::ofstream inputs{std::format("{} inputs.csv", test_name)};
   if (inputs.is_open()) {
     inputs << "Time (s),Cart force (N)\n";
 
@@ -155,4 +172,17 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
       time += problem.dt().value(0, k);
     }
   }
+}
+
+TEMPLATE_TEST_CASE("OCP - Cart-pole: Hermite-Simpson collocation", "[OCP]",
+                   SCALAR_TYPES) {
+  cart_pole_test<TestType>(
+      "OCP - Cart-pole Hermite-Simpson collocation",
+      slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION);
+}
+
+TEMPLATE_TEST_CASE("OCP - Cart-pole: Radau collocation", "[OCP]",
+                   SCALAR_TYPES) {
+  cart_pole_test<TestType>("OCP - Cart-pole Radau collocation",
+                           slp::TranscriptionMethod::RADAU_COLLOCATION);
 }

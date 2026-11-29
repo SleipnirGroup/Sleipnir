@@ -135,10 +135,11 @@ void quadrotor_test(slp::TranscriptionMethod transcription_method) {
 
     // Dynamics constraints
     //
-    // Direct collocation interpolates linearly between inputs. Direct
-    // transcription holds them constant.
+    // Hermite-Simpson collocation interpolates linearly between inputs. The
+    // other transcription methods hold them constant.
     const Eigen::Vector4<T> u_end =
-        transcription_method == slp::TranscriptionMethod::DIRECT_COLLOCATION
+        transcription_method ==
+                slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION
             ? Eigen::Vector4<T>{U[k + 1].value()}
             : u;
     auto [expected_pose, expected_velocity] =
@@ -156,5 +157,6 @@ TEMPLATE_TEST_CASE("OCP - Quadrotor", "[OCP]", SCALAR_TYPES) {
   using T = TestType;
 
   quadrotor_test<T>(slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
-  quadrotor_test<T>(slp::TranscriptionMethod::DIRECT_COLLOCATION);
+  quadrotor_test<T>(slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION);
+  quadrotor_test<T>(slp::TranscriptionMethod::RADAU_COLLOCATION);
 }

@@ -111,12 +111,13 @@ void differential_drive_test(std::string test_name,
 
     // Dynamics constraints
     //
-    // Direct collocation interpolates linearly between inputs. Direct
-    // transcription holds them constant. The tolerances allow for each method's
-    // integration error.
+    // Hermite-Simpson collocation interpolates linearly between inputs. The
+    // other transcription methods hold them constant. The tolerances allow for
+    // each method's integration error.
     Eigen::Vector2<T> u_end = u;
     T tolerance(5e-3);
-    if (transcription_method == slp::TranscriptionMethod::DIRECT_COLLOCATION) {
+    if (transcription_method ==
+        slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION) {
       u_end = U[k + 1].value();
       tolerance = T(5e-4);
     }
@@ -170,6 +171,9 @@ TEMPLATE_TEST_CASE("OCP - Differential drive", "[OCP]", SCALAR_TYPES) {
 
   differential_drive_test<T>("OCP - Differential drive direct transcription",
                              slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
-  differential_drive_test<T>("OCP - Differential drive direct collocation",
-                             slp::TranscriptionMethod::DIRECT_COLLOCATION);
+  differential_drive_test<T>(
+      "OCP - Differential drive Hermite-Simpson collocation",
+      slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION);
+  differential_drive_test<T>("OCP - Differential drive Radau collocation",
+                             slp::TranscriptionMethod::RADAU_COLLOCATION);
 }

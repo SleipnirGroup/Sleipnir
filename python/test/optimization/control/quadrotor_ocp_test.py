@@ -13,7 +13,11 @@ from tolerance import solution_tolerance
 
 @pytest.mark.parametrize(
     "transcription_method",
-    [TranscriptionMethod.DIRECT_TRANSCRIPTION, TranscriptionMethod.DIRECT_COLLOCATION],
+    [
+        TranscriptionMethod.DIRECT_TRANSCRIPTION,
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+        TranscriptionMethod.RADAU_COLLOCATION,
+    ],
 )
 def test_quadrotor_ocp(transcription_method: TranscriptionMethod) -> None:
     N = 80
@@ -107,9 +111,9 @@ def test_quadrotor_ocp(transcription_method: TranscriptionMethod) -> None:
 
         # Dynamics constraints
         #
-        # Direct collocation interpolates linearly between inputs. Direct
-        # transcription holds them constant.
-        if transcription_method == TranscriptionMethod.DIRECT_COLLOCATION:
+        # Hermite-Simpson collocation interpolates linearly between inputs.
+        # The other transcription methods hold them constant.
+        if transcription_method == TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION:
             u_end = U[k + 1].value()
         else:
             u_end = u_k

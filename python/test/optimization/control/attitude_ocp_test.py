@@ -46,10 +46,10 @@ def attitude_kinematics_test(
 
     U = problem.U()
 
-    # Direct collocation interpolates linearly between inputs, so integrate the
-    # cost with the trapezoidal rule
+    # Hermite-Simpson collocation interpolates linearly between inputs, so
+    # integrate the cost with the trapezoidal rule
     J = Real(0.0)
-    if transcription_method == TranscriptionMethod.DIRECT_COLLOCATION:
+    if transcription_method == TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION:
         for k in range(N):
             J += 0.5 * (U[k].squared_norm() + U[k + 1].squared_norm())
     else:
@@ -77,7 +77,10 @@ def test_attitude_kinematics_ocp() -> None:
         ode, DynamicsType.EXPLICIT_ODE, TranscriptionMethod.DIRECT_TRANSCRIPTION
     )
     attitude_kinematics_test(
-        ode, DynamicsType.EXPLICIT_ODE, TranscriptionMethod.DIRECT_COLLOCATION
+        ode, DynamicsType.EXPLICIT_ODE, TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION
+    )
+    attitude_kinematics_test(
+        ode, DynamicsType.EXPLICIT_ODE, TranscriptionMethod.RADAU_COLLOCATION
     )
     attitude_kinematics_test(
         ode, DynamicsType.EXPLICIT_ODE, TranscriptionMethod.SINGLE_SHOOTING
@@ -94,7 +97,8 @@ def test_attitude_kinematics_ocp() -> None:
     "transcription_method",
     [
         TranscriptionMethod.DIRECT_TRANSCRIPTION,
-        TranscriptionMethod.DIRECT_COLLOCATION,
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+        TranscriptionMethod.RADAU_COLLOCATION,
         TranscriptionMethod.SINGLE_SHOOTING,
     ],
 )
@@ -104,9 +108,10 @@ def test_tumbling_rigid_body_ocp(
     x_initial = (Rotation3(1.0, 0.0, 0.0, 0.0), RealMatrix(ω_tumbling))
     x_final = attitude_simulate(x_initial, np.zeros((3, 1)), 1.0)
 
-    # Final state's error after N timesteps over 1 s
+    # Final state's error after N timesteps over 1 s. The timesteps are long
+    # enough that truncation error dominates rounding error.
     errors = []
-    for N in (5, 10):
+    for N in (2, 4):
         problem = OCP(
             lambda problem: (
                 problem.rotation3_decision_variable(),
@@ -138,7 +143,7 @@ def test_tumbling_rigid_body_ocp(
         ω_error = ω - x_final[1]
         errors.append(max(np.abs(R_error.value()).max(), np.abs(ω_error.value()).max()))
 
-    # Every transcription method is 4th-order accurate
+    # Every transcription method is at least 4th-order accurate
     assert math.log2(errors[0] / errors[1]) > 3.5
 
 
