@@ -156,6 +156,7 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Assigns an Eigen matrix to the block.
   ///
+  /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values to assign.
   /// @return This submatrix.
   template <typename Derived>
@@ -173,6 +174,7 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Sets block's internal values.
   ///
+  /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar>
