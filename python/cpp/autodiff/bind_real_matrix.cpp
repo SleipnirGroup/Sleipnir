@@ -106,6 +106,9 @@ void bind_real_matrix(nb::module_& autodiff,
         if (row < 0) {
           row += self.size();
         }
+        if (row < 0 || row >= static_cast<int>(self.size())) {
+          throw std::out_of_range("Index out of bounds");
+        }
         return self[row] = value;
       },
       "row"_a, "value"_a);
@@ -153,6 +156,9 @@ void bind_real_matrix(nb::module_& autodiff,
         if (row < 0) {
           row += self.size();
         }
+        if (row < 0 || row >= static_cast<int>(self.size())) {
+          throw std::out_of_range("Index out of bounds");
+        }
         return self[row];
       },
       nb::keep_alive<0, 1>(), "row"_a,
@@ -163,15 +169,14 @@ void bind_real_matrix(nb::module_& autodiff,
          std::tuple<int, int> slices) -> Real<double>& {
         auto [row, col] = slices;
 
-        if (row >= self.rows() || col >= self.cols()) {
-          throw std::out_of_range("Index out of bounds");
-        }
-
         if (row < 0) {
           row += self.rows();
         }
         if (col < 0) {
           col += self.cols();
+        }
+        if (row < 0 || row >= self.rows() || col < 0 || col >= self.cols()) {
+          throw std::out_of_range("Index out of bounds");
         }
         return self[row, col];
       },
