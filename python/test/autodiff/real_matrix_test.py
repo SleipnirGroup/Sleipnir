@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import scipy.sparse
 from sleipnir import autodiff
-from sleipnir.autodiff import ExpressionType, Real, RealMatrix
+from sleipnir.autodiff import ExpressionType, Real, RealMatrix, RealSubmatrix
 
 # Machine epsilon for the binding's scalar type (double)
 ε = sys.float_info.epsilon
@@ -336,6 +336,51 @@ def test_compound_assignment_operators() -> None:
     assert (A2.value() == np.array([[2, 4], [6, 8]])).all()
     A2[:, :] /= b
     assert (A2.value() == np.array([[1, 2], [3, 4]])).all()
+
+
+def check_numpy_scalar_operators(
+    M1: RealMatrix | RealSubmatrix, M2: RealMatrix | RealSubmatrix
+) -> None:
+    """
+    Checks that NumPy scalars give the same results as the equivalent Python
+    scalars.
+
+    Args:
+        M1: A 1x1 matrix, since matrix-scalar addition and subtraction require
+            one.
+        M2: A matrix with more than one element.
+    """
+    a = np.float64(2.0)
+    cases: list[tuple[Real | RealMatrix, Real | RealMatrix]] = [
+        (a + M1, 2.0 + M1),
+        (M1 + a, M1 + 2.0),
+        (a - M1, 2.0 - M1),
+        (M1 - a, M1 - 2.0),
+        (a * M2, 2.0 * M2),
+        (M2 * a, M2 * 2.0),
+        (M2 / a, M2 / 2.0),
+    ]
+    for result, expected in cases:
+        assert type(result) is type(expected)
+        assert np.array_equal(result.value(), expected.value())
+    # np.int64 isn't a subclass of int, so mypy finds no matching
+    # RealMatrix.__rmul__ overload, but at runtime NumPy calls
+    # RealMatrix.__array_ufunc__
+    int_result: RealMatrix = np.int64(2) * M2  # type: ignore[operator]
+    assert np.array_equal(int_result.value(), (2.0 * M2).value())
+    assert isinstance(a <= M2, type(2.0 <= M2))
+    assert isinstance(M2 <= a, type(M2 <= 2.0))
+
+    # A scalar divided by a matrix is undefined
+    with pytest.raises(TypeError):
+        _ = a / M2  # type: ignore[operator]
+
+
+def test_numpy_scalar_operators() -> None:
+    A1 = RealMatrix([[1]])
+    A2 = RealMatrix([[1, 2], [3, 4]])
+    check_numpy_scalar_operators(A1, A2)
+    check_numpy_scalar_operators(A1[:, :], A2[:, :])
 
 
 def test_trace() -> None:
