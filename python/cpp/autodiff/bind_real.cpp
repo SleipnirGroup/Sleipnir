@@ -17,7 +17,7 @@
 
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
-#include "try_cast.hpp"
+#include "numpy_ops.hpp"
 
 namespace nb = nanobind;
 

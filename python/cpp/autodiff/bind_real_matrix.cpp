@@ -30,6 +30,7 @@
 
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
+#include "numpy_ops.hpp"
 #include "slice_tuple.hpp"
 #include "try_cast.hpp"
 
