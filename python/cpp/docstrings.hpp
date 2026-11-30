@@ -2796,7 +2796,18 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_cwise_reduce[] = R"doc()doc";
+constexpr char mkd_doc_slp_cwise_reduce[] =
+R"doc(Applies a coefficient-wise reduce operation to two matrices.
+
+Args:
+    lhs: The left-hand side of the binary operator.
+    rhs: The right-hand side of the binary operator.
+    binary_op: The binary operator to use for the reduce operation.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
 
 constexpr char mkd_doc_slp_detail_gradient_tree[] = R"doc()doc";
 

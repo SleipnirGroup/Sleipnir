@@ -287,7 +287,7 @@ void bind_real_submatrix(nb::module_& autodiff,
          const std::function<Real<double>(const Real<double>& x)>& unary_op) {
         return self.cwise_transform(unary_op);
       },
-      "func"_a, DOC(slp, RealSubmatrix, cwise_transform));
+      "unary_op"_a, DOC(slp, RealSubmatrix, cwise_transform));
   cls.def("exp", &RealSubmatrix<RealMatrix<double>>::exp,
           DOC(slp, RealSubmatrix, exp));
 
