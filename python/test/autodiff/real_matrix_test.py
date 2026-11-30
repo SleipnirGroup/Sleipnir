@@ -182,6 +182,38 @@ def test_slicing_integer_indices() -> None:
         mat[:, :][-3, :] = 1.0
 
 
+def test_element_indices() -> None:
+    A = np.arange(1.0, 7.0).reshape(2, 3)
+    mat = RealMatrix(A)
+
+    for m in (mat, mat[:, :]):
+        # Negative indices count from the end
+        assert m[-1].value() == 6.0
+        assert m[-6].value() == 1.0
+        assert m[-1, -1].value() == 6.0
+        assert m[-2, -3].value() == 1.0
+
+        # Out-of-range indices raise
+        with pytest.raises(IndexError):
+            m[6]
+        with pytest.raises(IndexError):
+            m[-7]
+        with pytest.raises(IndexError):
+            m[2, 0]
+        with pytest.raises(IndexError):
+            m[0, 3]
+        with pytest.raises(IndexError):
+            m[-3, 0]
+        with pytest.raises(IndexError):
+            m[0, -4]
+        with pytest.raises(IndexError):
+            m[6] = 1.0
+        with pytest.raises(IndexError):
+            m[-7] = 1.0
+
+    assert np.array_equal(mat.value(), A)
+
+
 def test_subslicing() -> None:
     # Block-of-block assignment (row skip forward)
     mat = RealMatrix(5, 5)
