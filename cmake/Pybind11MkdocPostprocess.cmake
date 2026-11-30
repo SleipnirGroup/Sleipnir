@@ -1,4 +1,5 @@
-# Replaces pybind11_mkdoc's docstring pointers with constexpr arrays
+# Replaces pybind11_mkdoc's docstring pointers with constexpr arrays and adds an
+# include guard
 #
 # Usage: cmake -DFILE=<docstrings.hpp> -P Pybind11MkdocPostprocess.cmake
 
@@ -9,4 +10,4 @@ string(
     contents
     "${contents}"
 )
-file(WRITE ${FILE} "${contents}")
+file(WRITE ${FILE} "#pragma once\n\n${contents}")
