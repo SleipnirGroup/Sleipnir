@@ -748,9 +748,28 @@ void check_solve(slp::RealMatrix<T> A, slp::RealMatrix<T> B) {
   CHECK(X.rows() == A.cols());
   CHECK(X.cols() == B.cols());
 
-  // Backward error bound of a stable solve
-  T residual = (A.value() * X.value() - B.value()).norm();
-  CHECK(residual <= T(8) * ε * A.value().norm() * X.value().norm());
+  auto A_value = A.value();
+  auto B_value = B.value();
+  auto X_value = X.value();
+
+  if (A.rows() > A.cols()) {
+    // AX = B is overdetermined, so X minimizes ‖AX − B‖ and satisfies the
+    // normal equations Aᵀ(AX − B) = 0
+    T residual = (A_value.transpose() * (A_value * X_value - B_value)).norm();
+    CHECK(residual <= T(16) * ε * A_value.norm() *
+                          (A_value.norm() * X_value.norm() + B_value.norm()));
+  } else {
+    // AX = B is square or underdetermined, so X solves it exactly up to the
+    // residual bound of a backward-stable solve
+    T residual = (A_value * X_value - B_value).norm();
+    CHECK(residual <= T(8) * ε * A_value.norm() * X_value.norm());
+  }
+
+  if (A.rows() < A.cols()) {
+    // HouseholderQR solves an underdetermined system with R's leading
+    // A.rows() x A.rows() block and sets the remaining entries to zero
+    CHECK(X_value.bottomRows(A.cols() - A.rows()).isZero(T(0)));
+  }
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - solve() free function", "[RealMatrix]",
@@ -784,4 +803,18 @@ TEMPLATE_TEST_CASE("RealMatrix - solve() free function", "[RealMatrix]",
                                  {T(13), T(14), T(15), T(16), T(17)},
                                  {T(17), T(18), T(19), T(20), T(21)}},
               slp::RealMatrix<T>{{T(21)}, {T(22)}, {T(23)}, {T(24)}, {T(25)}});
+
+  // Overdetermined
+  check_solve(slp::RealMatrix<T>{{T(1), T(2), T(3)},
+                                 {T(-5), T(6), T(7)},
+                                 {T(9), T(10), T(11)},
+                                 {T(13), T(14), T(-15)},
+                                 {T(17), T(18), T(19)}},
+              slp::RealMatrix<T>{{T(21)}, {T(22)}, {T(23)}, {T(24)}, {T(25)}});
+
+  // Underdetermined
+  check_solve(slp::RealMatrix<T>{{T(1), T(2), T(3), T(-4), T(5)},
+                                 {T(-5), T(6), T(7), T(8), T(9)},
+                                 {T(9), T(10), T(11), T(12), T(13)}},
+              slp::RealMatrix<T>{{T(21)}, {T(22)}, {T(23)}});
 }

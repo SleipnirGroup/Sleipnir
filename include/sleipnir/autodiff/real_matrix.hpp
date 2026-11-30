@@ -31,6 +31,99 @@
 
 namespace slp {
 
+namespace detail {
+
+/// Returns the numerator P and denominator Q of the (13, 13) Padé approximant
+/// of a square matrix's exponential, exp(A)Q ≈ P.
+///
+/// @tparam Matrix Matrix type.
+/// @tparam Scalar Scalar type.
+/// @param A The matrix.
+/// @return The numerator and denominator.
+template <typename Matrix, typename Scalar = typename Matrix::Scalar>
+std::pair<Matrix, Matrix> exp_pade(const Matrix& A) {
+  // Coefficients for (13, 13) Padé approximant of exp(A) are from the
+  // following program:
+  //
+  // ```python
+  // #!/usr/bin/env python
+  //
+  // import mpmath as mp
+  //
+  // # https://en.wikipedia.org/wiki/IEEE_754#Basic_and_interchange_formats
+  // mp.mp.prec = 113  # quad precision
+  //
+  // L = 13
+  // M = 13
+  // p, q = mp.pade(mp.taylor(mp.exp, 0, L + M), L, M)
+  //
+  // print("constexpr std::array p{")
+  // for k, p_k in enumerate(p):
+  //     print(f"Scalar({p_k}L){',' if k < len(p) - 1 else '};'}")
+  // print("constexpr std::array q{")
+  // for k, q_k in enumerate(q):
+  //     print(f"Scalar({q_k}L){',' if k < len(q) - 1 else '};'}")
+  // ```
+  constexpr size_t NUM_COEFFS = 14;
+  constexpr std::array p{Scalar(1.0L),
+                         Scalar(0.499999999999999999999987615564159L),
+                         Scalar(0.119999999999999999999993719796468L),
+                         Scalar(0.0183333333333333333333318078905823L),
+                         Scalar(0.00199275362318840579710121408775205L),
+                         Scalar(0.00016304347826086956521736560868541L),
+                         Scalar(1.03519668737060041407846479512981e-05L),
+                         Scalar(5.17598343685300207039205144279119e-07L),
+                         Scalar(2.04315135665250081725989398668247e-08L),
+                         Scalar(6.30602270571759511499920806570486e-10L),
+                         Scalar(1.48377004840414002705850442238441e-11L),
+                         Scalar(2.52915349159796595521307855480881e-13L),
+                         Scalar(2.81017054621996217245857568431558e-15L),
+                         Scalar(1.54404975067030888596595580141692e-17L)};
+  constexpr std::array q{Scalar(1.0L),
+                         Scalar(-0.500000000000000000000012384435841L),
+                         Scalar(0.120000000000000000000006104232309L),
+                         Scalar(-0.0183333333333333333333347707904729L),
+                         Scalar(0.00199275362318840579710166350137732L),
+                         Scalar(-0.000163043478260869565217413851346892L),
+                         Scalar(1.03519668737060041407885187519331e-05L),
+                         Scalar(-5.17598343685300207039443859549262e-07L),
+                         Scalar(2.04315135665250081726103781506842e-08L),
+                         Scalar(-6.30602270571759511500345035969254e-10L),
+                         Scalar(1.48377004840414002705969744674248e-11L),
+                         Scalar(-2.52915349159796595521550648156349e-13L),
+                         Scalar(2.81017054621996217246180850207342e-15L),
+                         Scalar(-1.54404975067030888596810607146175e-17L)};
+  static_assert(p.size() == NUM_COEFFS);
+  static_assert(q.size() == NUM_COEFFS);
+
+  //     13
+  // P = Σ pₖAᵏ
+  //    k=0
+  //
+  //     13
+  // Q = Σ qₖAᵏ
+  //    k=0
+  Matrix P{Eigen::VectorX<Scalar>::Constant(A.rows(), p[0]).asDiagonal()};
+  Matrix Q{Eigen::VectorX<Scalar>::Constant(A.rows(), q[0]).asDiagonal()};
+  Matrix A_pow = A;
+  size_t k = 1;
+  while (true) {
+    P += p[k] * A_pow;
+    Q += q[k] * A_pow;
+
+    ++k;
+    if (k < NUM_COEFFS) {
+      A_pow *= A;
+    } else {
+      break;
+    }
+  }
+
+  return {std::move(P), std::move(Q)};
+}
+
+}  // namespace detail
+
 /// A matrix of autodiff expressions.
 ///
 /// @tparam Scalar_ Scalar type.
@@ -739,92 +832,14 @@ class RealMatrix : public SleipnirBase {
   RealMatrix<Scalar> exp() const {
     slp_assert(rows() == cols());
 
-    // Coefficients for (13, 13) Padé approximant of exp(A) are from the
-    // following program:
-    //
-    // ```python
-    // #!/usr/bin/env python
-    //
-    // import mpmath as mp
-    //
-    // # https://en.wikipedia.org/wiki/IEEE_754#Basic_and_interchange_formats
-    // mp.mp.prec = 113  # quad precision
-    //
-    // L = 13
-    // M = 13
-    // p, q = mp.pade(mp.taylor(mp.exp, 0, L + M), L, M)
-    //
-    // print("constexpr std::array p{")
-    // for k, p_k in enumerate(p):
-    //     print(f"Scalar({p_k}L){',' if k < len(p) - 1 else '};'}")
-    // print("constexpr std::array q{")
-    // for k, q_k in enumerate(q):
-    //     print(f"Scalar({q_k}L){',' if k < len(q) - 1 else '};'}")
-    // ```
-    constexpr size_t NUM_COEFFS = 14;
-    constexpr std::array p{Scalar(1.0L),
-                           Scalar(0.499999999999999999999987615564159L),
-                           Scalar(0.119999999999999999999993719796468L),
-                           Scalar(0.0183333333333333333333318078905823L),
-                           Scalar(0.00199275362318840579710121408775205L),
-                           Scalar(0.00016304347826086956521736560868541L),
-                           Scalar(1.03519668737060041407846479512981e-05L),
-                           Scalar(5.17598343685300207039205144279119e-07L),
-                           Scalar(2.04315135665250081725989398668247e-08L),
-                           Scalar(6.30602270571759511499920806570486e-10L),
-                           Scalar(1.48377004840414002705850442238441e-11L),
-                           Scalar(2.52915349159796595521307855480881e-13L),
-                           Scalar(2.81017054621996217245857568431558e-15L),
-                           Scalar(1.54404975067030888596595580141692e-17L)};
-    constexpr std::array q{Scalar(1.0L),
-                           Scalar(-0.500000000000000000000012384435841L),
-                           Scalar(0.120000000000000000000006104232309L),
-                           Scalar(-0.0183333333333333333333347707904729L),
-                           Scalar(0.00199275362318840579710166350137732L),
-                           Scalar(-0.000163043478260869565217413851346892L),
-                           Scalar(1.03519668737060041407885187519331e-05L),
-                           Scalar(-5.17598343685300207039443859549262e-07L),
-                           Scalar(2.04315135665250081726103781506842e-08L),
-                           Scalar(-6.30602270571759511500345035969254e-10L),
-                           Scalar(1.48377004840414002705969744674248e-11L),
-                           Scalar(-2.52915349159796595521550648156349e-13L),
-                           Scalar(2.81017054621996217246180850207342e-15L),
-                           Scalar(-1.54404975067030888596810607146175e-17L)};
-    static_assert(p.size() == NUM_COEFFS);
-    static_assert(q.size() == NUM_COEFFS);
-
-    //     13
-    // P = Σ pₖAᵏ
-    //    k=0
-    //
-    //     13
-    // Q = Σ qₖAᵏ
-    //    k=0
-    RealMatrix<Scalar> P{
-        Eigen::VectorX<Scalar>::Constant(rows(), p[0]).asDiagonal()};
-    RealMatrix<Scalar> Q{
-        Eigen::VectorX<Scalar>::Constant(rows(), q[0]).asDiagonal()};
-    auto A_pow = *this;
-    size_t k = 1;
-    while (true) {
-      P += p[k] * A_pow;
-      Q += q[k] * A_pow;
-
-      ++k;
-      if (k < NUM_COEFFS) {
-        A_pow *= *this;
-      } else {
-        break;
-      }
-    }
+    auto [P, Q] = detail::exp_pade(*this);
 
     // https://mpmath.org/doc/current/calculus/approximation.html#mpmath.pade
     // defines the Padé approximant as exp(A)Q ≈ P, so:
     //
     //   exp(A) ≈ P / Q
     //   exp(A) ≈ (Qᵀ \ Pᵀ)ᵀ
-    return RealMatrix<Scalar>{
-        Q.T().to_eigen().lu().solve(P.T().to_eigen()).transpose()};
+    return solve(Q.T(), P.T()).T();
   }
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
@@ -1407,23 +1422,21 @@ RealMatrix<Scalar> block(
   return result;
 }
 
-/// Solves the matrix equation AX = B for X.
+namespace detail {
+
+/// Solves the matrix equation AX = B for X with a closed-form inverse of A.
 ///
-/// @tparam Scalar Scalar type.
+/// A must be square with 1 to 4 rows.
+///
+/// @tparam Matrix Matrix type.
 /// @param A The left-hand side.
 /// @param B The right-hand side.
 /// @return The solution X.
-template <typename Scalar>
-RealMatrix<Scalar> solve(const RealMatrix<Scalar>& A,
-                         const RealMatrix<Scalar>& B) {
-  // m x n * n x p = m x p
-  slp_assert(A.rows() == B.rows());
-
+template <typename Matrix>
+Matrix solve_closed_form(const Matrix& A, const Matrix& B) {
   if (A.rows() == 1 && A.cols() == 1) {
-    // Compute optimal inverse instead of using Eigen's general solver
-    return B[0, 0] / A[0, 0];
+    return B / A[0, 0];
   } else if (A.rows() == 2 && A.cols() == 2) {
-    // Compute optimal inverse instead of using Eigen's general solver
     //
     // [a  b]⁻¹  ___1___ [ d  −b]
     // [c  d]  = ad − bc [−c   a]
@@ -1433,11 +1446,10 @@ RealMatrix<Scalar> solve(const RealMatrix<Scalar>& A,
     const auto& c = A[1, 0];
     const auto& d = A[1, 1];
 
-    RealMatrix adj_A{{d, -b}, {-c, a}};
+    Matrix adj_A{{d, -b}, {-c, a}};
     auto det_A = a * d - b * c;
     return adj_A / det_A * B;
   } else if (A.rows() == 3 && A.cols() == 3) {
-    // Compute optimal inverse instead of using Eigen's general solver
     //
     // [a  b  c]⁻¹
     // [d  e  f]
@@ -1481,13 +1493,14 @@ RealMatrix<Scalar> solve(const RealMatrix<Scalar>& A,
     auto adj_A10 = fg - di;
     auto adj_A20 = dh - eg;
 
-    RealMatrix adj_A{{adj_A00, ch - bi, bf - ce},
-                     {adj_A10, ai - cg, cd - af},
-                     {adj_A20, bg - ah, ae - bd}};
+    Matrix adj_A{{adj_A00, ch - bi, bf - ce},
+                 {adj_A10, ai - cg, cd - af},
+                 {adj_A20, bg - ah, ae - bd}};
     auto det_A = a * adj_A00 + b * adj_A10 + c * adj_A20;
     return adj_A / det_A * B;
-  } else if (A.rows() == 4 && A.cols() == 4) {
-    // Compute optimal inverse instead of using Eigen's general solver
+  } else {
+    slp_assert(A.rows() == 4 && A.cols() == 4);
+
     //
     // [a  b  c  d]⁻¹
     // [e  f  g  h]
@@ -1629,12 +1642,33 @@ RealMatrix<Scalar> solve(const RealMatrix<Scalar>& A,
     auto adj_A32 = -afo + agn + beo - bgm - cen + cfm;
     auto adj_A33 = afk - agj - bek + bgi + cej - cfi;
 
-    RealMatrix adj_A{{adj_A00, adj_A01, adj_A02, adj_A03},
-                     {adj_A10, adj_A11, adj_A12, adj_A13},
-                     {adj_A20, adj_A21, adj_A22, adj_A23},
-                     {adj_A30, adj_A31, adj_A32, adj_A33}};
+    Matrix adj_A{{adj_A00, adj_A01, adj_A02, adj_A03},
+                 {adj_A10, adj_A11, adj_A12, adj_A13},
+                 {adj_A20, adj_A21, adj_A22, adj_A23},
+                 {adj_A30, adj_A31, adj_A32, adj_A33}};
     auto det_A = a * adj_A00 + b * adj_A10 + c * adj_A20 + d * adj_A30;
     return adj_A / det_A * B;
+  }
+}
+
+}  // namespace detail
+
+/// Solves the matrix equation AX = B for X.
+///
+/// @tparam Scalar Scalar type.
+/// @param A The left-hand side.
+/// @param B The right-hand side.
+/// @return The solution X.
+template <typename Scalar>
+RealMatrix<Scalar> solve(const RealMatrix<Scalar>& A,
+                         const RealMatrix<Scalar>& B) {
+  // m x n * n x p = m x p
+  slp_assert(A.rows() == B.rows());
+
+  if (A.rows() == A.cols() && A.rows() >= 1 && A.rows() <= 4) {
+    return detail::solve_closed_form(A, B);
+  } else if (A.rows() == A.cols()) {
+    return RealMatrix<Scalar>{A.to_eigen().lu().solve(B.to_eigen())};
   } else {
     return RealMatrix<Scalar>{A.to_eigen().householderQr().solve(B.to_eigen())};
   }

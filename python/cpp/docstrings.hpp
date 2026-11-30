@@ -1898,7 +1898,7 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_RealSubmatrix_block_2[] =
-R"doc(Returns a block slice of the submatrix.
+R"doc(Returns a block of the submatrix.
 
 Args:
     row_offset: The row offset of the block selection.
@@ -1907,7 +1907,7 @@ Args:
     block_cols: The number of columns in the block selection.
 
 Returns:
-    A block slice of the submatrix.
+    A block of the submatrix.
 
 )doc";
 
@@ -2063,48 +2063,48 @@ constexpr char mkd_doc_slp_RealSubmatrix_m_row_slice[] = R"doc()doc";
 constexpr char mkd_doc_slp_RealSubmatrix_m_row_slice_length[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_RealSubmatrix_operator_array[] =
-R"doc(Returns a scalar subblock at the given row and column.
+R"doc(Returns the element at the given row and column.
 
 Args:
-    row: The scalar subblock's row.
-    col: The scalar subblock's column.
+    row: The row.
+    col: The column.
 
 Returns:
-    A scalar subblock at the given row and column.
+    The element at the given row and column.
 
 )doc";
 
 constexpr char mkd_doc_slp_RealSubmatrix_operator_array_2[] =
-R"doc(Returns a scalar subblock at the given row and column.
+R"doc(Returns the element at the given row and column.
 
 Args:
-    row: The scalar subblock's row.
-    col: The scalar subblock's column.
+    row: The row.
+    col: The column.
 
 Returns:
-    A scalar subblock at the given row and column.
+    The element at the given row and column.
 
 )doc";
 
 constexpr char mkd_doc_slp_RealSubmatrix_operator_array_3[] =
-R"doc(Returns a scalar subblock at the given index.
+R"doc(Returns the element at the given index.
 
 Args:
-    index: The scalar subblock's index.
+    index: The index.
 
 Returns:
-    A scalar subblock at the given index.
+    The element at the given index.
 
 )doc";
 
 constexpr char mkd_doc_slp_RealSubmatrix_operator_array_4[] =
-R"doc(Returns a scalar subblock at the given index.
+R"doc(Returns the element at the given index.
 
 Args:
-    index: The scalar subblock's index.
+    index: The index.
 
 Returns:
-    A scalar subblock at the given index.
+    The element at the given index.
 
 )doc";
 
@@ -2413,7 +2413,7 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_RealSubmatrix_set_value_2[] =
-R"doc(Sets block's internal values.
+R"doc(Sets the block's internal values.
 
 Args:
     values: Eigen matrix of values.
@@ -2809,6 +2809,22 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_detail_exp_pade[] =
+R"doc(Returns the numerator P and denominator Q of the (13, 13) Padé
+approximant of a square matrix's exponential, exp(A)Q ≈ P.
+
+Args:
+    A: The matrix.
+
+Template Args:
+    Matrix: Matrix type.
+    Scalar: Scalar type.
+
+Returns:
+    The numerator and denominator.
+
+)doc";
+
 constexpr char mkd_doc_slp_detail_gradient_tree[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_detail_gradient_tree_2[] =
@@ -2828,6 +2844,24 @@ Template Args:
 
 Returns:
     The variable's gradient tree.
+
+)doc";
+
+constexpr char mkd_doc_slp_detail_solve_closed_form[] =
+R"doc(Solves the matrix equation AX = B for X with a closed-form inverse of
+A.
+
+A must be square with 1 to 4 rows.
+
+Args:
+    A: The left-hand side.
+    B: The right-hand side.
+
+Template Args:
+    Matrix: Matrix type.
+
+Returns:
+    The solution X.
 
 )doc";
 
