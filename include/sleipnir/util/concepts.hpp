@@ -11,6 +11,9 @@
 
 namespace slp {
 
+template <typename Scalar>
+class Real;
+
 /// Whether T is a Sleipnir autodiff type: one derived from SleipnirBase.
 ///
 /// @tparam T The type.
@@ -67,5 +70,67 @@ template <typename T, typename Scalar>
 concept SleipnirScalarLike =
     SleipnirType<T> && ScalarLike<T> &&
     std::same_as<typename std::decay_t<T>::Scalar, Scalar>;
+
+namespace detail {
+
+/// The scalar type of a pair of operands: that of the first operand if it's a
+/// Sleipnir type, and that of the second operand otherwise.
+///
+/// @tparam T1 First operand type.
+/// @tparam T2 Second operand type.
+template <typename T1, typename T2>
+using operand_scalar_t =
+    typename std::decay_t<std::conditional_t<SleipnirType<T1>, T1, T2>>::Scalar;
+
+/// Whether T is an Eigen sparse matrix with the given scalar type.
+///
+/// @tparam T The operand type.
+/// @tparam Scalar Scalar type.
+template <typename T, typename Scalar>
+concept EigenSparseMatrixOf =
+    EigenSparseMatrixLike<T> &&
+    std::same_as<typename std::decay_t<T>::Scalar, Scalar>;
+
+/// Whether two dense matrix operands combine into a RealMatrix. Each is a
+/// matrix of autodiff expressions or an Eigen matrix, and at least one is a
+/// matrix of autodiff expressions.
+///
+/// @tparam LHS Left-hand side operand type.
+/// @tparam RHS Right-hand side operand type.
+/// @tparam Scalar Scalar type.
+template <typename LHS, typename RHS, typename Scalar>
+concept RealMatrixOperands =
+    (SleipnirMatrixLike<LHS, Scalar> &&
+     (SleipnirMatrixLike<RHS, Scalar> || EigenMatrixLike<RHS>)) ||
+    (EigenMatrixLike<LHS> && SleipnirMatrixLike<RHS, Scalar>);
+
+/// Whether two matrix operands multiply into a RealMatrix. They're either
+/// dense matrix operands, or a matrix of autodiff expressions and an Eigen
+/// sparse matrix.
+///
+/// @tparam LHS Left-hand side operand type.
+/// @tparam RHS Right-hand side operand type.
+/// @tparam Scalar Scalar type.
+template <typename LHS, typename RHS, typename Scalar>
+concept RealMatrixProductOperands =
+    RealMatrixOperands<LHS, RHS, Scalar> ||
+    (EigenSparseMatrixOf<LHS, Scalar> && SleipnirMatrixLike<RHS, Scalar>) ||
+    (SleipnirMatrixLike<LHS, Scalar> && EigenSparseMatrixOf<RHS, Scalar>);
+
+/// Whether a matrix operand and a scalar operand combine into a RealMatrix.
+/// They're either a matrix of autodiff expressions and a scalar, or an Eigen
+/// matrix and a Real.
+///
+/// @tparam M Matrix operand type.
+/// @tparam S Scalar operand type.
+/// @tparam Scalar Scalar type.
+template <typename M, typename S, typename Scalar>
+concept RealMatrixScalarOperands =
+    (SleipnirMatrixLike<M, Scalar> && ScalarLike<S>) ||
+    (EigenMatrixLike<M> &&
+     std::same_as<typename std::decay_t<M>::Scalar, Scalar> &&
+     std::same_as<std::decay_t<S>, Real<Scalar>>);
+
+}  // namespace detail
 
 }  // namespace slp

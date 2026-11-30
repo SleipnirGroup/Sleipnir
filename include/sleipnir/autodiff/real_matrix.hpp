@@ -9,7 +9,6 @@
 #include <initializer_list>
 #include <iterator>
 #include <span>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -498,183 +497,6 @@ class RealMatrix : public SleipnirBase {
     return block(0, col, rows(), 1);
   }
 
-  /// Matrix multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <EigenMatrixLike LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.cols() == rhs.rows());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
-
-    for (int i = 0; i < lhs.rows(); ++i) {
-      for (int j = 0; j < rhs.cols(); ++j) {
-        Real sum{Scalar(0)};
-        for (int k = 0; k < lhs.cols(); ++k) {
-          sum += lhs[i, k] * rhs[k, j];
-        }
-        result[i, j] = sum;
-      }
-    }
-
-    return result;
-  }
-
-  /// Matrix multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <SleipnirMatrixLike<Scalar> LHS, EigenMatrixLike RHS>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.cols() == rhs.rows());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
-
-    for (int i = 0; i < lhs.rows(); ++i) {
-      for (int j = 0; j < rhs.cols(); ++j) {
-        Real sum{Scalar(0)};
-        for (int k = 0; k < lhs.cols(); ++k) {
-          sum += lhs[i, k] * rhs[k, j];
-        }
-        result[i, j] = sum;
-      }
-    }
-
-    return result;
-  }
-
-  /// Matrix multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <SleipnirMatrixLike<Scalar> LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.cols() == rhs.rows());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
-
-    for (int i = 0; i < lhs.rows(); ++i) {
-      for (int j = 0; j < rhs.cols(); ++j) {
-        Real sum{Scalar(0)};
-        for (int k = 0; k < lhs.cols(); ++k) {
-          sum += lhs[i, k] * rhs[k, j];
-        }
-        result[i, j] = sum;
-      }
-    }
-
-    return result;
-  }
-
-  /// Sparse matrix multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <EigenSparseMatrixLike LHS, SleipnirMatrixLike<Scalar> RHS>
-    requires std::same_as<typename std::decay_t<LHS>::Scalar, Scalar>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.cols() == rhs.rows());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
-    for (auto& elem : result) {
-      elem = Real{Scalar(0)};
-    }
-
-    // Binds without a copy if lhs is already a column-major SparseMatrix
-    const Eigen::SparseMatrix<Scalar>& A = lhs;
-    for (int outer = 0; outer < A.outerSize(); ++outer) {
-      for (typename Eigen::SparseMatrix<Scalar>::InnerIterator it{A, outer}; it;
-           ++it) {
-        int i = static_cast<int>(it.row());
-        int k = static_cast<int>(it.col());
-        for (int j = 0; j < rhs.cols(); ++j) {
-          result[i, j] += it.value() * rhs[k, j];
-        }
-      }
-    }
-
-    return result;
-  }
-
-  /// Sparse matrix multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <SleipnirMatrixLike<Scalar> LHS, EigenSparseMatrixLike RHS>
-    requires std::same_as<typename std::decay_t<RHS>::Scalar, Scalar>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.cols() == rhs.rows());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
-    for (auto& elem : result) {
-      elem = Real{Scalar(0)};
-    }
-
-    // Binds without a copy if rhs is already a column-major SparseMatrix
-    const Eigen::SparseMatrix<Scalar>& B = rhs;
-    for (int outer = 0; outer < B.outerSize(); ++outer) {
-      for (typename Eigen::SparseMatrix<Scalar>::InnerIterator it{B, outer}; it;
-           ++it) {
-        int k = static_cast<int>(it.row());
-        int j = static_cast<int>(it.col());
-        for (int i = 0; i < lhs.rows(); ++i) {
-          result[i, j] += lhs[i, k] * it.value();
-        }
-      }
-    }
-
-    return result;
-  }
-
-  /// Matrix-scalar multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <SleipnirMatrixLike<Scalar> LHS, ScalarLike RHS>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] * rhs;
-      }
-    }
-
-    return result;
-  }
-
-  /// Scalar-matrix multiplication operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  template <ScalarLike LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    RealMatrix<Scalar> result(detail::empty, rhs.rows(), rhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = rhs[row, col] * lhs;
-      }
-    }
-
-    return result;
-  }
-
   /// Compound matrix multiplication-assignment operator.
   ///
   /// @param rhs Real to multiply.
@@ -710,46 +532,6 @@ class RealMatrix : public SleipnirBase {
     return *this;
   }
 
-  /// Binary division operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of division.
-  template <SleipnirMatrixLike<Scalar> LHS, ScalarLike RHS>
-    requires(!SleipnirScalarLike<RHS, Scalar>)
-  friend RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] / rhs;
-      }
-    }
-
-    return result;
-  }
-
-  /// Binary division operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of division.
-  template <SleipnirMatrixLike<Scalar> LHS>
-  friend RealMatrix<Scalar> operator/(const LHS& lhs, const Real<Scalar>& rhs) {
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] / rhs;
-      }
-    }
-
-    return result;
-  }
-
   /// Compound matrix division-assignment operator.
   ///
   /// @param rhs Real to divide.
@@ -762,72 +544,6 @@ class RealMatrix : public SleipnirBase {
     }
 
     return *this;
-  }
-
-  /// Binary addition operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of addition.
-  template <EigenMatrixLike LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator+(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] + rhs[row, col];
-      }
-    }
-
-    return result;
-  }
-
-  /// Binary addition operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of addition.
-  template <SleipnirMatrixLike<Scalar> LHS, EigenMatrixLike RHS>
-  friend RealMatrix<Scalar> operator+(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] + rhs[row, col];
-      }
-    }
-
-    return result;
-  }
-
-  /// Binary addition operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of addition.
-  template <SleipnirMatrixLike<Scalar> LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator+(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] + rhs[row, col];
-      }
-    }
-
-    return result;
   }
 
   /// Compound addition-assignment operator.
@@ -860,72 +576,6 @@ class RealMatrix : public SleipnirBase {
     }
 
     return *this;
-  }
-
-  /// Binary subtraction operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of subtraction.
-  template <EigenMatrixLike LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] - rhs[row, col];
-      }
-    }
-
-    return result;
-  }
-
-  /// Binary subtraction operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of subtraction.
-  template <SleipnirMatrixLike<Scalar> LHS, EigenMatrixLike RHS>
-  friend RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] - rhs[row, col];
-      }
-    }
-
-    return result;
-  }
-
-  /// Binary subtraction operator.
-  ///
-  /// @tparam LHS Operator left-hand side type.
-  /// @tparam RHS Operator right-hand side type.
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of subtraction.
-  template <SleipnirMatrixLike<Scalar> LHS, SleipnirMatrixLike<Scalar> RHS>
-  friend RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
-    slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
-
-    RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = lhs[row, col] - rhs[row, col];
-      }
-    }
-
-    return result;
   }
 
   /// Compound subtraction-assignment operator.
@@ -1421,16 +1071,83 @@ template <typename Derived>
 RealMatrix(const Eigen::DiagonalBase<Derived>&)
     -> RealMatrix<typename Derived::Scalar>;
 
-/// Matrix-scalar multiplication operator.
+/// Matrix multiplication operator.
 ///
-/// @tparam Scalar Scalar type.
 /// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
 /// @return Result of multiplication.
-template <typename Scalar, EigenMatrixLike LHS>
-  requires std::same_as<typename std::decay_t<LHS>::Scalar, Scalar>
-RealMatrix<Scalar> operator*(const LHS& lhs, const Real<Scalar>& rhs) {
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealMatrixProductOperands<LHS, RHS, Scalar>
+RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.cols() == rhs.rows());
+
+  RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
+
+  if constexpr (EigenSparseMatrixLike<LHS>) {
+    for (auto& elem : result) {
+      elem = Real{Scalar(0)};
+    }
+
+    // Binds without a copy if lhs is already a column-major SparseMatrix
+    const Eigen::SparseMatrix<Scalar>& A = lhs;
+    for (int outer = 0; outer < A.outerSize(); ++outer) {
+      for (typename Eigen::SparseMatrix<Scalar>::InnerIterator it{A, outer}; it;
+           ++it) {
+        int i = static_cast<int>(it.row());
+        int k = static_cast<int>(it.col());
+        for (int j = 0; j < rhs.cols(); ++j) {
+          result[i, j] += it.value() * rhs[k, j];
+        }
+      }
+    }
+  } else if constexpr (EigenSparseMatrixLike<RHS>) {
+    for (auto& elem : result) {
+      elem = Real{Scalar(0)};
+    }
+
+    // Binds without a copy if rhs is already a column-major SparseMatrix
+    const Eigen::SparseMatrix<Scalar>& B = rhs;
+    for (int outer = 0; outer < B.outerSize(); ++outer) {
+      for (typename Eigen::SparseMatrix<Scalar>::InnerIterator it{B, outer}; it;
+           ++it) {
+        int k = static_cast<int>(it.row());
+        int j = static_cast<int>(it.col());
+        for (int i = 0; i < lhs.rows(); ++i) {
+          result[i, j] += lhs[i, k] * it.value();
+        }
+      }
+    }
+  } else {
+    for (int i = 0; i < lhs.rows(); ++i) {
+      for (int j = 0; j < rhs.cols(); ++j) {
+        Real sum{Scalar(0)};
+        for (int k = 0; k < lhs.cols(); ++k) {
+          sum += lhs[i, k] * rhs[k, j];
+        }
+        result[i, j] = sum;
+      }
+    }
+  }
+
+  return result;
+}
+
+/// Matrix-scalar multiplication operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of multiplication.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealMatrixScalarOperands<LHS, RHS, Scalar>
+RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
   RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
@@ -1444,14 +1161,16 @@ RealMatrix<Scalar> operator*(const LHS& lhs, const Real<Scalar>& rhs) {
 
 /// Scalar-matrix multiplication operator.
 ///
-/// @tparam Scalar Scalar type.
+/// @tparam LHS Operator left-hand side type.
 /// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
 /// @return Result of multiplication.
-template <typename Scalar, EigenMatrixLike RHS>
-  requires std::same_as<typename std::decay_t<RHS>::Scalar, Scalar>
-RealMatrix<Scalar> operator*(const Real<Scalar>& lhs, const RHS& rhs) {
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<RHS, LHS>>
+  requires detail::RealMatrixScalarOperands<RHS, LHS, Scalar>
+RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
   RealMatrix<Scalar> result(detail::empty, rhs.rows(), rhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
@@ -1465,14 +1184,16 @@ RealMatrix<Scalar> operator*(const Real<Scalar>& lhs, const RHS& rhs) {
 
 /// Binary division operator.
 ///
-/// @tparam Scalar Scalar type.
 /// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
 /// @return Result of division.
-template <typename Scalar, EigenMatrixLike LHS>
-  requires std::same_as<typename std::decay_t<LHS>::Scalar, Scalar>
-RealMatrix<Scalar> operator/(const LHS& lhs, const Real<Scalar>& rhs) {
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealMatrixScalarOperands<LHS, RHS, Scalar>
+RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
   RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
@@ -1484,12 +1205,72 @@ RealMatrix<Scalar> operator/(const LHS& lhs, const Real<Scalar>& rhs) {
   return result;
 }
 
-/// Applies a coefficient-wise reduce operation to two matrices.
+/// Binary division operator for a 1x1 matrix divisor.
 ///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
 /// @tparam Scalar Scalar type.
-/// @param lhs The left-hand side of the binary operator.
-/// @param rhs The right-hand side of the binary operator.
-/// @param binary_op The binary operator to use for the reduce operation.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of division.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires SleipnirMatrixLike<LHS, Scalar> && SleipnirMatrixLike<RHS, Scalar>
+RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
+  const Real<Scalar> divisor = rhs;
+  return lhs / divisor;
+}
+
+/// Binary addition operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of addition.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealMatrixOperands<LHS, RHS, Scalar>
+RealMatrix<Scalar> operator+(const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
+
+  RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] = lhs[row, col] + rhs[row, col];
+    }
+  }
+
+  return result;
+}
+
+/// Binary subtraction operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of subtraction.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealMatrixOperands<LHS, RHS, Scalar>
+RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
+
+  RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] = lhs[row, col] - rhs[row, col];
+    }
+  }
+
+  return result;
+}
+
 template <typename Scalar>
 RealMatrix<Scalar> cwise_reduce(
     const RealMatrix<Scalar>& lhs, const RealMatrix<Scalar>& rhs,

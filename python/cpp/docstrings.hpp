@@ -2796,18 +2796,7 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_cwise_reduce[] =
-R"doc(Applies a coefficient-wise reduce operation to two matrices.
-
-Args:
-    lhs: The left-hand side of the binary operator.
-    rhs: The right-hand side of the binary operator.
-    binary_op: The binary operator to use for the reduce operation.
-
-Template Args:
-    Scalar: Scalar type.
-
-)doc";
+constexpr char mkd_doc_slp_cwise_reduce[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_detail_gradient_tree[] = R"doc()doc";
 
@@ -3064,6 +3053,23 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_operator_add[] =
+R"doc(Binary addition operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of addition.
+
+)doc";
+
 constexpr char mkd_doc_slp_operator_div[] =
 R"doc(Binary division operator.
 
@@ -3072,8 +3078,26 @@ Args:
     rhs: Operator right-hand side.
 
 Template Args:
-    Scalar: Scalar type.
     LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of division.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_div_2[] =
+R"doc(Binary division operator for a 1x1 matrix divisor.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
 
 Returns:
     Result of division.
@@ -3204,15 +3228,16 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul[] =
-R"doc(Matrix-scalar multiplication operator.
+R"doc(Matrix multiplication operator.
 
 Args:
     lhs: Operator left-hand side.
     rhs: Operator right-hand side.
 
 Template Args:
-    Scalar: Scalar type.
     LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
 
 Returns:
     Result of multiplication.
@@ -3220,6 +3245,23 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_2[] =
+R"doc(Matrix-scalar multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_3[] =
 R"doc(Scalar-matrix multiplication operator.
 
 Args:
@@ -3227,11 +3269,29 @@ Args:
     rhs: Operator right-hand side.
 
 Template Args:
-    Scalar: Scalar type.
+    LHS: Operator left-hand side type.
     RHS: Operator right-hand side type.
+    Scalar: Scalar type.
 
 Returns:
     Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_sub[] =
+R"doc(Binary subtraction operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of subtraction.
 
 )doc";
 
