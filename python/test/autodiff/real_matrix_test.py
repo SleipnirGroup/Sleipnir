@@ -367,8 +367,7 @@ def check_numpy_scalar_operators(
         assert type(result) is type(expected)
         assert np.array_equal(result.value(), expected.value())
     # np.int64 isn't a subclass of int, so mypy finds no matching
-    # RealMatrix.__rmul__ overload, but at runtime NumPy calls
-    # RealMatrix.__array_ufunc__
+    # RealMatrix.__rmul__ overload, but at runtime NumPy defers to it
     int_result: RealMatrix = np.int64(2) * M2  # type: ignore[operator]
     assert np.array_equal(int_result.value(), (2.0 * M2).value())
     assert isinstance(a <= M2, type(2.0 <= M2))
@@ -427,6 +426,72 @@ def test_numpy_array_dtypes() -> None:
         ]:
             assert type(result) is type(expected)
             assert np.array_equal(result.value(), expected.value())
+
+
+def test_numpy_in_place_operators() -> None:
+    # NumPy in-place operators can't produce a RealMatrix in the array. mypy
+    # already rejects this.
+    a: Any = np.ones((2, 2))
+    with pytest.raises(TypeError):
+        a += RealMatrix([[1.0, 2.0], [3.0, 4.0]])
+
+
+def test_numpy_ufuncs() -> None:
+    # NumPy's stubs don't accept Sleipnir types as array-likes
+    x: Any = Real(0.5)
+    A: Any = RealMatrix([[0.1, 0.2], [0.3, 0.4]])
+
+    unary = [
+        (np.absolute, autodiff.abs),
+        (np.arccos, autodiff.acos),
+        (np.arcsin, autodiff.asin),
+        (np.arctan, autodiff.atan),
+        (np.cbrt, autodiff.cbrt),
+        (np.cos, autodiff.cos),
+        (np.cosh, autodiff.cosh),
+        (np.exp, autodiff.exp),
+        (np.log, autodiff.log),
+        (np.log10, autodiff.log10),
+        (np.sign, autodiff.sign),
+        (np.sin, autodiff.sin),
+        (np.sinh, autodiff.sinh),
+        (np.sqrt, autodiff.sqrt),
+        (np.tan, autodiff.tan),
+        (np.tanh, autodiff.tanh),
+    ]
+    for ufunc, function in unary:
+        for operand in [x, A, A[:, :]]:
+            result = ufunc(operand)
+            assert type(result) is type(function(operand))
+            assert np.array_equal(result.value(), function(operand).value())
+
+    binary: list[tuple[np.ufunc, Callable[[Any, Any], Any]]] = [
+        (np.arctan2, autodiff.atan2),
+        (np.hypot, autodiff.hypot),
+        (np.maximum, autodiff.max),
+        (np.minimum, autodiff.min),
+    ]
+    for ufunc, function in binary:
+        for lhs, rhs in [(x, np.float64(2.0)), (np.float64(2.0), x)]:
+            assert ufunc(lhs, rhs).value() == function(lhs, rhs).value()
+
+    # Ufuncs for Python operators call the operators
+    assert np.array_equal(np.negative(A).value(), (-A).value())
+    B = np.array([[1, 2], [3, 4]], dtype=np.int32)
+    assert np.array_equal(np.add(B, A).value(), (B.astype(float) + A).value())
+    assert np.array_equal(np.matmul(A, B).value(), (A @ B.astype(float)).value())
+    assert isinstance(np.less(B, A), type(A > B.astype(float)))
+
+    # Ufuncs without an equivalent, keyword arguments like out, and ufunc
+    # methods other than __call__ raise
+    for unsupported in [
+        lambda: np.floor(x),
+        lambda: np.arctan2(A, 1.0),
+        lambda: np.add(np.ones((2, 2)), A, out=np.ones((2, 2))),
+        lambda: np.add.reduce(A),
+    ]:
+        with pytest.raises(TypeError):
+            unsupported()
 
 
 def test_trace() -> None:

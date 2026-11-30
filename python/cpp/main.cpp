@@ -98,7 +98,7 @@ NB_MODULE(_sleipnir, m) {
 
   bind_real(autodiff, real);
   bind_real_matrix(autodiff, real_matrix);
-  bind_real_submatrix(real_submatrix);
+  bind_real_submatrix(autodiff, real_submatrix);
 
   // Implicit conversions
   real_matrix.def(nb::init_implicit<RealSubmatrix<RealMatrix<double>>>());

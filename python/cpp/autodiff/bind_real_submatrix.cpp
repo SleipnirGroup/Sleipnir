@@ -27,9 +27,9 @@
 #include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/util/concepts.hpp>
 
+#include "array_ufunc.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
-#include "numpy_ops.hpp"
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
 #include "slice_tuple.hpp"
@@ -39,7 +39,8 @@ namespace nb = nanobind;
 
 namespace slp {
 
-void bind_real_submatrix(nb::class_<RealSubmatrix<RealMatrix<double>>>& cls) {
+void bind_real_submatrix(nb::module_& autodiff,
+                         nb::class_<RealSubmatrix<RealMatrix<double>>>& cls) {
   using namespace nb::literals;
 
   cls.def(
@@ -189,94 +190,9 @@ void bind_real_submatrix(nb::class_<RealSubmatrix<RealMatrix<double>>>& cls) {
       },
       nb::is_operator(), "lhs"_a);
 
-  // https://numpy.org/doc/stable/user/basics.dispatch.html
-  cls.def(
-      "__array_ufunc__",
-      [](RealSubmatrix<RealMatrix<double>>& self, nb::object ufunc,
-         nb::str method, nb::args inputs, const nb::kwargs&) -> nb::object {
-        std::string method_name = nb::cast<std::string>(method);
-        std::string ufunc_name =
-            nb::cast<std::string>(ufunc.attr("__repr__")());
-
-        if (method_name == "__call__") {
-          if (auto result = apply_numpy_scalar_op(ufunc_name, inputs)) {
-            return result.value();
-          }
-
-          if (ufunc_name == "<ufunc 'matmul'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs * self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self * rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'add'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs + self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self + rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'subtract'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs - self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self - rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'equal'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs == self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self == rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'less'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs < self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self < rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'less_equal'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs <= self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self <= rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'greater'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs > self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self > rhs; }, inputs[1])) {
-              return result.value();
-            }
-          } else if (ufunc_name == "<ufunc 'greater_equal'>") {
-            if (auto result = apply_eigen_op(
-                    [&](auto& lhs) { return lhs >= self; }, inputs[0])) {
-              return result.value();
-            } else if (auto result = apply_eigen_op(
-                           [&](auto& rhs) { return self >= rhs; }, inputs[1])) {
-              return result.value();
-            }
-          }
-        }
-
-        return nb::not_implemented();
-      },
-      // nanobind can't annotate nb::args or nb::kwargs, so the stub needs an
-      // explicit signature
-      nb::sig("def __array_ufunc__(self, ufunc: object, method: str, "
-              "*inputs: object, **kwargs: object) -> object"),
-      "ufunc"_a, "method"_a, "inputs"_a, "kwargs"_a);
+  // NumPy ufuncs with a RealSubmatrix operand call its operators and autodiff
+  // functions
+  def_array_ufunc(cls, autodiff);
 
   cls.def(nb::self + nb::self, "rhs"_a);
   cls.def(nb::self - nb::self, "rhs"_a);
