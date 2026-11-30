@@ -28,7 +28,8 @@ void bind_expression_type(nb::enum_<ExpressionType>& e);
 void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls);
 void bind_real_matrix(nb::module_& autodiff,
                       nb::class_<RealMatrix<double>>& cls);
-void bind_real_submatrix(nb::class_<RealSubmatrix<RealMatrix<double>>>& cls);
+void bind_real_submatrix(nb::module_& autodiff,
+                         nb::class_<RealSubmatrix<RealMatrix<double>>>& cls);
 
 void bind_gradient(nb::class_<Gradient<double>>& cls);
 void bind_hessian(nb::class_<Hessian<double>>& cls);

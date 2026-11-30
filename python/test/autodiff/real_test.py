@@ -78,7 +78,7 @@ def test_numpy_array_operators() -> None:
         assert isinstance(result, Real)
         assert result.value() == pytest.approx(expected)
     # mypy rejects this because NumPy's stubs don't let np.integer defer to
-    # Real.__rmul__, but at runtime NumPy calls Real.__array_ufunc__
+    # Real.__rmul__, but at runtime NumPy defers to it
     assert isinstance(np.int64(3) * x, Real)  # type: ignore[operator]
     assert isinstance(a <= x, type(Real() <= 0.0))
     assert isinstance(x <= a, type(Real() <= 0.0))
@@ -161,9 +161,14 @@ def test_complex_numpy_scalars() -> None:
             with pytest.raises(TypeError):
                 call(case, a)
 
-        # Python falls back to identity comparison for complex numbers
+        # Python falls back to identity comparison for Python complex numbers,
+        # and np.equal() raises for NumPy ones
         for equal in [lambda a: x == a, lambda a: a == x, lambda a: A == a]:
-            assert call(equal, a) is False
+            if isinstance(a, complex) and not isinstance(a, np.generic):
+                assert call(equal, a) is False
+            else:
+                with pytest.raises(TypeError):
+                    call(equal, a)
 
     # Real NumPy scalars still convert. Operators with them are tested in
     # real_matrix_test.py.

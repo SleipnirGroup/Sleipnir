@@ -13,9 +13,9 @@
 #include <sleipnir/autodiff/real_matrix.hpp>
 #include <sleipnir/autodiff/real_submatrix.hpp>
 
+#include "array_ufunc.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
-#include "numpy_ops.hpp"
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
 
@@ -213,64 +213,8 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
       [](const Real<double>& rhs, Eigen::MatrixXd lhs) { return lhs / rhs; },
       nb::is_operator(), "lhs"_a);
 
-  // https://numpy.org/doc/stable/user/basics.dispatch.html
-  cls.def(
-      "__array_ufunc__",
-      [](Real<double>& self, nb::object ufunc, nb::str method, nb::args inputs,
-         const nb::kwargs&) -> nb::object {
-        std::string method_name = nb::cast<std::string>(method);
-        std::string ufunc_name =
-            nb::cast<std::string>(ufunc.attr("__repr__")());
-
-        // RealMatrix only represents 2D arrays
-        auto is_2d_array = [](const nb::handle& obj) {
-          return nb::isinstance<nb::ndarray<>>(obj) &&
-                 nb::cast<nb::ndarray<>>(obj).ndim() == 2;
-        };
-
-        if (method_name == "__call__" && inputs.size() == 2) {
-          if (auto result = apply_numpy_scalar_op(ufunc_name, inputs)) {
-            return result.value();
-          }
-
-          if (ufunc_name == "<ufunc 'multiply'>") {
-            if (is_2d_array(inputs[0])) {
-              if (auto result = apply_eigen_op(
-                      [&](auto& lhs) {
-                        return lhs.template cast<double>() * self;
-                      },
-                      inputs[0])) {
-                return result.value();
-              }
-            } else if (is_2d_array(inputs[1])) {
-              if (auto result = apply_eigen_op(
-                      [&](auto& rhs) {
-                        return self * rhs.template cast<double>();
-                      },
-                      inputs[1])) {
-                return result.value();
-              }
-            }
-          } else if (ufunc_name == "<ufunc 'divide'>") {
-            if (is_2d_array(inputs[0])) {
-              if (auto result = apply_eigen_op(
-                      [&](auto& lhs) {
-                        return lhs.template cast<double>() / self;
-                      },
-                      inputs[0])) {
-                return result.value();
-              }
-            }
-          }
-        }
-
-        return nb::not_implemented();
-      },
-      // nanobind can't annotate nb::args or nb::kwargs, so the stub needs an
-      // explicit signature
-      nb::sig("def __array_ufunc__(self, ufunc: object, method: str, "
-              "*inputs: object, **kwargs: object) -> object"),
-      "ufunc"_a, "method"_a, "inputs"_a, "kwargs"_a);
+  // NumPy ufuncs with a Real operand call its operators and autodiff functions
+  def_array_ufunc(cls, autodiff);
 
   cls.def(
       "__pow__",
