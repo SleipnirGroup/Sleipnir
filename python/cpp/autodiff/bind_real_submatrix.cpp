@@ -195,6 +195,10 @@ void bind_real_submatrix(nb::class_<RealSubmatrix<RealMatrix<double>>>& cls) {
             nb::cast<std::string>(ufunc.attr("__repr__")());
 
         if (method_name == "__call__") {
+          if (auto result = apply_numpy_scalar_op(ufunc_name, inputs)) {
+            return result.value();
+          }
+
           if (ufunc_name == "<ufunc 'matmul'>") {
             if (auto result = apply_eigen_op(
                     [&](auto& lhs) { return lhs * self; }, inputs[0])) {
