@@ -16,6 +16,8 @@
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
 #include "numpy_ops.hpp"
+#include "real_scalar.hpp"
+#include "real_scalar_comparisons.hpp"
 
 namespace nb = nanobind;
 
@@ -31,9 +33,11 @@ namespace slp {
 template <typename F, typename... Args>
 void def_unary_math(nb::module_& autodiff, const char* name, F&& f,
                     Args&&... args) {
-  // double overload
+  // Python real number overload. RealScalar rejects complex NumPy scalars,
+  // which double's caster converts by dropping the imaginary part.
   autodiff.def(
-      name, [=](double x) { return f(x); }, std::forward<Args>(args)...);
+      name, [=](RealScalar x) { return f(x.value); },
+      std::forward<Args>(args)...);
 
   // Real overload
   autodiff.def(name, f, std::forward<Args>(args)...);
@@ -57,13 +61,14 @@ template <typename F, typename... Args>
 void def_binary_math(nb::module_& autodiff, const char* name, F&& f,
                      Args&&... args) {
   using V = Real<double>;
-  for_each_type<double, const V&>([&]<typename L> {
-    for_each_type<double, const V&>([&]<typename R> {
+  for_each_type<RealScalar, const V&>([&]<typename L> {
+    for_each_type<RealScalar, const V&>([&]<typename R> {
       if constexpr (std::same_as<L, const V&> && std::same_as<R, const V&>) {
         autodiff.def(name, f, std::forward<Args>(args)...);
       } else {
         autodiff.def(
-            name, [=](L&& l, R&& r) { return f(l, r); },
+            name,
+            [=](L&& l, R&& r) { return f(unwrap_scalar(l), unwrap_scalar(r)); },
             std::forward<Args>(args)...);
       }
     });
@@ -75,15 +80,18 @@ template <typename F, typename... Args>
 void def_ternary_math(nb::module_& autodiff, const char* name, F&& f,
                       Args&&... args) {
   using V = Real<double>;
-  for_each_type<double, const V&>([&]<typename L> {
-    for_each_type<double, const V&>([&]<typename M> {
-      for_each_type<double, const V&>([&]<typename R> {
+  for_each_type<RealScalar, const V&>([&]<typename L> {
+    for_each_type<RealScalar, const V&>([&]<typename M> {
+      for_each_type<RealScalar, const V&>([&]<typename R> {
         if constexpr (std::same_as<L, const V&> && std::same_as<M, const V&> &&
                       std::same_as<R, const V&>) {
           autodiff.def(name, f, std::forward<Args>(args)...);
         } else {
           autodiff.def(
-              name, [=](L&& l, M&& m, R&& r) { return f(l, m, r); },
+              name,
+              [=](L&& l, M&& m, R&& r) {
+                return f(unwrap_scalar(l), unwrap_scalar(m), unwrap_scalar(r));
+              },
               std::forward<Args>(args)...);
         }
       });
@@ -91,17 +99,84 @@ void def_ternary_math(nb::module_& autodiff, const char* name, F&& f,
   });
 }
 
+/// Bind arithmetic operators between Real and Python real numbers.
+///
+/// RealScalar rejects complex NumPy scalars, so they reach the complex
+/// overloads instead of dropping their imaginary part. nanobind's operator
+/// templates need a C++ operator for the argument type, so these unwrap the
+/// RealScalar themselves.
+///
+/// @param cls The Real class.
+void def_real_scalar_arithmetic(nb::class_<Real<double>>& cls) {
+  using namespace nb::literals;
+
+  using V = Real<double>;
+  using R = RealScalar;
+
+  cls.def(
+      "__mul__", [](const V& lhs, R rhs) { return lhs * rhs.value; },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__imul__", [](V& lhs, R rhs) -> V& { return lhs *= rhs.value; },
+      nb::is_operator(), nb::rv_policy::move, "rhs"_a,
+      DOC(slp, Real, operator, imul));
+  cls.def(
+      "__truediv__", [](const V& lhs, R rhs) { return lhs / rhs.value; },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__itruediv__", [](V& lhs, R rhs) -> V& { return lhs /= rhs.value; },
+      nb::is_operator(), nb::rv_policy::move, "rhs"_a,
+      DOC(slp, Real, operator, idiv));
+  cls.def(
+      "__add__", [](const V& lhs, R rhs) { return lhs + rhs.value; },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__iadd__", [](V& lhs, R rhs) -> V& { return lhs += rhs.value; },
+      nb::is_operator(), nb::rv_policy::move, "rhs"_a,
+      DOC(slp, Real, operator, iadd));
+  cls.def(
+      "__sub__", [](const V& lhs, R rhs) { return lhs - rhs.value; },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__isub__", [](V& lhs, R rhs) -> V& { return lhs -= rhs.value; },
+      nb::is_operator(), nb::rv_policy::move, "rhs"_a,
+      DOC(slp, Real, operator, isub));
+  cls.def(
+      "__rmul__", [](const V& rhs, R lhs) { return lhs.value * rhs; },
+      nb::is_operator(), "lhs"_a);
+  cls.def(
+      "__rtruediv__", [](const V& rhs, R lhs) { return lhs.value / rhs; },
+      nb::is_operator(), "lhs"_a);
+  cls.def(
+      "__radd__", [](const V& rhs, R lhs) { return lhs.value + rhs; },
+      nb::is_operator(), "lhs"_a);
+  cls.def(
+      "__rsub__", [](const V& rhs, R lhs) { return lhs.value - rhs; },
+      nb::is_operator(), "lhs"_a);
+}
+
 void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   using namespace nb::literals;
 
   cls.def(nb::init<>(), DOC(slp, Real, Real));
-  cls.def(nb::init_implicit<double>(), "value"_a, DOC(slp, Real, Real, 2));
-  cls.def("set_value", nb::overload_cast<double>(&Real<double>::set_value),
-          "value"_a, DOC(slp, Real, set_value));
+  // RealScalar rejects complex NumPy scalars and arrays, which double's caster
+  // converts by dropping the imaginary part
+  cls.def(
+      "__init__",
+      [](Real<double>* self, RealScalar value) {
+        new (self) Real<double>{value.value};
+      },
+      "value"_a, DOC(slp, Real, Real, 2));
+  nb::implicitly_convertible<RealScalar, Real<double>>();
+  cls.def(
+      "set_value",
+      [](Real<double>& self, RealScalar value) { self.set_value(value.value); },
+      "value"_a, DOC(slp, Real, set_value));
   cls.def("value", &Real<double>::value, DOC(slp, Real, value));
   cls.def("type", &Real<double>::type, DOC(slp, Real, type));
 
-  for_each_type<nb::detail::self_t, double, int>([&]<typename T> {
+  def_real_scalar_arithmetic(cls);
+  for_each_type<nb::detail::self_t, int>([&]<typename T> {
     cls.def(nb::self * T(), "rhs"_a);
     cls.def(nb::self *= T(), "rhs"_a, DOC(slp, Real, operator, imul));
     cls.def(nb::self / T(), "rhs"_a);
@@ -213,7 +288,8 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   cls.def(+nb::self);
 
   // Comparison operators
-  for_each_type<nb::detail::self_t, double, int>([&]<typename T> {
+  def_real_scalar_comparisons(cls);
+  for_each_type<nb::detail::self_t, int>([&]<typename T> {
     cls.def(nb::self == T(), "rhs"_a, DOC(slp, operator, eq));
     cls.def(nb::self < T(), "rhs"_a, DOC(slp, operator, lt));
     cls.def(nb::self <= T(), "rhs"_a, DOC(slp, operator, le));

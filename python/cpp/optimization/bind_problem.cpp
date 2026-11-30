@@ -23,6 +23,7 @@
 #include "arity.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
+#include "real_scalar.hpp"
 #include "text_wrap.hpp"
 
 namespace nb = nanobind;
@@ -145,16 +146,18 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
           DOC(slp, Problem, parameter));
   cls.def("parameter", nb::overload_cast<int, int>(&Problem<double>::parameter),
           "rows"_a, "cols"_a = 1, DOC(slp, Problem, parameter, 2));
-  for_each_type<double, const Real<double>&, const RealMatrix<double>&>(
+  for_each_type<RealScalar, const Real<double>&, const RealMatrix<double>&>(
       [&]<typename T> {
         cls.def(
             "minimize",
-            [](Problem<double>& self, T cost) { self.minimize(cost); },
+            [](Problem<double>& self, T cost) {
+              self.minimize(unwrap_scalar(cost));
+            },
             "cost"_a, DOC(slp, Problem, minimize));
         cls.def(
             "maximize",
             [](Problem<double>& self, T objective) {
-              self.maximize(objective);
+              self.maximize(unwrap_scalar(objective));
             },
             "objective"_a, DOC(slp, Problem, maximize));
       });
