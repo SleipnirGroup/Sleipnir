@@ -1,5 +1,8 @@
 import math
+import operator
 import sys
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pytest
@@ -381,6 +384,49 @@ def test_numpy_scalar_operators() -> None:
     A2 = RealMatrix([[1, 2], [3, 4]])
     check_numpy_scalar_operators(A1, A2)
     check_numpy_scalar_operators(A1[:, :], A2[:, :])
+
+
+def test_numpy_array_dtypes() -> None:
+    """
+    Checks that NumPy arrays of other real dtypes give the same results as
+    float64 arrays.
+    """
+    A = RealMatrix([[1.0, 2.0], [3.0, 4.0]])
+    x = Real(3.0)
+    B = np.array([[1.0, 2.0], [3.0, 5.0]])
+
+    arithmetic = [operator.add, operator.sub, operator.matmul]
+    comparisons: list[Callable[[Any, Any], object]] = [
+        operator.eq,
+        operator.lt,
+        operator.le,
+        operator.gt,
+        operator.ge,
+    ]
+
+    for dtype in [np.float32, np.int64, np.int32]:
+        # The bindings' stubs only accept float64 arrays
+        arr: Any = B.astype(dtype)
+
+        for M in [A, A[:, :]]:
+            for op in arithmetic:
+                for result, expected in [
+                    (op(arr, M), op(B, M)),
+                    (op(M, arr), op(M, B)),
+                ]:
+                    assert type(result) is type(expected)
+                    assert np.array_equal(result.value(), expected.value())
+            for op in comparisons:
+                assert type(op(arr, M)) is type(op(B, M))
+                assert type(op(M, arr)) is type(op(M, B))
+
+        for result, expected in [
+            (arr * x, B * x),
+            (x * arr, x * B),
+            (arr / x, B / x),
+        ]:
+            assert type(result) is type(expected)
+            assert np.array_equal(result.value(), expected.value())
 
 
 def test_trace() -> None:

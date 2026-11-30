@@ -198,27 +198,19 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   // overloads.
   cls.def(
       "__mul__",
-      [](const Real<double>& lhs, nb::DRef<Eigen::MatrixXd> rhs) {
-        return lhs * rhs;
-      },
+      [](const Real<double>& lhs, Eigen::MatrixXd rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a);
   cls.def(
       "__imul__",
-      [](const Real<double>& lhs, nb::DRef<Eigen::MatrixXd> rhs) {
-        return lhs * rhs;
-      },
+      [](const Real<double>& lhs, Eigen::MatrixXd rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a);
   cls.def(
       "__rmul__",
-      [](const Real<double>& rhs, nb::DRef<Eigen::MatrixXd> lhs) {
-        return lhs * rhs;
-      },
+      [](const Real<double>& rhs, Eigen::MatrixXd lhs) { return lhs * rhs; },
       nb::is_operator(), "lhs"_a);
   cls.def(
       "__rtruediv__",
-      [](const Real<double>& rhs, nb::DRef<Eigen::MatrixXd> lhs) {
-        return lhs / rhs;
-      },
+      [](const Real<double>& rhs, Eigen::MatrixXd lhs) { return lhs / rhs; },
       nb::is_operator(), "lhs"_a);
 
   // https://numpy.org/doc/stable/user/basics.dispatch.html
