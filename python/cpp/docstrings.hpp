@@ -144,6 +144,10 @@ Args:
     lhs: Left-hand side.
     rhs: Right-hand side.
 
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
+
 )doc";
 
 constexpr char mkd_doc_slp_EqualityConstraints_constraints[] = R"doc(A vector of scalar equality constraints.)doc";
@@ -379,6 +383,10 @@ Args:
     lhs: Left-hand side.
     rhs: Right-hand side.
     strict: Whether the comparison is strict (lhs > rhs).
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -1136,6 +1144,9 @@ R"doc(Constructs a RealMatrix from an Eigen matrix.
 Args:
     values: Eigen matrix of values.
 
+Template Args:
+    Derived: Eigen matrix type.
+
 )doc";
 
 constexpr char mkd_doc_slp_RealMatrix_RealMatrix_9[] =
@@ -1143,6 +1154,9 @@ R"doc(Constructs a RealMatrix from an Eigen diagonal matrix.
 
 Args:
     values: Diagonal matrix of values.
+
+Template Args:
+    Derived: Eigen diagonal matrix type.
 
 )doc";
 
@@ -1537,6 +1551,9 @@ R"doc(Assigns an Eigen matrix to the matrix.
 Args:
     values: Eigen matrix of values.
 
+Template Args:
+    Derived: Eigen matrix type.
+
 Returns:
     This matrix.
 
@@ -1725,6 +1742,9 @@ R"doc(Sets the RealMatrix's internal values.
 
 Args:
     values: Eigen matrix of values.
+
+Template Args:
+    Derived: Eigen matrix type.
 
 )doc";
 
@@ -2187,6 +2207,9 @@ R"doc(Assigns an Eigen matrix to the block.
 Args:
     values: Eigen matrix of values to assign.
 
+Template Args:
+    Derived: Eigen matrix type.
+
 Returns:
     This submatrix.
 
@@ -2394,6 +2417,9 @@ R"doc(Sets block's internal values.
 
 Args:
     values: Eigen matrix of values.
+
+Template Args:
+    Derived: Eigen matrix type.
 
 )doc";
 
@@ -2730,6 +2756,11 @@ Args:
     x: Real to bound.
     u: Upper bound.
 
+Template Args:
+    L: Lower bound type.
+    X: Type of the Real to bound.
+    U: Upper bound type.
+
 )doc";
 
 constexpr char mkd_doc_slp_cbrt[] =
@@ -3042,6 +3073,7 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+    LHS: Operator left-hand side type.
 
 Returns:
     Result of division.
@@ -3053,7 +3085,11 @@ R"doc(Equality operator that returns an equality constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3062,7 +3098,11 @@ R"doc(Equality operator that returns an equality constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3071,7 +3111,11 @@ R"doc(Equality operator that returns an equality constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3081,7 +3125,11 @@ inequality constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3091,7 +3139,11 @@ inequality constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3101,7 +3153,11 @@ inequality constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3111,7 +3167,11 @@ for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3121,7 +3181,11 @@ constraint for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3131,7 +3195,11 @@ for two Reals.
 
 Args:
     lhs: Left-hand side.
-    rhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
 
 )doc";
 
@@ -3144,6 +3212,10 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+    LHS: Operator left-hand side type.
+
+Returns:
+    Result of multiplication.
 
 )doc";
 
@@ -3156,6 +3228,10 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+    RHS: Operator right-hand side type.
+
+Returns:
+    Result of multiplication.
 
 )doc";
 

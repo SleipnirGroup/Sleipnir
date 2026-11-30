@@ -149,6 +149,7 @@ class RealMatrix : public SleipnirBase {
 
   /// Constructs a RealMatrix from an Eigen matrix.
   ///
+  /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   template <typename Derived>
   // NOLINTNEXTLINE (google-explicit-constructor)
@@ -165,6 +166,7 @@ class RealMatrix : public SleipnirBase {
 
   /// Constructs a RealMatrix from an Eigen diagonal matrix.
   ///
+  /// @tparam Derived Eigen diagonal matrix type.
   /// @param values Diagonal matrix of values.
   template <typename Derived>
   // NOLINTNEXTLINE (google-explicit-constructor)
@@ -258,6 +260,7 @@ class RealMatrix : public SleipnirBase {
 
   /// Assigns an Eigen matrix to the matrix.
   ///
+  /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   /// @return This matrix.
   template <typename Derived>
@@ -289,6 +292,7 @@ class RealMatrix : public SleipnirBase {
 
   /// Sets the RealMatrix's internal values.
   ///
+  /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar>
@@ -496,6 +500,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Matrix multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <EigenMatrixLike LHS, SleipnirMatrixLike<Scalar> RHS>
@@ -519,6 +525,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Matrix multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <SleipnirMatrixLike<Scalar> LHS, EigenMatrixLike RHS>
@@ -542,6 +550,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Matrix multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <SleipnirMatrixLike<Scalar> LHS, SleipnirMatrixLike<Scalar> RHS>
@@ -565,6 +575,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Sparse matrix multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <EigenSparseMatrixLike LHS, SleipnirMatrixLike<Scalar> RHS>
@@ -595,6 +607,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Sparse matrix multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <SleipnirMatrixLike<Scalar> LHS, EigenSparseMatrixLike RHS>
@@ -625,6 +639,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Matrix-scalar multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <SleipnirMatrixLike<Scalar> LHS, ScalarLike RHS>
@@ -642,6 +658,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Scalar-matrix multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   template <ScalarLike LHS, SleipnirMatrixLike<Scalar> RHS>
@@ -694,6 +712,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary division operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of division.
@@ -713,6 +733,7 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary division operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of division.
@@ -745,6 +766,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary addition operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of addition.
@@ -765,6 +788,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary addition operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of addition.
@@ -785,6 +810,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary addition operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of addition.
@@ -837,6 +864,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary subtraction operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of subtraction.
@@ -857,6 +886,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary subtraction operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of subtraction.
@@ -877,6 +908,8 @@ class RealMatrix : public SleipnirBase {
 
   /// Binary subtraction operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of subtraction.
@@ -1391,8 +1424,10 @@ RealMatrix(const Eigen::DiagonalBase<Derived>&)
 /// Matrix-scalar multiplication operator.
 ///
 /// @tparam Scalar Scalar type.
+/// @tparam LHS Operator left-hand side type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @return Result of multiplication.
 template <typename Scalar, EigenMatrixLike LHS>
   requires std::same_as<typename std::decay_t<LHS>::Scalar, Scalar>
 RealMatrix<Scalar> operator*(const LHS& lhs, const Real<Scalar>& rhs) {
@@ -1410,8 +1445,10 @@ RealMatrix<Scalar> operator*(const LHS& lhs, const Real<Scalar>& rhs) {
 /// Scalar-matrix multiplication operator.
 ///
 /// @tparam Scalar Scalar type.
+/// @tparam RHS Operator right-hand side type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @return Result of multiplication.
 template <typename Scalar, EigenMatrixLike RHS>
   requires std::same_as<typename std::decay_t<RHS>::Scalar, Scalar>
 RealMatrix<Scalar> operator*(const Real<Scalar>& lhs, const RHS& rhs) {
@@ -1429,6 +1466,7 @@ RealMatrix<Scalar> operator*(const Real<Scalar>& lhs, const RHS& rhs) {
 /// Binary division operator.
 ///
 /// @tparam Scalar Scalar type.
+/// @tparam LHS Operator left-hand side type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
 /// @return Result of division.

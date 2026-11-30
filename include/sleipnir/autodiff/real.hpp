@@ -164,6 +164,8 @@ class Real : public SleipnirBase {
 
   /// Real-scalar multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of multiplication.
@@ -174,6 +176,8 @@ class Real : public SleipnirBase {
 
   /// Real-scalar multiplication operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of multiplication.
@@ -813,6 +817,8 @@ struct EqualityConstraints {
   /// The standard form for equality constraints is c(x) = 0. This function
   /// takes a constraint of the form lhs = rhs and converts it to lhs - rhs = 0.
   ///
+  /// @tparam LHS Left-hand side type.
+  /// @tparam RHS Right-hand side type.
   /// @param lhs Left-hand side.
   /// @param rhs Right-hand side.
   template <typename LHS, typename RHS>
@@ -880,6 +886,8 @@ struct InequalityConstraints {
   /// takes a constraints of the form lhs ≥ rhs and converts it to lhs - rhs ≥
   /// 0.
   ///
+  /// @tparam LHS Left-hand side type.
+  /// @tparam RHS Right-hand side type.
   /// @param lhs Left-hand side.
   /// @param rhs Right-hand side.
   /// @param strict Whether the comparison is strict (lhs > rhs).
@@ -905,8 +913,10 @@ struct InequalityConstraints {
 
 /// Equality operator that returns an equality constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
           (ScalarLike<RHS> || MatrixLike<RHS>) && (!SleipnirType<RHS>)
@@ -916,8 +926,10 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 
 /// Equality operator that returns an equality constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) && (!SleipnirType<LHS>) &&
           (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
@@ -927,8 +939,10 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 
 /// Equality operator that returns an equality constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
           (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
@@ -939,8 +953,10 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 /// Less-than comparison operator that returns an inequality constraint for two
 /// Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
           (ScalarLike<RHS> || MatrixLike<RHS>) &&
@@ -952,8 +968,10 @@ auto operator<(LHS&& lhs, RHS&& rhs) {
 /// Less-than-or-equal-to comparison operator that returns an inequality
 /// constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
           (ScalarLike<RHS> || MatrixLike<RHS>) &&
@@ -965,8 +983,10 @@ auto operator<=(LHS&& lhs, RHS&& rhs) {
 /// Greater-than comparison operator that returns an inequality constraint for
 /// two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
           (ScalarLike<RHS> || MatrixLike<RHS>) &&
@@ -978,8 +998,10 @@ auto operator>(LHS&& lhs, RHS&& rhs) {
 /// Greater-than-or-equal-to comparison operator that returns an inequality
 /// constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
           (ScalarLike<RHS> || MatrixLike<RHS>) && (!SleipnirType<RHS>)
@@ -990,8 +1012,10 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 /// Greater-than-or-equal-to comparison operator that returns an inequality
 /// constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) && (!SleipnirType<LHS>) &&
           (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
@@ -1002,8 +1026,10 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 /// Greater-than-or-equal-to comparison operator that returns an inequality
 /// constraint for two Reals.
 ///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
-/// @param rhs Left-hand side.
+/// @param rhs Right-hand side.
 template <typename LHS, typename RHS>
   requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
           (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
@@ -1061,6 +1087,9 @@ Real<Scalar> if_else(const InequalityConstraints<Scalar>& cond,
 
 /// Helper function for creating bound constraints.
 ///
+/// @tparam L Lower bound type.
+/// @tparam X Type of the Real to bound.
+/// @tparam U Upper bound type.
 /// @param l Lower bound.
 /// @param x Real to bound.
 /// @param u Upper bound.

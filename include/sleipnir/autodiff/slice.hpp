@@ -53,6 +53,8 @@ class SLEIPNIR_DLLEXPORT Slice {
 
   /// Constructs a slice.
   ///
+  /// @tparam Start Slice start index type.
+  /// @tparam Stop Slice stop index type.
   /// @param start Slice start index (inclusive).
   /// @param stop Slice stop index (exclusive).
   template <typename Start, typename Stop>
@@ -65,6 +67,9 @@ class SLEIPNIR_DLLEXPORT Slice {
 
   /// Constructs a slice.
   ///
+  /// @tparam Start Slice start index type.
+  /// @tparam Stop Slice stop index type.
+  /// @tparam Step Slice step type.
   /// @param start Slice start index (inclusive).
   /// @param stop Slice stop index (exclusive).
   /// @param step Slice step.
