@@ -1271,6 +1271,12 @@ RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
   return result;
 }
 
+/// Applies a coefficient-wise reduce operation to two matrices.
+///
+/// @tparam Scalar Scalar type.
+/// @param lhs The left-hand side of the binary operator.
+/// @param rhs The right-hand side of the binary operator.
+/// @param binary_op The binary operator to use for the reduce operation.
 template <typename Scalar>
 RealMatrix<Scalar> cwise_reduce(
     const RealMatrix<Scalar>& lhs, const RealMatrix<Scalar>& rhs,

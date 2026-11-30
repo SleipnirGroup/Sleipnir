@@ -326,7 +326,7 @@ void bind_real_matrix(nb::module_& autodiff,
          const std::function<Real<double>(const Real<double>& x)>& unary_op) {
         return self.cwise_transform(unary_op);
       },
-      "func"_a, DOC(slp, RealMatrix, cwise_transform));
+      "unary_op"_a, DOC(slp, RealMatrix, cwise_transform));
   cls.def("exp", &RealMatrix<double>::exp, DOC(slp, RealMatrix, exp));
   cls.def_static("identity", &RealMatrix<double>::identity, "rows"_a,
                  DOC(slp, RealMatrix, identity));
@@ -394,7 +394,7 @@ void bind_real_matrix(nb::module_& autodiff,
                                           const Real<double>& y)>& binary_op) {
         return cwise_reduce<double>(lhs, rhs, binary_op);
       },
-      "lhs"_a, "rhs"_a, "func"_a, DOC(slp, cwise_reduce));
+      "lhs"_a, "rhs"_a, "binary_op"_a, DOC(slp, cwise_reduce));
 
   autodiff.def(
       "block",
