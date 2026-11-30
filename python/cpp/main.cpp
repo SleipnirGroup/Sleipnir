@@ -20,6 +20,7 @@
 #include "binders.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
+#include "real_scalar.hpp"
 
 namespace nb = nanobind;
 
@@ -56,17 +57,22 @@ NB_MODULE(_sleipnir, m) {
       optimization, "InequalityConstraints", DOC(slp_InequalityConstraints)};
 
   // Bounds function
-  for_each_type<double, int, const Real<double>&, const RealMatrix<double>&,
+  for_each_type<RealScalar, int, const Real<double>&, const RealMatrix<double>&,
                 const RealSubmatrix<RealMatrix<double>>&,
                 nb::DRef<Eigen::MatrixXd>>([&]<typename L> {
     for_each_type<const Real<double>&, const RealMatrix<double>&,
                   const RealSubmatrix<RealMatrix<double>>&>([&]<typename X> {
-      for_each_type<double, int, const Real<double>&, const RealMatrix<double>&,
-                    const RealSubmatrix<RealMatrix<double>>&,
-                    nb::DRef<Eigen::MatrixXd>>([&]<typename U> {
-        optimization.def("bounds", &bounds<L&&, X&&, U&&>, "l"_a, "x"_a, "u"_a,
-                         DOC(slp, bounds));
-      });
+      for_each_type<
+          RealScalar, int, const Real<double>&, const RealMatrix<double>&,
+          const RealSubmatrix<RealMatrix<double>>&, nb::DRef<Eigen::MatrixXd>>(
+          [&]<typename U> {
+            optimization.def(
+                "bounds",
+                [](L&& l, X&& x, U&& u) {
+                  return bounds(unwrap_scalar(l), x, unwrap_scalar(u));
+                },
+                "l"_a, "x"_a, "u"_a, DOC(slp, bounds));
+          });
     });
   });
 

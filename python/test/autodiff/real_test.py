@@ -1,6 +1,13 @@
+import operator
+import warnings
+from collections.abc import Callable
+from typing import Any
+
 import numpy as np
 import pytest
+from sleipnir import autodiff
 from sleipnir.autodiff import ExpressionType, Real, RealMatrix
+from sleipnir.optimization import Problem, bounds
 
 
 def test_default_constructor() -> None:
@@ -83,3 +90,83 @@ def test_numpy_array_operators() -> None:
         _ = A <= x
     with pytest.raises(TypeError):
         _ = np.array([1.0, 2.0]) * x
+
+
+def test_complex_numpy_scalars() -> None:
+    problem = Problem()
+    x = problem.real_decision_variable()
+    A = RealMatrix([[1.0, 2.0]])
+    A1 = RealMatrix([[1.0]])
+
+    # Each function takes a scalar argument where a real number is expected
+    functions: list[Callable[[Any], object]] = [
+        lambda a: autodiff.sin(a),
+        lambda a: autodiff.pow(a, x),
+        lambda a: autodiff.pow(x, a),
+        lambda a: autodiff.atan2(a, 1.0),
+        lambda a: autodiff.hypot(x, a, x),
+        lambda a: Real(a),
+        lambda a: Real(1.0).set_value(a),
+        lambda a: RealMatrix([[a, 1.0]]),
+        lambda a: bounds(a, x, 3.0),
+        lambda a: bounds(0.0, x, a),
+        lambda a: problem.minimize(a),
+        lambda a: problem.maximize(a),
+    ]
+    ops: list[Callable[[Any, Any], object]] = [
+        operator.add,
+        operator.sub,
+        operator.mul,
+        operator.truediv,
+        operator.lt,
+        operator.le,
+        operator.gt,
+        operator.ge,
+    ]
+
+    def with_operand(
+        op: Callable[[Any, Any], object], operand: object, scalar_on_left: bool
+    ) -> Callable[[Any], object]:
+        """
+        Returns a function that applies the operator to the operand and a
+        scalar.
+        """
+        if scalar_on_left:
+            return lambda a: op(a, operand)
+        else:
+            return lambda a: op(operand, a)
+
+    cases = list(functions)
+    for operand in [x, A, A[:, :], A1, A1[:, :]]:
+        for op in ops:
+            cases.append(with_operand(op, operand, scalar_on_left=True))
+            cases.append(with_operand(op, operand, scalar_on_left=False))
+
+    def call(case: Callable[[Any], object], a: object) -> object:
+        """
+        Calls the case and checks that it doesn't warn, since NumPy warns when
+        it drops an imaginary part.
+        """
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                return case(a)
+            finally:
+                assert not caught, f"{a!r} warned"
+
+    # Complex NumPy scalars raise like Python complex numbers instead of
+    # dropping their imaginary part
+    for a in [2 + 1j, np.complex128(2 + 1j), np.complex64(2 + 1j), np.array(2 + 1j)]:
+        for case in cases:
+            with pytest.raises(TypeError):
+                call(case, a)
+
+        # Python falls back to identity comparison for complex numbers
+        for equal in [lambda a: x == a, lambda a: a == x, lambda a: A == a]:
+            assert call(equal, a) is False
+
+    # Real NumPy scalars still convert. Operators with them are tested in
+    # real_matrix_test.py.
+    for a in [np.float64(2.0), np.float32(2.0), np.int64(2), np.array(2.0)]:
+        for function in functions:
+            call(function, a)

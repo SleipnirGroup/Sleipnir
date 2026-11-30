@@ -31,6 +31,8 @@
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
 #include "numpy_ops.hpp"
+#include "real_scalar.hpp"
+#include "real_scalar_comparisons.hpp"
 #include "slice_tuple.hpp"
 #include "try_cast.hpp"
 
@@ -48,8 +50,24 @@ void bind_real_matrix(nb::module_& autodiff,
           DOC(slp, RealMatrix, RealMatrix, 3));
   cls.def(nb::init<const std::vector<std::vector<Real<double>>>&>(), "list"_a,
           DOC(slp, RealMatrix, RealMatrix, 5));
-  cls.def(nb::init<const std::vector<std::vector<double>>&>(), "list"_a,
-          DOC(slp, RealMatrix, RealMatrix, 6));
+  // RealScalar rejects complex NumPy scalars, which double's caster converts by
+  // dropping the imaginary part
+  cls.def(
+      "__init__",
+      [](RealMatrix<double>* self,
+         const std::vector<std::vector<RealScalar>>& list) {
+        std::vector<std::vector<double>> values;
+        values.reserve(list.size());
+        for (const auto& row : list) {
+          auto& values_row = values.emplace_back();
+          values_row.reserve(row.size());
+          for (const auto& elem : row) {
+            values_row.emplace_back(elem.value);
+          }
+        }
+        new (self) RealMatrix<double>(values);
+      },
+      "list"_a, DOC(slp, RealMatrix, RealMatrix, 6));
   cls.def(nb::init<nb::DRef<Eigen::MatrixXd>>(), "values"_a,
           DOC(slp, RealMatrix, RealMatrix, 8));
   cls.def(nb::init<nb::DRef<Eigen::MatrixXf>>(), "values"_a,
@@ -317,14 +335,14 @@ void bind_real_matrix(nb::module_& autodiff,
   cls.def(nb::self / Real<double>(), "rhs"_a);
   cls.def(nb::self /= Real<double>(), "rhs"_a,
           DOC(slp, RealMatrix, operator, idiv));
-  for_each_type<double, int, const Real<double>&,
+  for_each_type<RealScalar, int, const Real<double>&,
                 const RealSubmatrix<RealMatrix<double>>,
                 nb::DRef<Eigen::MatrixXd>>([&]<typename T> {
     cls.def(
         "__add__",
         [](const RealMatrix<double>& lhs, T&& rhs) {
-          if constexpr (ScalarLike<T>) {
-            return lhs + Real<double>{rhs};
+          if constexpr (!MatrixLike<T>) {
+            return lhs + Real<double>{unwrap_scalar(rhs)};
           } else {
             return lhs + rhs;
           }
@@ -333,8 +351,8 @@ void bind_real_matrix(nb::module_& autodiff,
     cls.def(
         "__radd__",
         [](const RealMatrix<double>& rhs, T&& lhs) {
-          if constexpr (ScalarLike<T>) {
-            return Real<double>{lhs} + rhs;
+          if constexpr (!MatrixLike<T>) {
+            return Real<double>{unwrap_scalar(lhs)} + rhs;
           } else {
             return lhs + rhs;
           }
@@ -343,8 +361,8 @@ void bind_real_matrix(nb::module_& autodiff,
     cls.def(
         "__sub__",
         [](const RealMatrix<double>& lhs, T&& rhs) {
-          if constexpr (ScalarLike<T>) {
-            return lhs - Real<double>{rhs};
+          if constexpr (!MatrixLike<T>) {
+            return lhs - Real<double>{unwrap_scalar(rhs)};
           } else {
             return lhs - rhs;
           }
@@ -353,8 +371,8 @@ void bind_real_matrix(nb::module_& autodiff,
     cls.def(
         "__rsub__",
         [](const RealMatrix<double>& rhs, T&& lhs) {
-          if constexpr (ScalarLike<T>) {
-            return Real<double>{lhs} - rhs;
+          if constexpr (!MatrixLike<T>) {
+            return Real<double>{unwrap_scalar(lhs)} - rhs;
           } else {
             return lhs - rhs;
           }
@@ -400,7 +418,8 @@ void bind_real_matrix(nb::module_& autodiff,
                  "constant"_a, DOC(slp, RealMatrix, constant));
 
   // Comparison operators
-  for_each_type<nb::detail::self_t, double, int, Real<double>>([&]<typename T> {
+  def_real_scalar_comparisons(cls);
+  for_each_type<nb::detail::self_t, int, Real<double>>([&]<typename T> {
     cls.def(nb::self == T(), "rhs"_a, DOC(slp, operator, eq));
     cls.def(nb::self < T(), "rhs"_a, DOC(slp, operator, lt));
     cls.def(nb::self <= T(), "rhs"_a, DOC(slp, operator, le));
