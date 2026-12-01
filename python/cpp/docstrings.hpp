@@ -2809,6 +2809,21 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_detail_assemble_blocks[] =
+R"doc(Assembles a matrix from a nested list of blocks.
+
+Args:
+    list: The nested list of blocks.
+
+Template Args:
+    Matrix: Matrix type.
+    List: Nested list type.
+
+Returns:
+    The assembled matrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_detail_exp_pade[] =
 R"doc(Returns the numerator P and denominator Q of the (13, 13) Padé
 approximant of a square matrix's exponential, exp(A)Q ≈ P.

@@ -333,16 +333,9 @@ class RealSubmatrix : public SleipnirBase {
   /// @return A slice of the submatrix.
   RealSubmatrix<Mat> operator[](Slice row_slice, int row_slice_length,
                                 Slice col_slice, int col_slice_length) {
-    return RealSubmatrix{
-        *m_mat,
-        {m_row_slice.start + row_slice.start * m_row_slice.step,
-         m_row_slice.start + row_slice.stop * m_row_slice.step,
-         row_slice.step * m_row_slice.step},
-        row_slice_length,
-        {m_col_slice.start + col_slice.start * m_col_slice.step,
-         m_col_slice.start + col_slice.stop * m_col_slice.step,
-         col_slice.step * m_col_slice.step},
-        col_slice_length};
+    return RealSubmatrix{*m_mat, m_row_slice.compose(row_slice),
+                         row_slice_length, m_col_slice.compose(col_slice),
+                         col_slice_length};
   }
 
   /// Returns a slice of the submatrix.
@@ -360,15 +353,8 @@ class RealSubmatrix : public SleipnirBase {
                                             Slice col_slice,
                                             int col_slice_length) const {
     return RealSubmatrix<const Mat>{
-        *m_mat,
-        {m_row_slice.start + row_slice.start * m_row_slice.step,
-         m_row_slice.start + row_slice.stop * m_row_slice.step,
-         row_slice.step * m_row_slice.step},
-        row_slice_length,
-        {m_col_slice.start + col_slice.start * m_col_slice.step,
-         m_col_slice.start + col_slice.stop * m_col_slice.step,
-         col_slice.step * m_col_slice.step},
-        col_slice_length};
+        *m_mat, m_row_slice.compose(row_slice), row_slice_length,
+        m_col_slice.compose(col_slice), col_slice_length};
   }
 
   /// Returns a segment of the submatrix.

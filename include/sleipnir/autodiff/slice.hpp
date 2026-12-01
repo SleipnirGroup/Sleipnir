@@ -115,6 +115,16 @@ class SLEIPNIR_DLLEXPORT Slice {
     }
   }
 
+  /// Returns a slice of this slice's elements in the indices of the sequence
+  /// this slice selects from.
+  ///
+  /// @param inner The slice of this slice's elements.
+  /// @return The slice of the sequence.
+  constexpr Slice compose(const Slice& inner) const {
+    return Slice{start + inner.start * step, start + inner.stop * step,
+                 inner.step * step};
+  }
+
   /// Adjusts start and end slice indices assuming a sequence of the specified
   /// length.
   ///

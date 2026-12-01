@@ -28,6 +28,11 @@ def test_mixed_list_constructor() -> None:
     assert mat[1, 0].type() == ExpressionType.CONSTANT
 
 
+def test_construct_from_numpy_array() -> None:
+    expected = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+    assert np.array_equal(RealMatrix(expected).value(), expected)
+
+
 def test_assignment_to_default() -> None:
     mat = RealMatrix()
 
