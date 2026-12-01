@@ -1127,12 +1127,17 @@ struct NumTraits<slp::Real<Scalar>> : NumTraits<Scalar> {
   static constexpr int IsSigned = 1;
   /// Require initialization.
   static constexpr int RequireInitialization = 1;
+
+  // Costs are in units of a double read. Reading a Real through a const
+  // reference is one pointer load. Adds and multiplies allocate an expression
+  // node, which is two orders of magnitude slower.
+
   /// Read cost.
   static constexpr int ReadCost = 1;
   /// Add cost.
-  static constexpr int AddCost = 3;
+  static constexpr int AddCost = 150;
   /// Multiply cost.
-  static constexpr int MulCost = 3;
+  static constexpr int MulCost = 200;
 };
 
 }  // namespace Eigen
