@@ -802,9 +802,28 @@ def check_solve(A: RealMatrix, B: RealMatrix) -> None:
     ):
         assert X.shape == (A.shape[1], B.shape[1])
 
-        # Backward error bound of a stable solve
-        residual = np.linalg.norm(A.value() @ X.value() - B.value())
-        assert residual <= 8 * ε * np.linalg.norm(A.value()) * np.linalg.norm(X.value())
+        A_value = A.value()
+        B_value = B.value()
+        X_value = X.value()
+
+        if A.shape[0] > A.shape[1]:
+            # AX = B is overdetermined, so X minimizes ‖AX − B‖ and satisfies the
+            # normal equations Aᵀ(AX − B) = 0
+            residual = np.linalg.norm(A_value.T @ (A_value @ X_value - B_value))
+            assert residual <= 16 * ε * np.linalg.norm(A_value) * (
+                np.linalg.norm(A_value) * np.linalg.norm(X_value)
+                + np.linalg.norm(B_value)
+            )
+        else:
+            # AX = B is square or underdetermined, so X solves it exactly up to the
+            # residual bound of a backward-stable solve
+            residual = np.linalg.norm(A_value @ X_value - B_value)
+            assert residual <= 8 * ε * np.linalg.norm(A_value) * np.linalg.norm(X_value)
+
+        if A.shape[0] < A.shape[1]:
+            # HouseholderQR solves an underdetermined system with R's leading
+            # A.rows() x A.rows() block and sets the remaining entries to zero
+            assert np.all(X_value[A.shape[0] :, :] == 0.0)
 
 
 def test_solve_free_function() -> None:
@@ -845,4 +864,30 @@ def test_solve_free_function() -> None:
             ]
         ),
         RealMatrix([[21.0], [22.0], [23.0], [24.0], [25.0]]),
+    )
+
+    # Overdetermined
+    check_solve(
+        RealMatrix(
+            [
+                [1.0, 2.0, 3.0],
+                [-5.0, 6.0, 7.0],
+                [9.0, 10.0, 11.0],
+                [13.0, 14.0, -15.0],
+                [17.0, 18.0, 19.0],
+            ]
+        ),
+        RealMatrix([[21.0], [22.0], [23.0], [24.0], [25.0]]),
+    )
+
+    # Underdetermined
+    check_solve(
+        RealMatrix(
+            [
+                [1.0, 2.0, 3.0, -4.0, 5.0],
+                [-5.0, 6.0, 7.0, 8.0, 9.0],
+                [9.0, 10.0, 11.0, 12.0, 13.0],
+            ]
+        ),
+        RealMatrix([[21.0], [22.0], [23.0]]),
     )
