@@ -12,9 +12,8 @@ namespace slp {
 
 /// A Python real number.
 ///
-/// Unlike double, whose caster converts anything with __float__(), this
-/// rejects complex numbers, complex NumPy scalars, and complex NumPy arrays,
-/// whose __float__() drops the imaginary part.
+/// The caster rejects complex numbers, complex NumPy scalars, and complex NumPy
+/// arrays.
 struct RealScalar {
   /// The value.
   double value;

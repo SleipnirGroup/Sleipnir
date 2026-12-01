@@ -15,7 +15,6 @@
 #include <concepts>
 #include <format>
 #include <functional>
-#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -30,6 +29,7 @@
 
 #include "array_ufunc.hpp"
 #include "docstrings.hpp"
+#include "element_index.hpp"
 #include "for_each_type.hpp"
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
@@ -103,12 +103,7 @@ void bind_real_matrix(nb::module_& autodiff,
   cls.def(
       "__setitem__",
       [](RealMatrix<double>& self, int row, const Real<double>& value) {
-        if (row < 0) {
-          row += self.size();
-        }
-        if (row < 0 || row >= static_cast<int>(self.size())) {
-          throw std::out_of_range("Index out of bounds");
-        }
+        row = element_index(self, row);
         return self[row] = value;
       },
       "row"_a, "value"_a);
@@ -153,12 +148,7 @@ void bind_real_matrix(nb::module_& autodiff,
   cls.def(
       "__getitem__",
       [](RealMatrix<double>& self, int row) -> Real<double>& {
-        if (row < 0) {
-          row += self.size();
-        }
-        if (row < 0 || row >= static_cast<int>(self.size())) {
-          throw std::out_of_range("Index out of bounds");
-        }
+        row = element_index(self, row);
         return self[row];
       },
       nb::keep_alive<0, 1>(), "row"_a,
@@ -167,17 +157,7 @@ void bind_real_matrix(nb::module_& autodiff,
       "__getitem__",
       [](RealMatrix<double>& self,
          std::tuple<int, int> slices) -> Real<double>& {
-        auto [row, col] = slices;
-
-        if (row < 0) {
-          row += self.rows();
-        }
-        if (col < 0) {
-          col += self.cols();
-        }
-        if (row < 0 || row >= self.rows() || col < 0 || col >= self.cols()) {
-          throw std::out_of_range("Index out of bounds");
-        }
+        auto [row, col] = element_index(self, slices);
         return self[row, col];
       },
       nb::rv_policy::reference_internal, "slices"_a,

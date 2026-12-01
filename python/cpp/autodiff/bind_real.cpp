@@ -255,11 +255,11 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   def_unary_math(autodiff, "exp", &exp<double>, "x"_a, DOC(slp, exp));
   def_binary_math(autodiff, "hypot",
                   nb::overload_cast<const V&, const V&>(&hypot<double>), "x"_a,
-                  "y"_a, DOC(slp, hypot));
+                  "y"_a, DOC(slp, hypot, 3));
   def_ternary_math(
       autodiff, "hypot",
       nb::overload_cast<const V&, const V&, const V&>(&hypot<double>), "x"_a,
-      "y"_a, "z"_a, DOC(slp, hypot, 2));
+      "y"_a, "z"_a, DOC(slp, hypot, 4));
   autodiff.def(
       "if_else",
       [](const EqualityConstraints<double>& cond, const V& t, const V& f) {

@@ -1310,18 +1310,16 @@ RealMatrix<Scalar> cwise_reduce(
   return result;
 }
 
-/// Assembles a RealMatrix from a nested list of blocks.
+namespace detail {
+
+/// Assembles a matrix from a nested list of blocks.
 ///
-/// Each row's blocks must have the same height, and the assembled block rows
-/// must have the same width. For example, for the block matrix [[A, B], [C]] to
-/// be constructible, the number of rows in A and B must match, and the number
-/// of columns in [A, B] and [C] must match.
-///
-/// @tparam Scalar Scalar type.
+/// @tparam Matrix Matrix type.
+/// @tparam List Nested list type.
 /// @param list The nested list of blocks.
-template <typename Scalar>
-RealMatrix<Scalar> block(
-    std::initializer_list<std::initializer_list<RealMatrix<Scalar>>> list) {
+/// @return The assembled matrix.
+template <typename Matrix, typename List>
+Matrix assemble_blocks(const List& list) {
   // Get row and column counts for destination matrix
   int rows = 0;
   int cols = -1;
@@ -1348,7 +1346,7 @@ RealMatrix<Scalar> block(
     }
   }
 
-  RealMatrix<Scalar> result{detail::empty, rows, cols};
+  Matrix result{detail::empty, rows, cols};
 
   int row_offset = 0;
   for (const auto& row : list) {
@@ -1365,6 +1363,23 @@ RealMatrix<Scalar> block(
   return result;
 }
 
+}  // namespace detail
+
+/// Assembles a RealMatrix from a nested list of blocks.
+///
+/// Each row's blocks must have the same height, and the assembled block rows
+/// must have the same width. For example, for the block matrix [[A, B], [C]] to
+/// be constructible, the number of rows in A and B must match, and the number
+/// of columns in [A, B] and [C] must match.
+///
+/// @tparam Scalar Scalar type.
+/// @param list The nested list of blocks.
+template <typename Scalar>
+RealMatrix<Scalar> block(
+    std::initializer_list<std::initializer_list<RealMatrix<Scalar>>> list) {
+  return detail::assemble_blocks<RealMatrix<Scalar>>(list);
+}
+
 /// Assembles a RealMatrix from a nested list of blocks.
 ///
 /// Each row's blocks must have the same height, and the assembled block rows
@@ -1379,47 +1394,7 @@ RealMatrix<Scalar> block(
 template <typename Scalar>
 RealMatrix<Scalar> block(
     const std::vector<std::vector<RealMatrix<Scalar>>>& list) {
-  // Get row and column counts for destination matrix
-  int rows = 0;
-  int cols = -1;
-  for (const auto& row : list) {
-    if (row.size() > 0) {
-      rows += row.begin()->rows();
-    }
-
-    // Get number of columns in this row
-    int latest_cols = 0;
-    for (const auto& elem : row) {
-      // Assert the first and latest row have the same height
-      slp_assert(row.begin()->rows() == elem.rows());
-
-      latest_cols += elem.cols();
-    }
-
-    // If this is the first row, record the column count. Otherwise, assert the
-    // first and latest column counts are the same.
-    if (cols == -1) {
-      cols = latest_cols;
-    } else {
-      slp_assert(cols == latest_cols);
-    }
-  }
-
-  RealMatrix<Scalar> result{detail::empty, rows, cols};
-
-  int row_offset = 0;
-  for (const auto& row : list) {
-    int col_offset = 0;
-    for (const auto& elem : row) {
-      result.block(row_offset, col_offset, elem.rows(), elem.cols()) = elem;
-      col_offset += elem.cols();
-    }
-    if (row.size() > 0) {
-      row_offset += row.begin()->rows();
-    }
-  }
-
-  return result;
+  return detail::assemble_blocks<RealMatrix<Scalar>>(list);
 }
 
 namespace detail {
