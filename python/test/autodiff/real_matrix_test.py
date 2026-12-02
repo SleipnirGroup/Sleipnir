@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import pytest
 import scipy.sparse
+from numpy_scalar_util import check_numpy_scalar_arithmetic
 from sleipnir import autodiff
 from sleipnir.autodiff import ExpressionType, Real, RealMatrix, RealSubmatrix
 
@@ -437,6 +438,8 @@ def test_numpy_scalar_operators() -> None:
     A2 = RealMatrix([[1, 2], [3, 4]])
     check_numpy_scalar_operators(A1, A2)
     check_numpy_scalar_operators(A1[:, :], A2[:, :])
+    for operand in [A1, A1[:, :], A2, A2[:, :]]:
+        check_numpy_scalar_arithmetic(operand)
 
 
 def test_numpy_array_dtypes() -> None:
@@ -495,7 +498,7 @@ def test_numpy_ufuncs() -> None:
     x: Any = Real(0.5)
     A: Any = RealMatrix([[0.1, 0.2], [0.3, 0.4]])
 
-    unary = [
+    unary: list[tuple[np.ufunc, Callable[[Any], Any]]] = [
         (np.absolute, autodiff.abs),
         (np.arccos, autodiff.acos),
         (np.arcsin, autodiff.asin),

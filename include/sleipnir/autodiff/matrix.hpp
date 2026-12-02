@@ -19,6 +19,7 @@
 #include <Eigen/SparseCore>
 #include <gch/small_vector.hpp>
 
+#include "sleipnir/autodiff/complex.hpp"
 #include "sleipnir/autodiff/expression_graph.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
@@ -181,6 +182,24 @@ using RealVector = Matrix<Real<Scalar>, Dynamic, 1>;
 template <typename Scalar>
 using RealRowVector = Matrix<Real<Scalar>, 1, Dynamic>;
 
+/// A matrix of complex-valued autodiff expressions.
+///
+/// @tparam Scalar Scalar type.
+template <std::floating_point Scalar>
+using ComplexMatrix = Matrix<Complex<Scalar>>;
+
+/// A column vector of complex-valued autodiff expressions.
+///
+/// @tparam Scalar Scalar type.
+template <std::floating_point Scalar>
+using ComplexVector = Matrix<Complex<Scalar>, Dynamic, 1>;
+
+/// A row vector of complex-valued autodiff expressions.
+///
+/// @tparam Scalar Scalar type.
+template <std::floating_point Scalar>
+using ComplexRowVector = Matrix<Complex<Scalar>, 1, Dynamic>;
+
 /// A matrix of autodiff expressions.
 ///
 /// @tparam Element_ Element type.
@@ -325,7 +344,9 @@ class Matrix : public SleipnirBase {
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   template <typename Derived>
-    requires detail::RealMatrixOperand<Derived, Scalar>
+    requires std::same_as<typename Derived::Scalar, Element> ||
+                 (!detail::is_complex<Element> &&
+                  std::same_as<typename Derived::Scalar, Scalar>)
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(const Eigen::MatrixBase<Derived>& values)
       : m_rows{static_cast<int>(values.rows())},
@@ -364,6 +385,68 @@ class Matrix : public SleipnirBase {
         } else {
           m_storage.emplace_back(Scalar(0));
         }
+      }
+    }
+  }
+
+  /// Constructs a complex Matrix from its real and imaginary parts.
+  ///
+  /// @param real The real part.
+  /// @param imag The imaginary part.
+  Matrix(const RealMatrix<Scalar>& real, const RealMatrix<Scalar>& imag)
+    requires detail::is_complex<Element>
+      : m_rows{real.rows()}, m_cols{real.cols()} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+    slp_assert(real.rows() == imag.rows() && real.cols() == imag.cols());
+
+    m_storage.reserve(rows() * cols());
+    for (int row = 0; row < rows(); ++row) {
+      for (int col = 0; col < cols(); ++col) {
+        m_storage.emplace_back(real[row, col], imag[row, col]);
+      }
+    }
+  }
+
+  /// Constructs a complex Matrix from an Eigen matrix of complex constants.
+  ///
+  /// @tparam T Eigen dense or sparse matrix type.
+  /// @param values The matrix.
+  template <typename T>
+    requires detail::is_complex<Element> && (!SleipnirType<T>) &&
+                 ComplexLike<T> && detail::ComplexMatrixOperand<T, Scalar>
+  // NOLINTNEXTLINE (google-explicit-constructor)
+  Matrix(const T& values)
+      : m_rows{static_cast<int>(values.rows())},
+        m_cols{static_cast<int>(values.cols())} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
+    m_storage.reserve(rows() * cols());
+    for (int row = 0; row < rows(); ++row) {
+      for (int col = 0; col < cols(); ++col) {
+        m_storage.emplace_back(Element{detail::entry(values, row, col)});
+      }
+    }
+  }
+
+  /// Constructs a complex Matrix from a real matrix operand.
+  ///
+  /// @tparam T Matrix operand type.
+  /// @param values The matrix.
+  template <typename T>
+    requires detail::is_complex<Element> && (!ComplexLike<T>) &&
+                 detail::ComplexMatrixOperand<T, Scalar>
+  explicit Matrix(const T& values)
+      : m_rows{static_cast<int>(values.rows())},
+        m_cols{static_cast<int>(values.cols())} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
+    m_storage.reserve(rows() * cols());
+    for (int row = 0; row < rows(); ++row) {
+      for (int col = 0; col < cols(); ++col) {
+        m_storage.emplace_back(Element{detail::entry(values, row, col)});
       }
     }
   }
@@ -486,7 +569,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param value Value to assign.
   /// @return This matrix.
-  Matrix& operator=(ScalarLike auto value) {
+  Matrix& operator=(const detail::ElementOperand<Element> auto& value) {
     slp_assert(rows() == 1 && cols() == 1);
 
     (*this)[0, 0] = value;
@@ -707,7 +790,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to multiply.
   /// @return Result of multiplication.
-  Matrix& operator*=(const detail::RealMatrixOperand<Scalar> auto& rhs) {
+  Matrix& operator*=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
 
     for (int i = 0; i < rows(); ++i) {
@@ -715,7 +798,7 @@ class Matrix : public SleipnirBase {
       for (int j = 0; j < rhs.cols(); ++j) {
         Element sum{Scalar(0)};
         for (int k = 0; k < cols(); ++k) {
-          sum += lhs_old_row[k] * rhs[k, j];
+          sum += lhs_old_row[k] * detail::entry(rhs, k, j);
         }
         (*this)[i, j] = sum;
       }
@@ -728,7 +811,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to multiply.
   /// @return Result of multiplication.
-  Matrix& operator*=(const detail::RealOperand<Scalar> auto& rhs) {
+  Matrix& operator*=(const detail::ElementOperand<Element> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] *= rhs;
@@ -742,7 +825,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to divide.
   /// @return Result of division.
-  Matrix& operator/=(const detail::RealOperand<Scalar> auto& rhs) {
+  Matrix& operator/=(const detail::ElementOperand<Element> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] /= rhs;
@@ -756,12 +839,12 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to add.
   /// @return Result of addition.
-  Matrix& operator+=(const detail::RealMatrixOperand<Scalar> auto& rhs) {
+  Matrix& operator+=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
-        (*this)[row, col] += rhs[row, col];
+        (*this)[row, col] += detail::entry(rhs, row, col);
       }
     }
 
@@ -772,7 +855,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to add.
   /// @return Result of addition.
-  Matrix& operator+=(const detail::RealOperand<Scalar> auto& rhs) {
+  Matrix& operator+=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -788,12 +871,12 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to subtract.
   /// @return Result of subtraction.
-  Matrix& operator-=(const detail::RealMatrixOperand<Scalar> auto& rhs) {
+  Matrix& operator-=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
-        (*this)[row, col] -= rhs[row, col];
+        (*this)[row, col] -= detail::entry(rhs, row, col);
       }
     }
 
@@ -804,7 +887,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rhs Operand to subtract.
   /// @return Result of subtraction.
-  Matrix& operator-=(const detail::RealOperand<Scalar> auto& rhs) {
+  Matrix& operator-=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -861,6 +944,50 @@ class Matrix : public SleipnirBase {
     }
 
     return result;
+  }
+
+  /// Returns the coefficient-wise complex conjugate of the matrix.
+  ///
+  /// @return The coefficient-wise complex conjugate of the matrix.
+  Matrix conj() const
+    requires detail::is_complex<Element>
+  {
+    return cwise_transform([](const Element& z) { return slp::conj(z); });
+  }
+
+  /// Returns the conjugate transpose of the matrix.
+  ///
+  /// @return The conjugate transpose of the matrix.
+  Matrix<Element, Cols, Rows> H() const
+    requires detail::is_complex<Element>
+  {
+    Matrix<Element, Cols, Rows> result{detail::empty, cols(), rows()};
+
+    for (int row = 0; row < rows(); ++row) {
+      for (int col = 0; col < cols(); ++col) {
+        result[col, row] = slp::conj((*this)[row, col]);
+      }
+    }
+
+    return result;
+  }
+
+  /// Returns the real part of each element.
+  ///
+  /// @return The real part of each element.
+  Matrix<Real<Scalar>, Rows, Cols> real() const
+    requires detail::is_complex<Element>
+  {
+    return cwise_transform([](const Element& z) { return z.real(); });
+  }
+
+  /// Returns the imaginary part of each element.
+  ///
+  /// @return The imaginary part of each element.
+  Matrix<Real<Scalar>, Rows, Cols> imag() const
+    requires detail::is_complex<Element>
+  {
+    return cwise_transform([](const Element& z) { return z.imag(); });
   }
 
   /// Returns the number of rows in the matrix.
@@ -1188,12 +1315,28 @@ class Matrix : public SleipnirBase {
 };
 
 template <typename Derived>
+  requires(!ComplexLike<typename Derived::Scalar>)
 Matrix(const Eigen::MatrixBase<Derived>&)
     -> Matrix<Real<typename Derived::Scalar>>;
 
 template <typename Derived>
+  requires(!ComplexLike<typename Derived::Scalar>)
 Matrix(const Eigen::DiagonalBase<Derived>&)
     -> Matrix<Real<typename Derived::Scalar>>;
+
+template <typename Derived>
+  requires ComplexLike<typename Derived::Scalar>
+Matrix(const Eigen::MatrixBase<Derived>&)
+    -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
+
+template <typename Derived>
+  requires ComplexLike<typename Derived::Scalar>
+Matrix(const Eigen::DiagonalBase<Derived>&)
+    -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
+
+template <typename Scalar>
+Matrix(const RealMatrix<Scalar>&, const RealMatrix<Scalar>&)
+    -> Matrix<Complex<Scalar>>;
 
 /// Matrix multiplication operator.
 ///
@@ -1262,6 +1405,74 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
   return result;
 }
 
+/// Matrix multiplication operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of multiplication.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixOperands<LHS, RHS, Scalar>
+Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
+    const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.cols() == rhs.rows());
+
+  Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> result{
+      detail::empty, static_cast<int>(lhs.rows()),
+      static_cast<int>(rhs.cols())};
+
+  if constexpr (detail::EigenSparseMatrix<LHS>) {
+    for (auto& elem : result) {
+      elem = Complex{Scalar(0)};
+    }
+
+    // Binds without a copy if lhs is already a column-major SparseMatrix
+    using Sparse = Eigen::SparseMatrix<typename LHS::Scalar>;
+    const Sparse& A = lhs;
+    for (int outer = 0; outer < A.outerSize(); ++outer) {
+      for (typename Sparse::InnerIterator it{A, outer}; it; ++it) {
+        int i = static_cast<int>(it.row());
+        int k = static_cast<int>(it.col());
+        for (int j = 0; j < rhs.cols(); ++j) {
+          result[i, j] += it.value() * rhs[k, j];
+        }
+      }
+    }
+  } else if constexpr (detail::EigenSparseMatrix<RHS>) {
+    for (auto& elem : result) {
+      elem = Complex{Scalar(0)};
+    }
+
+    // Binds without a copy if rhs is already a column-major SparseMatrix
+    using Sparse = Eigen::SparseMatrix<typename RHS::Scalar>;
+    const Sparse& B = rhs;
+    for (int outer = 0; outer < B.outerSize(); ++outer) {
+      for (typename Sparse::InnerIterator it{B, outer}; it; ++it) {
+        int k = static_cast<int>(it.row());
+        int j = static_cast<int>(it.col());
+        for (int i = 0; i < lhs.rows(); ++i) {
+          result[i, j] += lhs[i, k] * it.value();
+        }
+      }
+    }
+  } else {
+    for (int i = 0; i < lhs.rows(); ++i) {
+      for (int j = 0; j < rhs.cols(); ++j) {
+        Complex sum{Scalar(0)};
+        for (int k = 0; k < lhs.cols(); ++k) {
+          sum += lhs[i, k] * rhs[k, j];
+        }
+        result[i, j] = sum;
+      }
+    }
+  }
+
+  return result;
+}
+
 /// Matrix-scalar multiplication operator.
 ///
 /// @tparam LHS Operator left-hand side type.
@@ -1312,6 +1523,48 @@ Matrix<Real<Scalar>, detail::rows_v<RHS>, detail::cols_v<RHS>> operator*(
   return result;
 }
 
+/// Matrix-scalar multiplication operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of multiplication.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixScalarOperands<LHS, RHS, Scalar>
+Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator*(
+    const LHS& lhs, const RHS& rhs) {
+  Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> result{
+      detail::empty, static_cast<int>(lhs.rows()),
+      static_cast<int>(lhs.cols())};
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] = detail::entry(lhs, row, col) * rhs;
+    }
+  }
+
+  return result;
+}
+
+/// Scalar-matrix multiplication operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of multiplication.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<RHS>>
+  requires detail::ComplexMatrixScalarOperands<RHS, LHS, Scalar>
+Matrix<Complex<Scalar>, detail::rows_v<RHS>, detail::cols_v<RHS>> operator*(
+    const LHS& lhs, const RHS& rhs) {
+  return rhs * lhs;
+}
+
 /// Binary division operator.
 ///
 /// @tparam LHS Operator left-hand side type.
@@ -1353,13 +1606,56 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
   return lhs / static_cast<Real<Scalar>>(rhs);
 }
 
+/// Binary division operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of division.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixScalarOperands<LHS, RHS, Scalar>
+Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
+    const LHS& lhs, const RHS& rhs) {
+  Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> result{
+      detail::empty, static_cast<int>(lhs.rows()),
+      static_cast<int>(lhs.cols())};
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] = detail::entry(lhs, row, col) / rhs;
+    }
+  }
+
+  return result;
+}
+
+/// Binary division operator for a 1x1 matrix divisor.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of division.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires SleipnirType<LHS> && SleipnirType<RHS> &&
+           detail::ComplexMatrixOperands<LHS, RHS, Scalar>
+Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
+    const LHS& lhs, const RHS& rhs) {
+  return lhs / static_cast<Complex<Scalar>>(rhs);
+}
+
 /// Unary plus operator.
 ///
 /// @tparam Mat Operand type.
 /// @param lhs Operand for unary plus.
 /// @return A copy of the operand.
 template <typename Mat>
-  requires SleipnirType<Mat> && MatrixLike<Mat>
+  requires SleipnirType<Mat> && requires(const Mat& t) { t.rows(); }
 Matrix<typename Mat::Element, detail::rows_v<Mat>, detail::cols_v<Mat>>
 operator+(const Mat& lhs) {
   return lhs;
@@ -1371,7 +1667,7 @@ operator+(const Mat& lhs) {
 /// @param lhs Operand for unary minus.
 /// @return Result of unary minus.
 template <typename Mat>
-  requires SleipnirType<Mat> && MatrixLike<Mat>
+  requires SleipnirType<Mat> && requires(const Mat& t) { t.rows(); }
 Matrix<typename Mat::Element, detail::rows_v<Mat>, detail::cols_v<Mat>>
 operator-(const Mat& lhs) {
   Matrix<typename Mat::Element, detail::rows_v<Mat>, detail::cols_v<Mat>>
@@ -1416,6 +1712,38 @@ auto operator+(const LHS& lhs, const RHS& rhs) {
   return result;
 }
 
+/// Binary addition operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of addition.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixOperands<LHS, RHS, Scalar>
+auto operator+(const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
+
+  constexpr int ROWS =
+      detail::rows_v<LHS> == 1 || detail::rows_v<RHS> == 1 ? 1 : Dynamic;
+  constexpr int COLS =
+      detail::cols_v<LHS> == 1 || detail::cols_v<RHS> == 1 ? 1 : Dynamic;
+  Matrix<Complex<Scalar>, ROWS, COLS> result{detail::empty,
+                                             static_cast<int>(lhs.rows()),
+                                             static_cast<int>(lhs.cols())};
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] =
+          detail::entry(lhs, row, col) + detail::entry(rhs, row, col);
+    }
+  }
+
+  return result;
+}
+
 /// Binary subtraction operator.
 ///
 /// @tparam LHS Operator left-hand side type.
@@ -1444,6 +1772,91 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
   }
 
   return result;
+}
+
+/// Binary subtraction operator.
+///
+/// @tparam LHS Operator left-hand side type.
+/// @tparam RHS Operator right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Operator left-hand side.
+/// @param rhs Operator right-hand side.
+/// @return Result of subtraction.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixOperands<LHS, RHS, Scalar>
+auto operator-(const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
+
+  constexpr int ROWS =
+      detail::rows_v<LHS> == 1 || detail::rows_v<RHS> == 1 ? 1 : Dynamic;
+  constexpr int COLS =
+      detail::cols_v<LHS> == 1 || detail::cols_v<RHS> == 1 ? 1 : Dynamic;
+  Matrix<Complex<Scalar>, ROWS, COLS> result{detail::empty,
+                                             static_cast<int>(lhs.rows()),
+                                             static_cast<int>(lhs.cols())};
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] =
+          detail::entry(lhs, row, col) - detail::entry(rhs, row, col);
+    }
+  }
+
+  return result;
+}
+
+/// Equality operator that returns equality constraints on the real and
+/// imaginary parts of each entry of two matrices.
+///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Left-hand side.
+/// @param rhs Right-hand side.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixOperands<LHS, RHS, Scalar>
+EqualityConstraints<Scalar> operator==(const LHS& lhs, const RHS& rhs) {
+  slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
+
+  ComplexMatrix<Scalar> l{lhs};
+  ComplexMatrix<Scalar> r{rhs};
+  return EqualityConstraints<Scalar>{l.real() == r.real(),
+                                     l.imag() == r.imag()};
+}
+
+/// Equality operator that returns equality constraints on the real and
+/// imaginary parts of each entry of a matrix and a scalar.
+///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Left-hand side.
+/// @param rhs Right-hand side.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<LHS>>
+  requires detail::ComplexMatrixScalarOperands<LHS, RHS, Scalar>
+EqualityConstraints<Scalar> operator==(const LHS& lhs, const RHS& rhs) {
+  ComplexMatrix<Scalar> l{lhs};
+  Complex<Scalar> r{rhs};
+  return EqualityConstraints<Scalar>{l.real() == r.real(),
+                                     l.imag() == r.imag()};
+}
+
+/// Equality operator that returns equality constraints on the real and
+/// imaginary parts of each entry of a scalar and a matrix.
+///
+/// @tparam LHS Left-hand side type.
+/// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
+/// @param lhs Left-hand side.
+/// @param rhs Right-hand side.
+template <typename LHS, typename RHS,
+          typename Scalar = detail::complex_matrix_scalar_t<RHS>>
+  requires detail::ComplexMatrixScalarOperands<RHS, LHS, Scalar>
+EqualityConstraints<Scalar> operator==(const LHS& lhs, const RHS& rhs) {
+  return rhs == lhs;
 }
 
 /// Transforms two matrix operands coefficient-wise with a binary operator.
@@ -1569,6 +1982,38 @@ template <typename Scalar>
 RealMatrix<Scalar> block(
     const std::vector<std::vector<RealMatrix<Scalar>>>& list) {
   return detail::assemble_blocks<RealMatrix<Scalar>>(list);
+}
+
+/// Assembles a ComplexMatrix from a nested list of blocks.
+///
+/// Each row's blocks must have the same height, and the assembled block rows
+/// must have the same width. For example, for the block matrix [[A, B], [C]] to
+/// be constructible, the number of rows in A and B must match, and the number
+/// of columns in [A, B] and [C] must match.
+///
+/// @tparam Scalar Scalar type.
+/// @param list The nested list of blocks.
+template <std::floating_point Scalar>
+ComplexMatrix<Scalar> block(
+    std::initializer_list<std::initializer_list<ComplexMatrix<Scalar>>> list) {
+  return detail::assemble_blocks<ComplexMatrix<Scalar>>(list);
+}
+
+/// Assembles a ComplexMatrix from a nested list of blocks.
+///
+/// Each row's blocks must have the same height, and the assembled block rows
+/// must have the same width. For example, for the block matrix [[A, B], [C]] to
+/// be constructible, the number of rows in A and B must match, and the number
+/// of columns in [A, B] and [C] must match.
+///
+/// This overload is for Python bindings only.
+///
+/// @tparam Scalar Scalar type.
+/// @param list The nested list of blocks.
+template <std::floating_point Scalar>
+ComplexMatrix<Scalar> block(
+    const std::vector<std::vector<ComplexMatrix<Scalar>>>& list) {
+  return detail::assemble_blocks<ComplexMatrix<Scalar>>(list);
 }
 
 namespace detail {
@@ -1842,6 +2287,20 @@ Matrix<Real<Scalar>, Dynamic, detail::cols_v<RHS>> solve(
   return detail::solve(A, B);
 }
 
+/// Solves the matrix equation AX = B for X.
+///
+/// @tparam Scalar Scalar type.
+/// @tparam RHS Type of B.
+/// @param A The left-hand side.
+/// @param B The right-hand side.
+/// @return The solution X.
+template <std::floating_point Scalar, typename RHS>
+  requires detail::ComplexMatrixOperand<RHS, Scalar>
+Matrix<Complex<Scalar>, Dynamic, detail::cols_v<RHS>> solve(
+    const ComplexMatrix<Scalar>& A, const RHS& B) {
+  return detail::solve(A, B);
+}
+
 namespace detail {
 
 /// Returns the variable's gradient tree.
@@ -1914,6 +2373,20 @@ extern template SLEIPNIR_DLLEXPORT RealMatrix<double> solve(
     const RealMatrix<double>& A, const RealMatrix<double>& B);
 extern template SLEIPNIR_DLLEXPORT RealVector<double> solve(
     const RealMatrix<double>& A, const RealVector<double>& B);
+
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Complex<double>>;
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Complex<double>, Dynamic, 1>;
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Complex<double>, 1, Dynamic>;
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Complex<double>, 1, 1>;
+
+extern template SLEIPNIR_DLLEXPORT ComplexMatrix<double> solve(
+    const ComplexMatrix<double>& A, const ComplexMatrix<double>& B);
+extern template SLEIPNIR_DLLEXPORT ComplexVector<double> solve(
+    const ComplexMatrix<double>& A, const ComplexVector<double>& B);
 // @endcond
 
 }  // namespace slp

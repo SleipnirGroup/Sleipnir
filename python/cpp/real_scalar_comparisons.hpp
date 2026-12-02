@@ -29,7 +29,7 @@ void def_real_scalar_comparisons(nb::class_<T, Options...>& cls) {
 
   cls.def(
       "__eq__", [](const T& lhs, RealScalar rhs) { return lhs == rhs.value; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, eq));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 9));
   cls.def(
       "__lt__", [](const T& lhs, RealScalar rhs) { return lhs < rhs.value; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, lt));

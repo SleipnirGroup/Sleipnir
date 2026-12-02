@@ -97,6 +97,225 @@ constexpr char mkd_doc_slp_5[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_6[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_7[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_8[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_9[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_10[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_11[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_12[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_13[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_14[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Complex[] =
+R"doc(A complex-valued autodiff expression.
+
+Template Args:
+    Scalar_: Scalar type. std::complex is only specified for floating-
+             point types.)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex[] = R"doc(Constructs a linear Complex with a value of zero.)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_2[] = R"doc(Constructs an empty Complex.)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_3[] =
+R"doc(Constructs a Complex from a scalar type.
+
+Args:
+    value: The value of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_4[] =
+R"doc(Constructs a Complex from a floating-point type.
+
+Args:
+    value: The value of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_5[] =
+R"doc(Constructs a Complex from an integral type.
+
+Args:
+    value: The value of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_6[] =
+R"doc(Constructs a Complex from a std::complex.
+
+Args:
+    value: The value of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_7[] =
+R"doc(Constructs a Complex from a Real with an imaginary part of zero.
+
+Args:
+    real: The real part of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_Complex_8[] =
+R"doc(Constructs a Complex from its real and imaginary parts.
+
+Args:
+    real: The real part of the Complex.
+    imag: The imaginary part of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_imag[] =
+R"doc(Returns the imaginary part.
+
+Returns:
+    The imaginary part.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_imag_2[] =
+R"doc(Returns the imaginary part.
+
+Returns:
+    The imaginary part.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_m_imag[] = R"doc(The imaginary part)doc";
+
+constexpr char mkd_doc_slp_Complex_m_real[] = R"doc(The real part)doc";
+
+constexpr char mkd_doc_slp_Complex_operator_assign[] =
+R"doc(Assignment operator for scalar.
+
+Args:
+    value: The value of the Complex.
+
+Returns:
+    This variable.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_operator_assign_2[] =
+R"doc(Assignment operator for std::complex.
+
+Args:
+    value: The value of the Complex.
+
+Returns:
+    This variable.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_operator_iadd[] =
+R"doc(Complex compound addition operator.
+
+Args:
+    rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a ComplexOperand, or a matrix
+         of autodiff expressions that converts to a Complex.
+
+Returns:
+    Result of addition.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_operator_idiv[] =
+R"doc(Complex compound division operator.
+
+Args:
+    rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a ComplexOperand, or a matrix
+         of autodiff expressions that converts to a Complex.
+
+Returns:
+    Result of division.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_operator_imul[] =
+R"doc(Complex compound multiplication operator.
+
+Args:
+    rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a ComplexOperand, or a matrix
+         of autodiff expressions that converts to a Complex.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_operator_isub[] =
+R"doc(Complex compound subtraction operator.
+
+Args:
+    rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a ComplexOperand, or a matrix
+         of autodiff expressions that converts to a Complex.
+
+Returns:
+    Result of subtraction.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_real[] =
+R"doc(Returns the real part.
+
+Returns:
+    The real part.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_real_2[] =
+R"doc(Returns the real part.
+
+Returns:
+    The real part.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_set_value[] =
+R"doc(Sets Complex's internal value.
+
+Args:
+    value: The value of the Complex.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_type[] =
+R"doc(Returns the type of this expression (constant, linear, quadratic, or
+nonlinear): the higher-order type of its real and imaginary parts.
+
+Returns:
+    The type of this expression.
+
+)doc";
+
+constexpr char mkd_doc_slp_Complex_value[] =
+R"doc(Returns the value of this variable.
+
+Returns:
+    The value of this variable.
+
+)doc";
+
 constexpr char mkd_doc_slp_DynamicsType[] = R"doc(Enum describing a type of system dynamics constraints.)doc";
 
 constexpr char mkd_doc_slp_DynamicsType_DISCRETE[] = R"doc(The dynamics are a function in the form xₖ₊₁ = f(t, xₖ, uₖ).)doc";
@@ -525,6 +744,22 @@ constexpr char mkd_doc_slp_Matrix_4[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_5[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_Matrix_6[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Matrix_7[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Matrix_8[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Matrix_9[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Matrix_H[] =
+R"doc(Returns the conjugate transpose of the matrix.
+
+Returns:
+    The conjugate transpose of the matrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_Matrix_Matrix[] = R"doc(Constructs an empty Matrix.)doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_2[] =
@@ -607,14 +842,37 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_10[] =
-R"doc(Constructs a 1x1 Matrix from an element.
+R"doc(Constructs a complex Matrix from its real and imaginary parts.
 
 Args:
-    variable: Element.
+    real: The real part.
+    imag: The imaginary part.
 
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_11[] =
+R"doc(Constructs a complex Matrix from an Eigen matrix of complex constants.
+
+Args:
+    values: The matrix.
+
+Template Args:
+    T: Eigen dense or sparse matrix type.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_Matrix_12[] =
+R"doc(Constructs a complex Matrix from a real matrix operand.
+
+Args:
+    values: The matrix.
+
+Template Args:
+    T: Matrix operand type.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_Matrix_13[] =
 R"doc(Constructs a 1x1 Matrix from an element.
 
 Args:
@@ -622,7 +880,15 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_12[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_14[] =
+R"doc(Constructs a 1x1 Matrix from an element.
+
+Args:
+    variable: Element.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_Matrix_15[] =
 R"doc(Constructs a Matrix from a Submatrix.
 
 Args:
@@ -635,7 +901,7 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_13[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_16[] =
 R"doc(Constructs a Matrix from a Matrix with a different compile-time shape.
 
 Args:
@@ -647,7 +913,7 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_14[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_17[] =
 R"doc(Constructs a column vector from an element array.
 
 Args:
@@ -655,7 +921,7 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_15[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_18[] =
 R"doc(Constructs a Matrix from an element array.
 
 Args:
@@ -763,6 +1029,14 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Matrix_conj[] =
+R"doc(Returns the coefficient-wise complex conjugate of the matrix.
+
+Returns:
+    The coefficient-wise complex conjugate of the matrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_Matrix_const_iterator[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_const_iterator_const_iterator[] = R"doc()doc";
@@ -859,6 +1133,14 @@ Args:
 
 Returns:
     An identity matrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_imag[] =
+R"doc(Returns the imaginary part of each element.
+
+Returns:
+    The imaginary part of each element.
 
 )doc";
 
@@ -1129,6 +1411,14 @@ R"doc(Returns const reverse begin iterator.
 
 Returns:
     Const reverse begin iterator.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_real[] =
+R"doc(Returns the real part of each element.
+
+Returns:
+    The real part of each element.
 
 )doc";
 
@@ -1627,6 +1917,100 @@ Args:
 
 constexpr char mkd_doc_slp_Problem_clear_callbacks[] = R"doc(Clears the registered callbacks.)doc";
 
+constexpr char mkd_doc_slp_Problem_complex_decision_variable[] =
+R"doc(Creates a complex decision variable in the optimization problem.
+
+The real and imaginary parts are two real decision variables. Complex
+decision variables have an initial value of zero.
+
+Returns:
+    A complex decision variable in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_complex_decision_variable_2[] =
+R"doc(Creates a column vector of complex decision variables in the
+optimization problem.
+
+The real and imaginary parts of each entry are two real decision
+variables. Complex decision variables have an initial value of zero.
+
+Args:
+    rows: Number of vector rows.
+
+Returns:
+    A column vector of complex decision variables in the optimization
+    problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_complex_decision_variable_3[] =
+R"doc(Creates a matrix of complex decision variables in the optimization
+problem.
+
+The real and imaginary parts of each entry are two real decision
+variables. Complex decision variables have an initial value of zero.
+
+Args:
+    rows: Number of matrix rows.
+    cols: Number of matrix columns.
+
+Returns:
+    A matrix of complex decision variables in the optimization
+    problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_complex_parameter[] =
+R"doc(Creates a complex parameter in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Complex parameters have an initial value of zero.
+
+Returns:
+    A complex parameter in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_complex_parameter_2[] =
+R"doc(Creates a column vector of complex parameters in the optimization
+problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Complex parameters have an initial value of zero.
+
+Args:
+    rows: Number of vector rows.
+
+Returns:
+    A column vector of complex parameters in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_complex_parameter_3[] =
+R"doc(Creates a matrix of complex parameters in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Complex parameters have an initial value of zero.
+
+Args:
+    rows: Number of matrix rows.
+    cols: Number of matrix columns.
+
+Returns:
+    A matrix of complex parameters in the optimization problem.
+
+)doc";
+
 constexpr char mkd_doc_slp_Problem_cost_function_type[] =
 R"doc(Returns the cost function's type.
 
@@ -2035,6 +2419,14 @@ Template Args:
     Rows: Number of rows at compile time: 1 or Dynamic.
     Cols: Number of columns at compile time: 1 or Dynamic.)doc";
 
+constexpr char mkd_doc_slp_Submatrix_H[] =
+R"doc(Returns the conjugate transpose of the submatrix.
+
+Returns:
+    The conjugate transpose of the submatrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_Submatrix_Submatrix[] = R"doc(Copy constructor.)doc";
 
 constexpr char mkd_doc_slp_Submatrix_Submatrix_2[] = R"doc(Move constructor.)doc";
@@ -2171,6 +2563,14 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Submatrix_conj[] =
+R"doc(Returns the coefficient-wise complex conjugate of the submatrix.
+
+Returns:
+    The coefficient-wise complex conjugate of the submatrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_Submatrix_const_iterator[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_const_iterator_const_iterator[] = R"doc()doc";
@@ -2245,6 +2645,14 @@ R"doc(Returns the matrix exponential.
 
 Returns:
     The matrix exponential.
+
+)doc";
+
+constexpr char mkd_doc_slp_Submatrix_imag[] =
+R"doc(Returns the imaginary part of each element.
+
+Returns:
+    The imaginary part of each element.
 
 )doc";
 
@@ -2442,10 +2850,10 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_assign_5[] =
-R"doc(Assigns a RealMatrix to the block.
+R"doc(Assigns a matrix to the block.
 
 Args:
-    values: RealMatrix of values.
+    values: Matrix of values.
 
 Returns:
     This submatrix.
@@ -2453,10 +2861,10 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_assign_6[] =
-R"doc(Assigns a RealMatrix to the block.
+R"doc(Assigns a matrix to the block.
 
 Args:
-    values: RealMatrix of values.
+    values: Matrix of values.
 
 Returns:
     This submatrix.
@@ -2553,6 +2961,14 @@ R"doc(Returns const reverse begin iterator.
 
 Returns:
     Const reverse begin iterator.
+
+)doc";
+
+constexpr char mkd_doc_slp_Submatrix_real[] =
+R"doc(Returns the real part of each element.
+
+Returns:
+    The real part of each element.
 
 )doc";
 
@@ -2755,7 +3171,22 @@ R"doc(States depend explicitly as a function of all previous states and all
 previous inputs.)doc";
 
 constexpr char mkd_doc_slp_abs[] =
+R"doc(abs() for Complexes: the magnitude √(a² + b²).
+
+The magnitude isn't differentiable at zero.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_abs_2[] =
 R"doc(abs() for Reals.
+
+The magnitude isn't differentiable at zero.
 
 Args:
     x: The argument.
@@ -2766,6 +3197,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_acos[] =
+R"doc(acos() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_acos_2[] =
 R"doc(acos() for Reals.
 
 Args:
@@ -2776,7 +3218,32 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_arg[] =
+R"doc(arg() for Complexes: the angle atan2(b, a) in radians.
+
+The angle isn't differentiable at zero or continuous across the
+negative real axis.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
 constexpr char mkd_doc_slp_asin[] =
+R"doc(asin() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_asin_2[] =
 R"doc(asin() for Reals.
 
 Args:
@@ -2788,6 +3255,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_atan[] =
+R"doc(atan() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_atan_2[] =
 R"doc(atan() for Reals.
 
 Args:
@@ -2868,6 +3346,40 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_block_3[] =
+R"doc(Assembles a ComplexMatrix from a nested list of blocks.
+
+Each row's blocks must have the same height, and the assembled block
+rows must have the same width. For example, for the block matrix [[A,
+B], [C]] to be constructible, the number of rows in A and B must
+match, and the number of columns in [A, B] and [C] must match.
+
+Args:
+    list: The nested list of blocks.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_block_4[] =
+R"doc(Assembles a ComplexMatrix from a nested list of blocks.
+
+Each row's blocks must have the same height, and the assembled block
+rows must have the same width. For example, for the block matrix [[A,
+B], [C]] to be constructible, the number of rows in A and B must
+match, and the number of columns in [A, B] and [C] must match.
+
+This overload is for Python bindings only.
+
+Args:
+    list: The nested list of blocks.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
 constexpr char mkd_doc_slp_bounds[] =
 R"doc(Helper function for creating bound constraints.
 
@@ -2895,7 +3407,29 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_conj[] =
+R"doc(conj() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
 constexpr char mkd_doc_slp_cos[] =
+R"doc(cos() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_cos_2[] =
 R"doc(cos() for Reals.
 
 Args:
@@ -2907,6 +3441,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_cosh[] =
+R"doc(cosh() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_cosh_2[] =
 R"doc(cosh() for Reals.
 
 Args:
@@ -3055,6 +3600,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_exp[] =
+R"doc(exp() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_exp_2[] =
 R"doc(exp() for Reals.
 
 Args:
@@ -3117,6 +3673,36 @@ Template Args:
 constexpr char mkd_doc_slp_if_else[] =
 R"doc(Returns t if the equality constraint cond is satisfied, otherwise f.
 
+Args:
+    cond: A scalar equality constraint.
+    t: Value selected when cond is satisfied.
+    f: Value selected when cond is violated.
+
+Template Args:
+    Scalar: Scalar type.
+    T: Type of the value selected when cond is satisfied.
+    F: Type of the value selected when cond is violated.
+
+)doc";
+
+constexpr char mkd_doc_slp_if_else_2[] =
+R"doc(Returns t if the inequality constraint cond is satisfied, otherwise f.
+
+Args:
+    cond: A scalar inequality constraint.
+    t: Value selected when cond is satisfied.
+    f: Value selected when cond is violated.
+
+Template Args:
+    Scalar: Scalar type.
+    T: Type of the value selected when cond is satisfied.
+    F: Type of the value selected when cond is violated.
+
+)doc";
+
+constexpr char mkd_doc_slp_if_else_3[] =
+R"doc(Returns t if the equality constraint cond is satisfied, otherwise f.
+
 For example, if_else(x == y, t, f) returns t if x = y, otherwise f.
 
 The condition is evaluated on the current values of its operands each
@@ -3134,7 +3720,7 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_if_else_2[] =
+constexpr char mkd_doc_slp_if_else_4[] =
 R"doc(Returns t if the inequality constraint cond is satisfied, otherwise f.
 
 For example, if_else(x < y, t, f) returns t if x < y, otherwise f.
@@ -3156,7 +3742,29 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_imag[] =
+R"doc(imag() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
 constexpr char mkd_doc_slp_log[] =
+R"doc(log() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_log_2[] =
 R"doc(log() for Reals.
 
 Args:
@@ -3168,6 +3776,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_log10[] =
+R"doc(log10() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_log10_2[] =
 R"doc(log10() for Reals.
 
 Args:
@@ -3277,6 +3896,36 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_operator_add[] =
+R"doc(Real-std::complex addition operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of addition.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_add_2[] =
+R"doc(std::complex-Real addition operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of addition.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_add_3[] =
 R"doc(Unary plus operator.
 
 Args:
@@ -3290,7 +3939,24 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_add_2[] =
+constexpr char mkd_doc_slp_operator_add_4[] =
+R"doc(Binary addition operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of addition.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_add_5[] =
 R"doc(Binary addition operator.
 
 Args:
@@ -3308,6 +3974,36 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_div[] =
+R"doc(Real-std::complex division operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of division.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_div_2[] =
+R"doc(std::complex-Real division operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of division.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_div_3[] =
 R"doc(Binary division operator.
 
 Args:
@@ -3324,7 +4020,41 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_div_2[] =
+constexpr char mkd_doc_slp_operator_div_4[] =
+R"doc(Binary division operator for a 1x1 matrix divisor.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of division.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_div_5[] =
+R"doc(Binary division operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of division.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_div_6[] =
 R"doc(Binary division operator for a 1x1 matrix divisor.
 
 Args:
@@ -3342,20 +4072,118 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq[] =
-R"doc(Equality operator that returns an equality constraint for two Reals.
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of two Complexes.
 
 Args:
     lhs: Left-hand side.
     rhs: Right-hand side.
 
 Template Args:
-    LHS: Left-hand side type.
-    RHS: Right-hand side type.
     Scalar: Scalar type.
 
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_2[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of a Complex and a scalar.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+    RHS: Right-hand side type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_3[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of a scalar and a Complex.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+    LHS: Left-hand side type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_4[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of a Real and a std::complex.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_5[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of a std::complex and a Real.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_6[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of each entry of two matrices.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_7[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of each entry of a matrix and a scalar.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_8[] =
+R"doc(Equality operator that returns equality constraints on the real and
+imaginary parts of each entry of a scalar and a matrix.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_9[] =
 R"doc(Equality operator that returns an equality constraint for two Reals.
 
 Args:
@@ -3369,7 +4197,21 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_eq_3[] =
+constexpr char mkd_doc_slp_operator_eq_10[] =
+R"doc(Equality operator that returns an equality constraint for two Reals.
+
+Args:
+    lhs: Left-hand side.
+    rhs: Right-hand side.
+
+Template Args:
+    LHS: Left-hand side type.
+    RHS: Right-hand side type.
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_eq_11[] =
 R"doc(Equality operator that returns an equality constraint for two Reals.
 
 Args:
@@ -3474,6 +4316,36 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul[] =
+R"doc(Real-std::complex multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_2[] =
+R"doc(std::complex-Real multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_3[] =
 R"doc(Matrix multiplication operator.
 
 Args:
@@ -3490,7 +4362,24 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_2[] =
+constexpr char mkd_doc_slp_operator_mul_4[] =
+R"doc(Matrix multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_5[] =
 R"doc(Matrix-scalar multiplication operator.
 
 Args:
@@ -3507,7 +4396,41 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_3[] =
+constexpr char mkd_doc_slp_operator_mul_6[] =
+R"doc(Scalar-matrix multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_7[] =
+R"doc(Matrix-scalar multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_8[] =
 R"doc(Scalar-matrix multiplication operator.
 
 Args:
@@ -3525,6 +4448,36 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_sub[] =
+R"doc(Real-std::complex subtraction operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of subtraction.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_sub_2[] =
+R"doc(std::complex-Real subtraction operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    Result of subtraction.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_sub_3[] =
 R"doc(Unary minus operator.
 
 Args:
@@ -3538,7 +4491,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_sub_2[] =
+constexpr char mkd_doc_slp_operator_sub_4[] =
 R"doc(Binary subtraction operator.
 
 Args:
@@ -3555,19 +4508,74 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_operator_sub_5[] =
+R"doc(Binary subtraction operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of subtraction.
+
+)doc";
+
+constexpr char mkd_doc_slp_polar[] =
+R"doc(polar() for Complexes.
+
+Args:
+    magnitude: The magnitude r.
+    angle: The angle θ in radians.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
 constexpr char mkd_doc_slp_pow[] =
-R"doc(pow() for Reals.
+R"doc(pow() for Complexes.
 
 Args:
     base: The base.
     power: The power.
 
 Template Args:
-    Scalar: Scalar type.
+    Base: Base type.
+    Z: Complex type.
 
 )doc";
 
 constexpr char mkd_doc_slp_pow_2[] =
+R"doc(pow() for Complexes.
+
+Args:
+    base: The base.
+    power: The power.
+
+Template Args:
+    Z: Complex type.
+    Power: Power type.
+
+)doc";
+
+constexpr char mkd_doc_slp_pow_3[] =
+R"doc(pow() for Complexes.
+
+Args:
+    base: The base.
+    power: The power.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_pow_4[] =
 R"doc(pow() for Reals.
 
 Args:
@@ -3579,12 +4587,35 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_pow_3[] =
+constexpr char mkd_doc_slp_pow_5[] =
 R"doc(pow() for Reals.
 
 Args:
     base: The base.
     power: The power.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_pow_6[] =
+R"doc(pow() for Reals.
+
+Args:
+    base: The base.
+    power: The power.
+
+Template Args:
+    Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_real[] =
+R"doc(real() for Complexes.
+
+Args:
+    x: The argument.
 
 Template Args:
     Scalar: Scalar type.
@@ -3603,6 +4634,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_sin[] =
+R"doc(sin() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_sin_2[] =
 R"doc(sin() for Reals.
 
 Args:
@@ -3614,6 +4656,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_sinh[] =
+R"doc(sinh() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_sinh_2[] =
 R"doc(sinh() for Reals.
 
 Args:
@@ -3640,8 +4693,39 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_solve_2[] =
+R"doc(Solves the matrix equation AX = B for X.
+
+Args:
+    A: The left-hand side.
+    B: The right-hand side.
+
+Template Args:
+    Scalar: Scalar type.
+    RHS: Type of B.
+
+Returns:
+    The solution X.
+
+)doc";
+
 constexpr char mkd_doc_slp_sqrt[] =
+R"doc(sqrt() for Complexes.
+
+The square root isn't differentiable at zero.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_sqrt_2[] =
 R"doc(sqrt() for Reals.
+
+The square root isn't differentiable at zero.
 
 Args:
     x: The argument.
@@ -3652,6 +4736,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_tan[] =
+R"doc(tan() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_tan_2[] =
 R"doc(tan() for Reals.
 
 Args:
@@ -3663,6 +4758,17 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_tanh[] =
+R"doc(tanh() for Complexes.
+
+Args:
+    x: The argument.
+
+Template Args:
+    Z: Complex type.
+
+)doc";
+
+constexpr char mkd_doc_slp_tanh_2[] =
 R"doc(tanh() for Reals.
 
 Args:

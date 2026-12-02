@@ -433,6 +433,8 @@ Real(T) -> Real<T>;
 
 /// abs() for Reals.
 ///
+/// The magnitude isn't differentiable at zero.
+///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
 template <typename Scalar>
@@ -720,6 +722,8 @@ Real<Scalar> sinh(const Real<Scalar>& x) {
 }
 
 /// sqrt() for Reals.
+///
+/// The square root isn't differentiable at zero.
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.

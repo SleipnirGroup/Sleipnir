@@ -8,6 +8,7 @@
 #include <format>
 #include <limits>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 #include <Eigen/Core>
@@ -15,10 +16,28 @@
 #include <catch2/catch_tostring.hpp>
 #include <catch2/matchers/catch_matchers_templated.hpp>
 
-/// Scalar absolute tolerance matcher.
+/// Any scalar (i.e., not an Eigen type).
 template <typename T>
+concept NotEigen = !std::is_base_of_v<Eigen::EigenBase<T>, T>;
+
+/// Converts a scalar to a string with std::format if it's formattable, or with
+/// Catch2 otherwise (e.g., std::complex).
+template <typename T>
+std::string scalar_to_string(const T& value) {
+  if constexpr (std::formattable<T, char>) {
+    return std::format("{}", value);
+  } else {
+    return Catch::StringMaker<T>::convert(value);
+  }
+}
+
+/// Scalar absolute tolerance matcher.
+///
+/// Matches if |target − matchee| ≤ margin, where |·| is the magnitude for
+/// complex scalars.
+template <NotEigen T>
 struct ScalarWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
-  ScalarWithinAbsMatcher(T target, T margin)
+  ScalarWithinAbsMatcher(T target, typename Eigen::NumTraits<T>::Real margin)
       : target{std::move(target)}, margin{std::move(margin)} {}
 
   bool match(const T& matchee) const {
@@ -27,40 +46,45 @@ struct ScalarWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
   }
 
   std::string describe() const override {
-    return std::format("is within {} of {}", margin, target);
+    return std::format("is within {} of {}", margin, scalar_to_string(target));
   }
 
  private:
   T target;
-  T margin;
+  typename Eigen::NumTraits<T>::Real margin;
 };
 
 /// Creates a scalar absolute tolerance matcher.
-template <typename T>
-ScalarWithinAbsMatcher<T> WithinAbs(T target, T margin) {
+template <NotEigen T>
+ScalarWithinAbsMatcher<T> WithinAbs(T target,
+                                    typename Eigen::NumTraits<T>::Real margin) {
   return {std::move(target), std::move(margin)};
 }
 
 /// Returns the relative error |a − b|/max(|a|, |b|) in units of machine
 /// epsilon, or zero if a and b are equal.
 template <typename T>
-T relative_error_in_eps(const T& a, const T& b) {
+typename Eigen::NumTraits<T>::Real relative_error_in_eps(const T& a,
+                                                         const T& b) {
+  using R = typename Eigen::NumTraits<T>::Real;
   using std::abs;
   using std::max;
 
   if (a == b) {
-    return T(0);
+    return R(0);
   }
-  return abs(a - b) / max(abs(a), abs(b)) / std::numeric_limits<T>::epsilon();
+  return abs(a - b) / max(abs(a), abs(b)) / std::numeric_limits<R>::epsilon();
 }
 
 /// Scalar relative tolerance matcher.
 ///
 /// Matches if |target − matchee| ≤ epsilon · max(|target|, |matchee|), but for
-/// any scalar type.
-template <typename T>
+/// any scalar type, where |·| is the magnitude for complex scalars.
+template <NotEigen T>
 struct ScalarWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
-  ScalarWithinRelMatcher(T target, T epsilon)
+  using R = typename Eigen::NumTraits<T>::Real;
+
+  ScalarWithinRelMatcher(T target, R epsilon)
       : target{std::move(target)}, epsilon{std::move(epsilon)} {}
 
   bool match(const T& matchee) const {
@@ -68,24 +92,25 @@ struct ScalarWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
 
     error = relative_error_in_eps(target, matchee);
     return !isnan(error) &&
-           error <= epsilon / std::numeric_limits<T>::epsilon();
+           error <= epsilon / std::numeric_limits<R>::epsilon();
   }
 
   std::string describe() const override {
     return std::format("is within {}ε relative of {} (error is {}ε)",
-                       epsilon / std::numeric_limits<T>::epsilon(), target,
-                       error);
+                       epsilon / std::numeric_limits<R>::epsilon(),
+                       scalar_to_string(target), error);
   }
 
  private:
   T target;
-  T epsilon;
-  mutable T error{0};
+  R epsilon;
+  mutable R error{0};
 };
 
 /// Creates a scalar relative tolerance matcher.
-template <typename T>
-ScalarWithinRelMatcher<T> WithinRel(T target, T epsilon) {
+template <NotEigen T>
+ScalarWithinRelMatcher<T> WithinRel(
+    T target, typename Eigen::NumTraits<T>::Real epsilon) {
   return {std::move(target), std::move(epsilon)};
 }
 
@@ -129,9 +154,9 @@ concept SparseMatrix =
 template <typename Matrix>
   requires DenseMatrix<Matrix> || SparseMatrix<Matrix>
 struct MatrixWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
-  using Scalar = typename Matrix::Scalar;
+  using R = typename Eigen::NumTraits<typename Matrix::Scalar>::Real;
 
-  MatrixWithinAbsMatcher(Matrix target, Scalar margin)
+  MatrixWithinAbsMatcher(Matrix target, R margin)
       : target{std::move(target)}, margin{margin} {}
 
   bool match(const Matrix& matchee) const {
@@ -147,7 +172,8 @@ struct MatrixWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
     if constexpr (DenseMatrix<Matrix>) {
       for (int row = 0; row < error.rows(); ++row) {
         for (int col = 0; col < error.cols(); ++col) {
-          if (isnan(error(row, col)) || abs(error(row, col)) > margin) {
+          R elem_error = abs(error(row, col));
+          if (isnan(elem_error) || elem_error > margin) {
             return false;
           }
         }
@@ -155,7 +181,8 @@ struct MatrixWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
     } else {
       for (int col = 0; col < error.outerSize(); ++col) {
         for (typename Matrix::InnerIterator it{error, col}; it; ++it) {
-          if (isnan(it.value()) || abs(it.value()) > margin) {
+          R elem_error = abs(it.value());
+          if (isnan(elem_error) || elem_error > margin) {
             return false;
           }
         }
@@ -182,7 +209,7 @@ struct MatrixWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
 
  private:
   Matrix target;
-  Scalar margin;
+  R margin;
 };
 
 /// Creates a dense matrix absolute tolerance matcher.
@@ -191,7 +218,8 @@ struct MatrixWithinAbsMatcher : Catch::Matchers::MatcherGenericBase {
 /// instead of Eigen producing a resize assertion.
 template <typename Derived>
 MatrixWithinAbsMatcher<Eigen::MatrixX<typename Derived::Scalar>> WithinAbs(
-    const Eigen::DenseBase<Derived>& target, typename Derived::Scalar margin) {
+    const Eigen::DenseBase<Derived>& target,
+    typename Eigen::NumTraits<typename Derived::Scalar>::Real margin) {
   return {target, margin};
 }
 
@@ -199,7 +227,7 @@ MatrixWithinAbsMatcher<Eigen::MatrixX<typename Derived::Scalar>> WithinAbs(
 template <typename Derived>
 MatrixWithinAbsMatcher<Eigen::SparseMatrix<typename Derived::Scalar>> WithinAbs(
     const Eigen::SparseMatrixBase<Derived>& target,
-    typename Derived::Scalar margin) {
+    typename Eigen::NumTraits<typename Derived::Scalar>::Real margin) {
   return {target, margin};
 }
 
@@ -211,9 +239,9 @@ MatrixWithinAbsMatcher<Eigen::SparseMatrix<typename Derived::Scalar>> WithinAbs(
 template <typename Matrix>
   requires DenseMatrix<Matrix>
 struct MatrixWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
-  using Scalar = typename Matrix::Scalar;
+  using R = typename Eigen::NumTraits<typename Matrix::Scalar>::Real;
 
-  MatrixWithinRelMatcher(Matrix target, Scalar epsilon)
+  MatrixWithinRelMatcher(Matrix target, R epsilon)
       : target{std::move(target)}, epsilon{epsilon} {}
 
   bool match(const Matrix& matchee) const {
@@ -224,10 +252,10 @@ struct MatrixWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
       return false;
     }
 
-    error = Scalar(0);
+    error = R(0);
     for (int row = 0; row < target.rows(); ++row) {
       for (int col = 0; col < target.cols(); ++col) {
-        Scalar elem_error =
+        R elem_error =
             relative_error_in_eps(target(row, col), matchee(row, col));
         if (isnan(elem_error)) {
           error = elem_error;
@@ -237,7 +265,7 @@ struct MatrixWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
       }
     }
 
-    return error <= epsilon / std::numeric_limits<Scalar>::epsilon();
+    return error <= epsilon / std::numeric_limits<R>::epsilon();
   }
 
   /// Prevents implicit sparse-to-dense conversion of matchee.
@@ -247,14 +275,14 @@ struct MatrixWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
   std::string describe() const override {
     return std::format(
         "\nis within {}ε relative elementwise of\n{}\n(max error is {}ε)",
-        epsilon / std::numeric_limits<Scalar>::epsilon(),
+        epsilon / std::numeric_limits<R>::epsilon(),
         Catch::StringMaker<Matrix>::convert(target), error);
   }
 
  private:
   Matrix target;
-  Scalar epsilon;
-  mutable Scalar error{0};
+  R epsilon;
+  mutable R error{0};
 };
 
 /// Creates a dense matrix relative tolerance matcher.
@@ -263,6 +291,7 @@ struct MatrixWithinRelMatcher : Catch::Matchers::MatcherGenericBase {
 /// instead of Eigen producing a resize assertion.
 template <typename Derived>
 MatrixWithinRelMatcher<Eigen::MatrixX<typename Derived::Scalar>> WithinRel(
-    const Eigen::DenseBase<Derived>& target, typename Derived::Scalar epsilon) {
+    const Eigen::DenseBase<Derived>& target,
+    typename Eigen::NumTraits<typename Derived::Scalar>::Real epsilon) {
   return {target, epsilon};
 }
