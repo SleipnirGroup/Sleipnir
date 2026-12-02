@@ -14,8 +14,8 @@
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_range_equals.hpp>
 #include <sleipnir/autodiff/jacobian.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
 #include <sleipnir/optimization/solver/util/bounds.hpp>
 
 #include "scalar_types.hpp"

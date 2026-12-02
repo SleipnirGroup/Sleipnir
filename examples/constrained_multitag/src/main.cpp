@@ -10,8 +10,8 @@
 #include <vector>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
 #include <sleipnir/optimization/problem.hpp>
 
 int main() {

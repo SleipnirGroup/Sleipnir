@@ -9,9 +9,9 @@
 #include <string>
 #include <utility>
 
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
-#include <sleipnir/autodiff/real_submatrix.hpp>
+#include <sleipnir/autodiff/submatrix.hpp>
 
 #include "array_ufunc.hpp"
 #include "docstrings.hpp"
@@ -50,7 +50,7 @@ void def_unary_math(nb::module_& autodiff, const char* name, F&& f,
   // RealSubmatrix overload
   autodiff.def(
       name,
-      [=](const RealSubmatrix<RealMatrix<double>>& x) {
+      [=](const Submatrix<RealMatrix<double>>& x) {
         return x.cwise_transform(f);
       },
       std::forward<Args>(args)...);

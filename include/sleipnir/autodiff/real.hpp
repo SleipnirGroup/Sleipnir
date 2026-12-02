@@ -31,8 +31,11 @@ namespace slp {
 
 // Forward declarations for friend declarations in Real
 
+template <typename Element>
+class Matrix;
+
 template <typename Scalar>
-class RealMatrix;
+class Real;
 
 template <typename Scalar>
 struct EqualityConstraints;
@@ -43,9 +46,9 @@ struct InequalityConstraints;
 namespace detail {
 
 template <typename Scalar>
-RealMatrix<Scalar> gradient_tree(
+Matrix<Real<Scalar>> gradient_tree(
     const detail::ExpressionGraph<Scalar>& top_list,
-    const RealMatrix<Scalar>& wrt);
+    const Matrix<Real<Scalar>>& wrt);
 
 }  // namespace detail
 
@@ -419,9 +422,9 @@ class Real : public SleipnirBase {
                             const Real<Scalar>& z);
 
   template <typename Scalar>
-  friend RealMatrix<Scalar> detail::gradient_tree(
+  friend Matrix<Real<Scalar>> detail::gradient_tree(
       const detail::ExpressionGraph<Scalar>& top_list,
-      const RealMatrix<Scalar>& wrt);
+      const Matrix<Real<Scalar>>& wrt);
   template <typename Scalar, int UpLo>
     requires(UpLo == Eigen::Lower) || (UpLo == (Eigen::Lower | Eigen::Upper))
   friend class Hessian;
@@ -429,9 +432,8 @@ class Real : public SleipnirBase {
   friend class Jacobian;
 };
 
-template <template <typename> typename T, typename Scalar>
-  requires SleipnirMatrixLike<T<Scalar>, Scalar>
-Real(T<Scalar>) -> Real<Scalar>;
+template <typename Element>
+Real(Matrix<Element>) -> Real<typename Element::Scalar>;
 
 template <std::floating_point T>
 Real(T) -> Real<T>;

@@ -6,7 +6,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/QR>  // IWYU pragma: keep
-#include <sleipnir/autodiff/real_matrix.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 
 template <typename Scalar>
 class CartPoleUtil {

@@ -21,10 +21,10 @@
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
-#include <sleipnir/autodiff/real_submatrix.hpp>
 #include <sleipnir/autodiff/slice.hpp>
+#include <sleipnir/autodiff/submatrix.hpp>
 #include <sleipnir/util/concepts.hpp>
 
 #include "array_ufunc.hpp"
@@ -44,12 +44,12 @@ void bind_real_matrix(nb::module_& autodiff,
                       nb::class_<RealMatrix<double>>& cls) {
   using namespace nb::literals;
 
-  cls.def(nb::init<>(), DOC(slp, RealMatrix, RealMatrix));
-  cls.def(nb::init<int>(), "rows"_a, DOC(slp, RealMatrix, RealMatrix, 2));
+  cls.def(nb::init<>(), DOC(slp, Matrix, Matrix));
+  cls.def(nb::init<int>(), "rows"_a, DOC(slp, Matrix, Matrix, 2));
   cls.def(nb::init<int, int>(), "rows"_a, "cols"_a,
-          DOC(slp, RealMatrix, RealMatrix, 3));
+          DOC(slp, Matrix, Matrix, 3));
   cls.def(nb::init<const std::vector<std::vector<Real<double>>>&>(), "list"_a,
-          DOC(slp, RealMatrix, RealMatrix, 5));
+          DOC(slp, Matrix, Matrix, 5));
   // RealScalar rejects complex NumPy scalars, which double's caster converts by
   // dropping the imaginary part
   cls.def(
@@ -67,43 +67,43 @@ void bind_real_matrix(nb::module_& autodiff,
         }
         new (self) RealMatrix<double>(values);
       },
-      "list"_a, DOC(slp, RealMatrix, RealMatrix, 6));
+      "list"_a, DOC(slp, Matrix, Matrix, 6));
   cls.def(nb::init<nb::DRef<Eigen::MatrixXd>>(), "values"_a,
-          DOC(slp, RealMatrix, RealMatrix, 8));
+          DOC(slp, Matrix, Matrix, 8));
   cls.def(
       "__init__",
       [](RealMatrix<double>* self, nb::DRef<Eigen::MatrixXf> values) {
         new (self) RealMatrix<double>(values.cast<double>());
       },
-      "values"_a, DOC(slp, RealMatrix, RealMatrix, 8));
+      "values"_a, DOC(slp, Matrix, Matrix, 8));
   cls.def(nb::init<const Real<double>&>(), "variable"_a,
-          DOC(slp, RealMatrix, RealMatrix, 10));
-  cls.def(nb::init<const RealSubmatrix<RealMatrix<double>>&>(), "values"_a,
-          DOC(slp, RealMatrix, RealMatrix, 12));
+          DOC(slp, Matrix, Matrix, 10));
+  cls.def(nb::init<const Submatrix<RealMatrix<double>>&>(), "values"_a,
+          DOC(slp, Matrix, Matrix, 12));
   cls.def(
       "set_value",
       [](RealMatrix<double>& self, nb::DRef<Eigen::MatrixXd> values) {
         self.set_value(values);
       },
-      "values"_a, DOC(slp, RealMatrix, set_value));
+      "values"_a, DOC(slp, Matrix, set_value));
   cls.def(
       "set_value",
       [](RealMatrix<double>& self, nb::DRef<Eigen::MatrixXf> values) {
         self.set_value(values.cast<double>());
       },
-      "values"_a, DOC(slp, RealMatrix, set_value));
+      "values"_a, DOC(slp, Matrix, set_value));
   cls.def(
       "set_value",
       [](RealMatrix<double>& self, nb::DRef<Eigen::MatrixX<int64_t>> values) {
         self.set_value(values.cast<double>());
       },
-      "values"_a, DOC(slp, RealMatrix, set_value));
+      "values"_a, DOC(slp, Matrix, set_value));
   cls.def(
       "set_value",
       [](RealMatrix<double>& self, nb::DRef<Eigen::MatrixX<int32_t>> values) {
         self.set_value(values.cast<double>());
       },
-      "values"_a, DOC(slp, RealMatrix, set_value));
+      "values"_a, DOC(slp, Matrix, set_value));
   cls.def(
       "__setitem__",
       [](RealMatrix<double>& self, int row, const Real<double>& value) {
@@ -126,8 +126,7 @@ void bind_real_matrix(nb::module_& autodiff,
             self[row_slice, row_slice_length, col_slice, col_slice_length];
         if (auto rhs = try_cast<RealMatrix<double>>(value)) {
           lhs = rhs.value();
-        } else if (auto rhs =
-                       try_cast<RealSubmatrix<RealMatrix<double>>>(value)) {
+        } else if (auto rhs = try_cast<Submatrix<RealMatrix<double>>>(value)) {
           lhs = rhs.value();
         } else if (auto rhs = try_cast_to_eigen<double>(value)) {
           lhs = rhs.value();
@@ -155,8 +154,7 @@ void bind_real_matrix(nb::module_& autodiff,
         row = element_index(self, row);
         return self[row];
       },
-      nb::keep_alive<0, 1>(), "row"_a,
-      DOC(slp, RealMatrix, operator, array, 3));
+      nb::keep_alive<0, 1>(), "row"_a, DOC(slp, Matrix, operator, array, 3));
   cls.def(
       "__getitem__",
       [](RealMatrix<double>& self,
@@ -165,11 +163,11 @@ void bind_real_matrix(nb::module_& autodiff,
         return self[row, col];
       },
       nb::rv_policy::reference_internal, "slices"_a,
-      DOC(slp, RealMatrix, operator, array));
+      DOC(slp, Matrix, operator, array));
   cls.def(
       "__getitem__",
       [](RealMatrix<double>& self,
-         SliceTuple slices) -> RealSubmatrix<RealMatrix<double>> {
+         SliceTuple slices) -> Submatrix<RealMatrix<double>> {
         if (slices.size() != 2) {
           throw nb::index_error(
               std::format("Expected 2 slices, got {}.", slices.size()).c_str());
@@ -180,12 +178,11 @@ void bind_real_matrix(nb::module_& autodiff,
 
         return self[row_slice, row_slice_length, col_slice, col_slice_length];
       },
-      nb::keep_alive<0, 1>(), "slices"_a,
-      DOC(slp, RealMatrix, operator, array));
+      nb::keep_alive<0, 1>(), "slices"_a, DOC(slp, Matrix, operator, array));
   cls.def("row", nb::overload_cast<int>(&RealMatrix<double>::row), "row"_a,
-          DOC(slp, RealMatrix, row));
+          DOC(slp, Matrix, row));
   cls.def("col", nb::overload_cast<int>(&RealMatrix<double>::col), "col"_a,
-          DOC(slp, RealMatrix, col));
+          DOC(slp, Matrix, col));
 
   // RealMatrix-matrix multiplication. Products with a RealSubmatrix on the left
   // are bound on RealSubmatrix.
@@ -199,14 +196,14 @@ void bind_real_matrix(nb::module_& autodiff,
     cls.def(
         name,
         [](const RealMatrix<double>& lhs,
-           const RealSubmatrix<RealMatrix<double>>& rhs) { return lhs * rhs; },
+           const Submatrix<RealMatrix<double>>& rhs) { return lhs * rhs; },
         nb::is_operator(), "rhs"_a);
   }
   for (const char* name : {"__rmul__", "__rmatmul__"}) {
     cls.def(
         name,
         [](const RealMatrix<double>& rhs,
-           const RealSubmatrix<RealMatrix<double>>& lhs) { return lhs * rhs; },
+           const Submatrix<RealMatrix<double>>& lhs) { return lhs * rhs; },
         nb::is_operator(), "lhs"_a);
   }
 
@@ -238,9 +235,9 @@ void bind_real_matrix(nb::module_& autodiff,
   cls.def(Real<double>() * nb::self, "lhs"_a);
   cls.def(nb::self / Real<double>(), "rhs"_a);
   cls.def(nb::self /= Real<double>(), "rhs"_a,
-          DOC(slp, RealMatrix, operator, idiv));
+          DOC(slp, Matrix, operator, idiv));
   for_each_type<RealScalar, int, const Real<double>&,
-                const RealSubmatrix<RealMatrix<double>>, Eigen::MatrixXd>(
+                const Submatrix<RealMatrix<double>>, Eigen::MatrixXd>(
       [&]<typename T> {
         cls.def(
             "__add__",
@@ -291,35 +288,35 @@ void bind_real_matrix(nb::module_& autodiff,
             [=](const auto& elem) { return pow(elem, power); });
       },
       nb::is_operator(), "power"_a);
-  cls.def_prop_ro("T", &RealMatrix<double>::T, DOC(slp, RealMatrix, T));
-  cls.def("trace", &RealMatrix<double>::trace, DOC(slp, RealMatrix, trace));
-  cls.def("rows", &RealMatrix<double>::rows, DOC(slp, RealMatrix, rows));
-  cls.def("cols", &RealMatrix<double>::cols, DOC(slp, RealMatrix, cols));
+  cls.def_prop_ro("T", &RealMatrix<double>::T, DOC(slp, Matrix, T));
+  cls.def("trace", &RealMatrix<double>::trace, DOC(slp, Matrix, trace));
+  cls.def("rows", &RealMatrix<double>::rows, DOC(slp, Matrix, rows));
+  cls.def("cols", &RealMatrix<double>::cols, DOC(slp, Matrix, cols));
   cls.def_prop_ro("shape", [](const RealMatrix<double>& self) {
     return nb::make_tuple(self.rows(), self.cols());
   });
   cls.def("value", nb::overload_cast<int, int>(&RealMatrix<double>::value),
-          "row"_a, "col"_a, DOC(slp, RealMatrix, value));
+          "row"_a, "col"_a, DOC(slp, Matrix, value));
   cls.def("value", nb::overload_cast<int>(&RealMatrix<double>::value),
-          "index"_a, DOC(slp, RealMatrix, value, 2));
+          "index"_a, DOC(slp, Matrix, value, 2));
   cls.def("value", nb::overload_cast<>(&RealMatrix<double>::value),
-          DOC(slp, RealMatrix, value, 3));
+          DOC(slp, Matrix, value, 3));
   cls.def(
       "cwise_map",
       [](const RealMatrix<double>& self,
          const std::function<Real<double>(const Real<double>& x)>& unary_op) {
         return self.cwise_transform(unary_op);
       },
-      "unary_op"_a, DOC(slp, RealMatrix, cwise_transform));
-  cls.def("exp", &RealMatrix<double>::exp, DOC(slp, RealMatrix, exp));
+      "unary_op"_a, DOC(slp, Matrix, cwise_transform));
+  cls.def("exp", &RealMatrix<double>::exp, DOC(slp, Matrix, exp));
   cls.def_static("identity", &RealMatrix<double>::identity, "rows"_a,
-                 DOC(slp, RealMatrix, identity));
+                 DOC(slp, Matrix, identity));
   cls.def_static("zero", &RealMatrix<double>::zero, "rows"_a, "cols"_a,
-                 DOC(slp, RealMatrix, zero));
+                 DOC(slp, Matrix, zero));
   cls.def_static("one", &RealMatrix<double>::one, "rows"_a, "cols"_a,
-                 DOC(slp, RealMatrix, one));
+                 DOC(slp, Matrix, one));
   cls.def_static("constant", &RealMatrix<double>::constant, "rows"_a, "cols"_a,
-                 "constant"_a, DOC(slp, RealMatrix, constant));
+                 "constant"_a, DOC(slp, Matrix, constant));
 
   // Comparison operators
   def_real_scalar_comparisons(cls);
@@ -337,7 +334,7 @@ void bind_real_matrix(nb::module_& autodiff,
       cls.def(T() >= nb::self, "rhs"_a, DOC(slp, operator, ge));
     }
   });
-  for_each_type<const RealSubmatrix<RealMatrix<double>>&, Eigen::MatrixXd>(
+  for_each_type<const Submatrix<RealMatrix<double>>&, Eigen::MatrixXd>(
       [&]<typename T> {
         cls.def(
             "__eq__",
@@ -361,7 +358,7 @@ void bind_real_matrix(nb::module_& autodiff,
             nb::is_operator(), "rhs"_a, DOC(slp, operator, ge));
       });
 
-  cls.def("__len__", &RealMatrix<double>::rows, DOC(slp, RealMatrix, rows));
+  cls.def("__len__", &RealMatrix<double>::rows, DOC(slp, Matrix, rows));
 
   cls.def(
       "__iter__",

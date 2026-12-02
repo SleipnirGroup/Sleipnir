@@ -7,7 +7,7 @@
 
 #include <Eigen/Core>
 #include <benchmark/benchmark.h>
-#include <sleipnir/autodiff/real_matrix.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 
 /// Evaluates a Sleipnir autodiff object.
 ///
