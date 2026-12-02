@@ -557,30 +557,30 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_5[] =
-R"doc(Constructs a Matrix from a nested list of Reals.
+R"doc(Constructs a Matrix from a nested list of elements.
 
 Args:
-    list: The nested list of Reals.
+    list: The nested list of elements.
 
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_6[] =
-R"doc(Constructs a Matrix from a nested list of scalars.
+R"doc(Constructs a Matrix from a nested list of element values.
 
 This overload is for Python bindings only.
 
 Args:
-    list: The nested list of Reals.
+    list: The nested list of element values.
 
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_7[] =
-R"doc(Constructs a Matrix from a nested list of Reals.
+R"doc(Constructs a Matrix from a nested list of elements.
 
 This overload is for Python bindings only.
 
 Args:
-    list: The nested list of Reals.
+    list: The nested list of elements.
 
 )doc";
 

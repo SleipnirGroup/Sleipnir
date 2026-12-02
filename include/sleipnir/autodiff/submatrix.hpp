@@ -47,6 +47,9 @@ class Submatrix : public SleipnirBase {
   /// Scalar type alias.
   using Scalar = typename Mat::Scalar;
 
+  /// Type of an element's value.
+  using ElementValue = typename Mat::ElementValue;
+
   /// Copy constructor.
   Submatrix(const Submatrix&) = default;
 
@@ -166,7 +169,7 @@ class Submatrix : public SleipnirBase {
   /// This only works for blocks with one row and one column.
   ///
   /// @param value Value to assign.
-  void set_value(Scalar value) {
+  void set_value(ElementValue value) {
     slp_assert(rows() == 1 && cols() == 1);
 
     (*this)[0, 0].set_value(value);
@@ -178,7 +181,7 @@ class Submatrix : public SleipnirBase {
   /// @param values Eigen matrix of values to assign.
   /// @return This submatrix.
   template <typename Derived>
-    requires detail::RealMatrixOperand<Derived, Scalar>
+    requires std::constructible_from<std::remove_cv_t<Mat>, const Derived&>
   Submatrix& operator=(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
@@ -196,13 +199,14 @@ class Submatrix : public SleipnirBase {
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   template <typename Derived>
-    requires std::same_as<typename Derived::Scalar, Scalar>
+    requires std::same_as<typename Derived::Scalar, Scalar> ||
+             std::same_as<typename Derived::Scalar, ElementValue>
   void set_value(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
-        (*this)[row, col].set_value(values[row, col]);
+        (*this)[row, col].set_value(ElementValue(values[row, col]));
       }
     }
   }
@@ -442,7 +446,7 @@ class Submatrix : public SleipnirBase {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
 
     for (int i = 0; i < rows(); ++i) {
-      Mat lhs_old_row = row(i);
+      Matrix<Element, 1, Cols> lhs_old_row = row(i);
       for (int j = 0; j < rhs.cols(); ++j) {
         Element sum{Scalar(0)};
         for (int k = 0; k < cols(); ++k) {
@@ -609,13 +613,13 @@ class Submatrix : public SleipnirBase {
   /// @param row The row of the element to return.
   /// @param col The column of the element to return.
   /// @return An element of the submatrix.
-  Scalar value(int row, int col) { return (*this)[row, col].value(); }
+  ElementValue value(int row, int col) { return (*this)[row, col].value(); }
 
   /// Returns an element of the submatrix.
   ///
   /// @param index The index of the element to return.
   /// @return An element of the submatrix.
-  Scalar value(int index) {
+  ElementValue value(int index) {
     slp_assert(index >= 0 && index < rows() * cols());
     return value(index / cols(), index % cols());
   }
@@ -623,8 +627,8 @@ class Submatrix : public SleipnirBase {
   /// Returns the contents of the submatrix.
   ///
   /// @return The contents of the submatrix.
-  Eigen::MatrixX<Scalar> value() {
-    Eigen::MatrixX<Scalar> result{rows(), cols()};
+  Eigen::MatrixX<ElementValue> value() {
+    Eigen::MatrixX<ElementValue> result{rows(), cols()};
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
