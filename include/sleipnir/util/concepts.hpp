@@ -91,6 +91,20 @@ concept EigenSparseMatrixOf =
     EigenSparseMatrixLike<T> &&
     std::same_as<typename std::decay_t<T>::Scalar, Scalar>;
 
+/// Whether T is a scalar operand of real arithmetic with the given scalar type:
+/// a real constant or a Real.
+///
+/// Real's binary operators take a Real on one side and a RealOperand on the
+/// other. The overload with the RealOperand on the left-hand side excludes a
+/// Real there, so Real-Real operands select the overload with the Real on the
+/// left-hand side.
+///
+/// @tparam T The operand type.
+/// @tparam Scalar Scalar type.
+template <typename T, typename Scalar>
+concept RealOperand =
+    ScalarLike<T> && (!SleipnirType<T> || SleipnirScalarLike<T, Scalar>);
+
 /// Whether two dense matrix operands combine into a RealMatrix. Each is a
 /// matrix of autodiff expressions or an Eigen matrix, and at least one is a
 /// matrix of autodiff expressions.
