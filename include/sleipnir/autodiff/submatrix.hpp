@@ -10,7 +10,6 @@
 
 #include <Eigen/Core>
 
-#include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/slice.hpp"
 #include "sleipnir/util/assert.hpp"
@@ -24,19 +23,22 @@ namespace slp {
 ///
 /// @tparam Mat The type of the matrix whose storage this class points to.
 template <typename Mat>
-class RealSubmatrix : public SleipnirBase {
+class Submatrix : public SleipnirBase {
  public:
+  /// Element type alias.
+  using Element = typename Mat::Element;
+
   /// Scalar type alias.
   using Scalar = typename Mat::Scalar;
 
   /// Copy constructor.
-  RealSubmatrix(const RealSubmatrix<Mat>&) = default;
+  Submatrix(const Submatrix<Mat>&) = default;
 
-  /// Assigns a RealSubmatrix to the block.
+  /// Assigns a Submatrix to the block.
   ///
-  /// @param values RealSubmatrix of values.
+  /// @param values Submatrix of values.
   /// @return This submatrix.
-  RealSubmatrix<Mat>& operator=(const RealSubmatrix<Mat>& values) {
+  Submatrix<Mat>& operator=(const Submatrix<Mat>& values) {
     if (this == &values) {
       return *this;
     }
@@ -61,13 +63,13 @@ class RealSubmatrix : public SleipnirBase {
   }
 
   /// Move constructor.
-  RealSubmatrix(RealSubmatrix<Mat>&&) = default;
+  Submatrix(Submatrix<Mat>&&) = default;
 
-  /// Assigns a RealSubmatrix to the block.
+  /// Assigns a Submatrix to the block.
   ///
-  /// @param values RealSubmatrix of values.
+  /// @param values Submatrix of values.
   /// @return This submatrix.
-  RealSubmatrix<Mat>& operator=(RealSubmatrix<Mat>&& values) {
+  Submatrix<Mat>& operator=(Submatrix<Mat>&& values) {
     if (this == &values) {
       return *this;
     }
@@ -91,28 +93,28 @@ class RealSubmatrix : public SleipnirBase {
     return *this;
   }
 
-  /// Constructs a RealSubmatrix pointing to all of the given matrix.
+  /// Constructs a Submatrix pointing to all of the given matrix.
   ///
   /// @param mat The matrix to which to point.
   // NOLINTNEXTLINE (google-explicit-constructor)
-  RealSubmatrix(Mat& mat) : RealSubmatrix{mat, 0, 0, mat.rows(), mat.cols()} {}
+  Submatrix(Mat& mat) : Submatrix{mat, 0, 0, mat.rows(), mat.cols()} {}
 
-  /// Constructs a RealSubmatrix pointing to a subset of the given matrix.
+  /// Constructs a Submatrix pointing to a subset of the given matrix.
   ///
   /// @param mat The matrix to which to point.
   /// @param row_offset The block's row offset.
   /// @param col_offset The block's column offset.
   /// @param block_rows The number of rows in the block.
   /// @param block_cols The number of columns in the block.
-  RealSubmatrix(Mat& mat, int row_offset, int col_offset, int block_rows,
-                int block_cols)
+  Submatrix(Mat& mat, int row_offset, int col_offset, int block_rows,
+            int block_cols)
       : m_mat{&mat},
         m_row_slice{row_offset, row_offset + block_rows, 1},
         m_row_slice_length{m_row_slice.adjust(mat.rows())},
         m_col_slice{col_offset, col_offset + block_cols, 1},
         m_col_slice_length{m_col_slice.adjust(mat.cols())} {}
 
-  /// Constructs a RealSubmatrix pointing to a subset of the given matrix.
+  /// Constructs a Submatrix pointing to a subset of the given matrix.
   ///
   /// Note that the slices are taken as is rather than adjusted.
   ///
@@ -121,8 +123,8 @@ class RealSubmatrix : public SleipnirBase {
   /// @param row_slice_length The block's row length.
   /// @param col_slice The block's column slice.
   /// @param col_slice_length The block's column length.
-  RealSubmatrix(Mat& mat, Slice row_slice, int row_slice_length,
-                Slice col_slice, int col_slice_length)
+  Submatrix(Mat& mat, Slice row_slice, int row_slice_length, Slice col_slice,
+            int col_slice_length)
       : m_mat{&mat},
         m_row_slice{std::move(row_slice)},
         m_row_slice_length{row_slice_length},
@@ -135,7 +137,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param value Value to assign.
   /// @return This submatrix.
-  RealSubmatrix<Mat>& operator=(ScalarLike auto value) {
+  Submatrix<Mat>& operator=(ScalarLike auto value) {
     slp_assert(rows() == 1 && cols() == 1);
 
     (*this)[0, 0] = value;
@@ -161,7 +163,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @return This submatrix.
   template <typename Derived>
     requires detail::RealMatrixOperand<Derived, Scalar>
-  RealSubmatrix<Mat>& operator=(const Eigen::MatrixBase<Derived>& values) {
+  Submatrix<Mat>& operator=(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
     for (int row = 0; row < rows(); ++row) {
@@ -193,7 +195,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param values RealMatrix of values.
   /// @return This submatrix.
-  RealSubmatrix<Mat>& operator=(const Mat& values) {
+  Submatrix<Mat>& operator=(const Mat& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
     for (int row = 0; row < rows(); ++row) {
@@ -208,7 +210,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param values RealMatrix of values.
   /// @return This submatrix.
-  RealSubmatrix<Mat>& operator=(Mat&& values) {
+  Submatrix<Mat>& operator=(Mat&& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
     for (int row = 0; row < rows(); ++row) {
@@ -224,7 +226,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param row The row.
   /// @param col The column.
   /// @return The element at the given row and column.
-  Real<Scalar>& operator[](int row, int col)
+  Element& operator[](int row, int col)
     requires(!std::is_const_v<Mat>)
   {
     slp_assert(row >= 0 && row < rows());
@@ -238,7 +240,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param row The row.
   /// @param col The column.
   /// @return The element at the given row and column.
-  const Real<Scalar>& operator[](int row, int col) const {
+  const Element& operator[](int row, int col) const {
     slp_assert(row >= 0 && row < rows());
     slp_assert(col >= 0 && col < cols());
     return (*m_mat)[m_row_slice.start + row * m_row_slice.step,
@@ -249,7 +251,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param index The index.
   /// @return The element at the given index.
-  Real<Scalar>& operator[](int index)
+  Element& operator[](int index)
     requires(!std::is_const_v<Mat>)
   {
     slp_assert(index >= 0 && index < rows() * cols());
@@ -260,7 +262,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param index The index.
   /// @return The element at the given index.
-  const Real<Scalar>& operator[](int index) const {
+  const Element& operator[](int index) const {
     slp_assert(index >= 0 && index < rows() * cols());
     return (*this)[index / cols(), index % cols()];
   }
@@ -272,8 +274,8 @@ class RealSubmatrix : public SleipnirBase {
   /// @param block_rows The number of rows in the block selection.
   /// @param block_cols The number of columns in the block selection.
   /// @return A block of the submatrix.
-  RealSubmatrix<Mat> block(int row_offset, int col_offset, int block_rows,
-                           int block_cols) {
+  Submatrix<Mat> block(int row_offset, int col_offset, int block_rows,
+                       int block_cols) {
     slp_assert(row_offset >= 0 && row_offset <= rows());
     slp_assert(col_offset >= 0 && col_offset <= cols());
     slp_assert(block_rows >= 0 && block_rows <= rows() - row_offset);
@@ -289,8 +291,8 @@ class RealSubmatrix : public SleipnirBase {
   /// @param block_rows The number of rows in the block selection.
   /// @param block_cols The number of columns in the block selection.
   /// @return A block of the submatrix.
-  const RealSubmatrix<const Mat> block(int row_offset, int col_offset,
-                                       int block_rows, int block_cols) const {
+  const Submatrix<const Mat> block(int row_offset, int col_offset,
+                                   int block_rows, int block_cols) const {
     slp_assert(row_offset >= 0 && row_offset <= rows());
     slp_assert(col_offset >= 0 && col_offset <= cols());
     slp_assert(block_rows >= 0 && block_rows <= rows() - row_offset);
@@ -304,7 +306,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param row_slice The row slice.
   /// @param col_slice The column slice.
   /// @return A slice of the submatrix.
-  RealSubmatrix<Mat> operator[](Slice row_slice, Slice col_slice) {
+  Submatrix<Mat> operator[](Slice row_slice, Slice col_slice) {
     int row_slice_length = row_slice.adjust(m_row_slice_length);
     int col_slice_length = col_slice.adjust(m_col_slice_length);
     return (*this)[row_slice, row_slice_length, col_slice, col_slice_length];
@@ -315,8 +317,8 @@ class RealSubmatrix : public SleipnirBase {
   /// @param row_slice The row slice.
   /// @param col_slice The column slice.
   /// @return A slice of the submatrix.
-  const RealSubmatrix<const Mat> operator[](Slice row_slice,
-                                            Slice col_slice) const {
+  const Submatrix<const Mat> operator[](Slice row_slice,
+                                        Slice col_slice) const {
     int row_slice_length = row_slice.adjust(m_row_slice_length);
     int col_slice_length = col_slice.adjust(m_col_slice_length);
     return (*this)[row_slice, row_slice_length, col_slice, col_slice_length];
@@ -332,11 +334,10 @@ class RealSubmatrix : public SleipnirBase {
   /// @param col_slice The column slice.
   /// @param col_slice_length The column slice length.
   /// @return A slice of the submatrix.
-  RealSubmatrix<Mat> operator[](Slice row_slice, int row_slice_length,
-                                Slice col_slice, int col_slice_length) {
-    return RealSubmatrix{*m_mat, m_row_slice.compose(row_slice),
-                         row_slice_length, m_col_slice.compose(col_slice),
-                         col_slice_length};
+  Submatrix<Mat> operator[](Slice row_slice, int row_slice_length,
+                            Slice col_slice, int col_slice_length) {
+    return Submatrix{*m_mat, m_row_slice.compose(row_slice), row_slice_length,
+                     m_col_slice.compose(col_slice), col_slice_length};
   }
 
   /// Returns a slice of the submatrix.
@@ -349,11 +350,10 @@ class RealSubmatrix : public SleipnirBase {
   /// @param col_slice The column slice.
   /// @param col_slice_length The column slice length.
   /// @return A slice of the submatrix.
-  const RealSubmatrix<const Mat> operator[](Slice row_slice,
-                                            int row_slice_length,
-                                            Slice col_slice,
-                                            int col_slice_length) const {
-    return RealSubmatrix<const Mat>{
+  const Submatrix<const Mat> operator[](Slice row_slice, int row_slice_length,
+                                        Slice col_slice,
+                                        int col_slice_length) const {
+    return Submatrix<const Mat>{
         *m_mat, m_row_slice.compose(row_slice), row_slice_length,
         m_col_slice.compose(col_slice), col_slice_length};
   }
@@ -363,7 +363,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
   /// @return A segment of the submatrix.
-  RealSubmatrix<Mat> segment(int offset, int length) {
+  Submatrix<Mat> segment(int offset, int length) {
     slp_assert(cols() == 1);
     slp_assert(offset >= 0 && offset < rows());
     slp_assert(length >= 0 && length <= rows() - offset);
@@ -375,7 +375,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
   /// @return A segment of the submatrix.
-  const RealSubmatrix<const Mat> segment(int offset, int length) const {
+  const Submatrix<const Mat> segment(int offset, int length) const {
     slp_assert(cols() == 1);
     slp_assert(offset >= 0 && offset < rows());
     slp_assert(length >= 0 && length <= rows() - offset);
@@ -386,7 +386,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param row The row to slice.
   /// @return A row slice of the submatrix.
-  RealSubmatrix<Mat> row(int row) {
+  Submatrix<Mat> row(int row) {
     slp_assert(row >= 0 && row < rows());
     return block(row, 0, 1, cols());
   }
@@ -395,7 +395,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param row The row to slice.
   /// @return A row slice of the submatrix.
-  RealSubmatrix<const Mat> row(int row) const {
+  Submatrix<const Mat> row(int row) const {
     slp_assert(row >= 0 && row < rows());
     return block(row, 0, 1, cols());
   }
@@ -404,7 +404,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param col The column to slice.
   /// @return A column slice of the submatrix.
-  RealSubmatrix<Mat> col(int col) {
+  Submatrix<Mat> col(int col) {
     slp_assert(col >= 0 && col < cols());
     return block(0, col, rows(), 1);
   }
@@ -413,23 +413,23 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param col The column to slice.
   /// @return A column slice of the submatrix.
-  RealSubmatrix<const Mat> col(int col) const {
+  Submatrix<const Mat> col(int col) const {
     slp_assert(col >= 0 && col < cols());
     return block(0, col, rows(), 1);
   }
 
   /// Compound matrix multiplication-assignment operator.
   ///
-  /// @param rhs Real to multiply.
+  /// @param rhs Operand to multiply.
   /// @return Result of multiplication.
-  RealSubmatrix<Mat>& operator*=(
+  Submatrix<Mat>& operator*=(
       const detail::RealMatrixOperand<Scalar> auto& rhs) {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
 
     for (int i = 0; i < rows(); ++i) {
       Mat lhs_old_row = row(i);
       for (int j = 0; j < rhs.cols(); ++j) {
-        Real sum{Scalar(0)};
+        Element sum{Scalar(0)};
         for (int k = 0; k < cols(); ++k) {
           sum += lhs_old_row[k] * rhs[k, j];
         }
@@ -442,9 +442,9 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Compound matrix multiplication-assignment operator.
   ///
-  /// @param rhs Real to multiply.
+  /// @param rhs Operand to multiply.
   /// @return Result of multiplication.
-  RealSubmatrix<Mat>& operator*=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix<Mat>& operator*=(const detail::RealOperand<Scalar> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] *= rhs;
@@ -456,9 +456,9 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Compound matrix division-assignment operator.
   ///
-  /// @param rhs Real to divide.
+  /// @param rhs Operand to divide.
   /// @return Result of division.
-  RealSubmatrix<Mat>& operator/=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix<Mat>& operator/=(const detail::RealOperand<Scalar> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] /= rhs;
@@ -470,9 +470,9 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Compound addition-assignment operator.
   ///
-  /// @param rhs Real to add.
+  /// @param rhs Operand to add.
   /// @return Result of addition.
-  RealSubmatrix<Mat>& operator+=(
+  Submatrix<Mat>& operator+=(
       const detail::RealMatrixOperand<Scalar> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
@@ -487,9 +487,9 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Compound addition-assignment operator.
   ///
-  /// @param rhs Real to add.
+  /// @param rhs Operand to add.
   /// @return Result of addition.
-  RealSubmatrix<Mat>& operator+=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix<Mat>& operator+=(const detail::RealOperand<Scalar> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -503,9 +503,9 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Compound subtraction-assignment operator.
   ///
-  /// @param rhs Real to subtract.
+  /// @param rhs Operand to subtract.
   /// @return Result of subtraction.
-  RealSubmatrix<Mat>& operator-=(
+  Submatrix<Mat>& operator-=(
       const detail::RealMatrixOperand<Scalar> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
@@ -520,9 +520,9 @@ class RealSubmatrix : public SleipnirBase {
 
   /// Compound subtraction-assignment operator.
   ///
-  /// @param rhs Real to subtract.
+  /// @param rhs Operand to subtract.
   /// @return Result of subtraction.
-  RealSubmatrix<Mat>& operator-=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix<Mat>& operator-=(const detail::RealOperand<Scalar> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -534,9 +534,9 @@ class RealSubmatrix : public SleipnirBase {
     return *this;
   }
 
-  /// Implicit conversion operator from 1x1 RealSubmatrix to Real.
+  /// Implicit conversion operator from 1x1 Submatrix to its element.
   // NOLINTNEXTLINE (google-explicit-constructor)
-  operator Real<Scalar>() const {
+  operator Element() const {
     slp_assert(rows() == 1 && cols() == 1);
     return (*this)[0, 0];
   }
@@ -559,10 +559,10 @@ class RealSubmatrix : public SleipnirBase {
   /// Returns the trace of the submatrix, the sum of its diagonal.
   ///
   /// @return The trace of the submatrix.
-  Real<Scalar> trace() const {
+  Element trace() const {
     slp_assert(rows() == cols());
 
-    Real<Scalar> result{Scalar(0)};
+    Element result{Scalar(0)};
 
     for (int row = 0; row < rows(); ++row) {
       result += (*this)[row, row];
@@ -617,7 +617,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param unary_op The unary operator to use for the transform operation.
   /// @return Result of the unary operator.
   std::remove_cv_t<Mat> cwise_transform(
-      function_ref<Real<Scalar>(const Real<Scalar>& x)> unary_op) const {
+      function_ref<Element(const Element& x)> unary_op) const {
     std::remove_cv_t<Mat> result{detail::empty, rows(), cols()};
 
     for (int row = 0; row < rows(); ++row) {
@@ -641,14 +641,14 @@ class RealSubmatrix : public SleipnirBase {
   class iterator {
    public:
     using iterator_category = std::bidirectional_iterator_tag;
-    using value_type = Real<Scalar>;
+    using value_type = Element;
     using difference_type = std::ptrdiff_t;
-    using pointer = Real<Scalar>*;
-    using reference = Real<Scalar>&;
+    using pointer = Element*;
+    using reference = Element&;
 
     constexpr iterator() noexcept = default;
 
-    constexpr iterator(RealSubmatrix<Mat>* mat, int index) noexcept
+    constexpr iterator(Submatrix<Mat>* mat, int index) noexcept
         : m_mat{mat}, m_index{index} {}
 
     constexpr iterator& operator++() noexcept {
@@ -678,21 +678,21 @@ class RealSubmatrix : public SleipnirBase {
     constexpr reference operator*() const noexcept { return (*m_mat)[m_index]; }
 
    private:
-    RealSubmatrix<Mat>* m_mat = nullptr;
+    Submatrix<Mat>* m_mat = nullptr;
     int m_index = 0;
   };
 
   class const_iterator {
    public:
     using iterator_category = std::bidirectional_iterator_tag;
-    using value_type = Real<Scalar>;
+    using value_type = Element;
     using difference_type = std::ptrdiff_t;
-    using pointer = Real<Scalar>*;
-    using const_reference = const Real<Scalar>&;
+    using pointer = Element*;
+    using const_reference = const Element&;
 
     constexpr const_iterator() noexcept = default;
 
-    constexpr const_iterator(const RealSubmatrix<Mat>* mat, int index) noexcept
+    constexpr const_iterator(const Submatrix<Mat>* mat, int index) noexcept
         : m_mat{mat}, m_index{index} {}
 
     constexpr const_iterator& operator++() noexcept {
@@ -724,7 +724,7 @@ class RealSubmatrix : public SleipnirBase {
     }
 
    private:
-    const RealSubmatrix<Mat>* m_mat = nullptr;
+    const Submatrix<Mat>* m_mat = nullptr;
     int m_index = 0;
   };
 

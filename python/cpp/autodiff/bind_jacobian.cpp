@@ -4,8 +4,8 @@
 #include <nanobind/nanobind.h>
 
 #include <sleipnir/autodiff/jacobian.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
 
 #include "docstrings.hpp"
 

@@ -5,7 +5,7 @@
 #include <cmath>
 
 #include <Eigen/Core>
-#include <sleipnir/autodiff/real_matrix.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 
 template <typename Scalar>
 class DifferentialDriveUtil {

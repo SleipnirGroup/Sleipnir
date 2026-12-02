@@ -6,8 +6,8 @@
 
 #include <Eigen/Core>
 #include <sleipnir/autodiff/gradient.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
 #include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/util/concepts.hpp>

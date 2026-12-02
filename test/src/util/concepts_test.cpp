@@ -1,9 +1,9 @@
 // Copyright (c) Sleipnir contributors
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
-#include <sleipnir/autodiff/real_submatrix.hpp>
+#include <sleipnir/autodiff/submatrix.hpp>
 #include <sleipnir/util/concepts.hpp>
 
 using EigMatrix = Eigen::MatrixXd;
@@ -11,7 +11,7 @@ using EigBlock = Eigen::Block<Eigen::MatrixXd>;
 
 using SlpReal = slp::Real<double>;
 using SlpRealMatrix = slp::RealMatrix<double>;
-using SlpRealSubmatrix = slp::RealSubmatrix<slp::RealMatrix<double>>;
+using SlpRealSubmatrix = slp::Submatrix<slp::RealMatrix<double>>;
 
 // SleipnirType
 static_assert(!slp::SleipnirType<EigBlock>);

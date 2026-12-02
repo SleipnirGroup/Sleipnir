@@ -5,7 +5,7 @@
 #include <print>
 
 #include <Eigen/Core>
-#include <sleipnir/autodiff/real_matrix.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/optimization/ocp.hpp>
 #include <sleipnir/optimization/ocp/dynamics_type.hpp>
 #include <sleipnir/optimization/ocp/timestep_method.hpp>

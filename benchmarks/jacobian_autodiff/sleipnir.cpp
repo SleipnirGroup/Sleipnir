@@ -6,8 +6,8 @@
 #include <utility>
 
 #include <sleipnir/autodiff/jacobian.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/real_matrix.hpp>
 
 #include "benchmark_util.hpp"
 #include "sleipnir_autodiff_evaluator.hpp"

@@ -8,8 +8,8 @@
 #include <Eigen/SparseCore>
 
 #include "sleipnir/autodiff/jacobian.hpp"
+#include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/real_matrix.hpp"
 #include "sleipnir/util/concepts.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
 
