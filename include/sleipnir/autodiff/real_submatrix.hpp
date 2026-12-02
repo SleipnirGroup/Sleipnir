@@ -160,6 +160,7 @@ class RealSubmatrix : public SleipnirBase {
   /// @param values Eigen matrix of values to assign.
   /// @return This submatrix.
   template <typename Derived>
+    requires detail::RealMatrixOperand<Derived, Scalar>
   RealSubmatrix<Mat>& operator=(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
@@ -421,7 +422,8 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to multiply.
   /// @return Result of multiplication.
-  RealSubmatrix<Mat>& operator*=(const MatrixLike auto& rhs) {
+  RealSubmatrix<Mat>& operator*=(
+      const detail::RealMatrixOperand<Scalar> auto& rhs) {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
 
     for (int i = 0; i < rows(); ++i) {
@@ -442,7 +444,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to multiply.
   /// @return Result of multiplication.
-  RealSubmatrix<Mat>& operator*=(const ScalarLike auto& rhs) {
+  RealSubmatrix<Mat>& operator*=(const detail::RealOperand<Scalar> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] *= rhs;
@@ -456,7 +458,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to divide.
   /// @return Result of division.
-  RealSubmatrix<Mat>& operator/=(const ScalarLike auto& rhs) {
+  RealSubmatrix<Mat>& operator/=(const detail::RealOperand<Scalar> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] /= rhs;
@@ -470,7 +472,8 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to add.
   /// @return Result of addition.
-  RealSubmatrix<Mat>& operator+=(const MatrixLike auto& rhs) {
+  RealSubmatrix<Mat>& operator+=(
+      const detail::RealMatrixOperand<Scalar> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
     for (int row = 0; row < rows(); ++row) {
@@ -486,7 +489,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to add.
   /// @return Result of addition.
-  RealSubmatrix<Mat>& operator+=(const ScalarLike auto& rhs) {
+  RealSubmatrix<Mat>& operator+=(const detail::RealOperand<Scalar> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -502,7 +505,8 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to subtract.
   /// @return Result of subtraction.
-  RealSubmatrix<Mat>& operator-=(const MatrixLike auto& rhs) {
+  RealSubmatrix<Mat>& operator-=(
+      const detail::RealMatrixOperand<Scalar> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
     for (int row = 0; row < rows(); ++row) {
@@ -518,7 +522,7 @@ class RealSubmatrix : public SleipnirBase {
   ///
   /// @param rhs Real to subtract.
   /// @return Result of subtraction.
-  RealSubmatrix<Mat>& operator-=(const ScalarLike auto& rhs) {
+  RealSubmatrix<Mat>& operator-=(const detail::RealOperand<Scalar> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {

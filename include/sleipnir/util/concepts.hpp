@@ -105,18 +105,38 @@ template <typename T, typename Scalar>
 concept RealOperand =
     ScalarLike<T> && (!SleipnirType<T> || SleipnirScalarLike<T, Scalar>);
 
-/// Whether two dense matrix operands combine into a RealMatrix. Each is a
-/// matrix of autodiff expressions or an Eigen matrix, and at least one is a
-/// matrix of autodiff expressions.
+/// Whether T is a dense matrix operand of real matrix arithmetic with the given
+/// scalar type: a matrix of autodiff expressions, or an Eigen matrix of
+/// constants or Reals.
+///
+/// @tparam T The operand type.
+/// @tparam Scalar Scalar type.
+template <typename T, typename Scalar>
+concept RealMatrixOperand =
+    SleipnirMatrixLike<T, Scalar> ||
+    (EigenMatrixLike<T> &&
+     (std::same_as<typename std::decay_t<T>::Scalar, Scalar> ||
+      std::same_as<typename std::decay_t<T>::Scalar, Real<Scalar>>));
+
+/// Whether T is an operand of a real comparison with the given scalar type: a
+/// scalar operand or a dense matrix operand.
+///
+/// @tparam T The operand type.
+/// @tparam Scalar Scalar type.
+template <typename T, typename Scalar>
+concept RealComparisonOperand =
+    RealOperand<T, Scalar> || RealMatrixOperand<T, Scalar>;
+
+/// Whether two dense matrix operands combine into a RealMatrix with the given
+/// scalar type. At least one is a matrix of autodiff expressions.
 ///
 /// @tparam LHS Left-hand side operand type.
 /// @tparam RHS Right-hand side operand type.
 /// @tparam Scalar Scalar type.
 template <typename LHS, typename RHS, typename Scalar>
 concept RealMatrixOperands =
-    (SleipnirMatrixLike<LHS, Scalar> &&
-     (SleipnirMatrixLike<RHS, Scalar> || EigenMatrixLike<RHS>)) ||
-    (EigenMatrixLike<LHS> && SleipnirMatrixLike<RHS, Scalar>);
+    RealMatrixOperand<LHS, Scalar> && RealMatrixOperand<RHS, Scalar> &&
+    (SleipnirType<LHS> || SleipnirType<RHS>);
 
 /// Whether two matrix operands multiply into a RealMatrix. They're either
 /// dense matrix operands, or a matrix of autodiff expressions and an Eigen
@@ -132,15 +152,15 @@ concept RealMatrixProductOperands =
     (SleipnirMatrixLike<LHS, Scalar> && EigenSparseMatrixOf<RHS, Scalar>);
 
 /// Whether a matrix operand and a scalar operand combine into a RealMatrix.
-/// They're either a matrix of autodiff expressions and a scalar, or an Eigen
-/// matrix and a Real.
+/// They're either a matrix of autodiff expressions and a scalar operand, or an
+/// Eigen matrix of constants and a Real.
 ///
 /// @tparam M Matrix operand type.
 /// @tparam S Scalar operand type.
 /// @tparam Scalar Scalar type.
 template <typename M, typename S, typename Scalar>
 concept RealMatrixScalarOperands =
-    (SleipnirMatrixLike<M, Scalar> && ScalarLike<S>) ||
+    (SleipnirMatrixLike<M, Scalar> && RealOperand<S, Scalar>) ||
     (EigenMatrixLike<M> &&
      std::same_as<typename std::decay_t<M>::Scalar, Scalar> &&
      std::same_as<std::decay_t<S>, Real<Scalar>>);

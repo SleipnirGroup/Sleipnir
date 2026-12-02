@@ -2776,6 +2776,7 @@ Template Args:
     L: Lower bound type.
     X: Type of the Real to bound.
     U: Upper bound type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3190,6 +3191,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3203,6 +3205,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3216,6 +3219,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3230,6 +3234,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3244,6 +3249,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3258,6 +3264,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3272,6 +3279,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3286,6 +3294,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
@@ -3300,6 +3309,7 @@ Args:
 Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
+    Scalar: Scalar type.
 
 )doc";
 
