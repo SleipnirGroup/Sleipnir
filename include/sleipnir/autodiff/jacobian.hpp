@@ -34,8 +34,8 @@ class Jacobian {
   /// @param expression Expression of which to compute the Jacobian.
   /// @param wrt Variable with respect to which to compute the Jacobian.
   Jacobian(Real<Scalar> expression, Real<Scalar> wrt)
-      : Jacobian{RealMatrix<Scalar>{std::move(expression)},
-                 RealMatrix<Scalar>{std::move(wrt)}} {}
+      : Jacobian{RealVector<Scalar>{std::move(expression)},
+                 RealVector<Scalar>{std::move(wrt)}} {}
 
   /// Constructs a Jacobian object.
   ///
@@ -43,14 +43,15 @@ class Jacobian {
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
   Jacobian(Real<Scalar> expression, SleipnirMatrixLike<Scalar> auto wrt)
-      : Jacobian{RealMatrix<Scalar>{std::move(expression)}, std::move(wrt)} {}
+      : Jacobian{RealVector<Scalar>{std::move(expression)}, std::move(wrt)} {}
 
   /// Constructs a Jacobian object.
   ///
   /// @param expressions Vector of expressions of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
-  Jacobian(RealMatrix<Scalar> expressions, SleipnirMatrixLike<Scalar> auto wrt)
+  Jacobian(SleipnirMatrixLike<Scalar> auto expressions,
+           SleipnirMatrixLike<Scalar> auto wrt)
       : m_expressions{std::move(expressions)}, m_wrt{std::move(wrt)} {
     slp_assert(m_expressions.cols() == 1);
     slp_assert(m_wrt.cols() == 1);
@@ -152,8 +153,8 @@ class Jacobian {
   }
 
  private:
-  RealMatrix<Scalar> m_expressions;
-  RealMatrix<Scalar> m_wrt;
+  RealVector<Scalar> m_expressions;
+  RealVector<Scalar> m_wrt;
 
   /// List of topologically sorted graphs from parent to child, one for each row
   gch::small_vector<detail::ExpressionGraph<Scalar>> m_top_lists;
@@ -172,6 +173,9 @@ class Jacobian {
   /// whose gradients will be computed in value()
   gch::small_vector<int> m_nonlinear_rows;
 };
+
+template <SleipnirType Expressions, SleipnirType Wrt>
+Jacobian(Expressions, Wrt) -> Jacobian<typename Expressions::Scalar>;
 
 extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
 Jacobian<double>;

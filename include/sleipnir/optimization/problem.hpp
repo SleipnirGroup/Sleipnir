@@ -87,6 +87,19 @@ class Problem {
     return m_decision_variables.back();
   }
 
+  /// Creates a column vector of decision variables in the optimization
+  /// problem.
+  ///
+  /// Decision variables have an initial value of zero.
+  ///
+  /// @param rows Number of vector rows.
+  /// @return A column vector of decision variables in the optimization
+  ///     problem.
+  [[nodiscard]]
+  RealVector<Scalar> real_decision_variable(int rows) {
+    return real_decision_variable(rows, 1);
+  }
+
   /// Creates a matrix of decision variables in the optimization problem.
   ///
   /// Decision variables have an initial value of zero.
@@ -95,7 +108,7 @@ class Problem {
   /// @param cols Number of matrix columns.
   /// @return A matrix of decision variables in the optimization problem.
   [[nodiscard]]
-  RealMatrix<Scalar> real_decision_variable(int rows, int cols = 1) {
+  RealMatrix<Scalar> real_decision_variable(int rows, int cols) {
     m_decision_variables.reserve(m_decision_variables.size() + rows * cols);
 
     RealMatrix<Scalar> vars{detail::empty, rows, cols};
@@ -124,6 +137,20 @@ class Problem {
         detail::make_expression_ptr<detail::ParameterExpression<Scalar>>()};
   }
 
+  /// Creates a column vector of parameters in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// Parameters have an initial value of zero.
+  ///
+  /// @param rows Number of vector rows.
+  /// @return A column vector of parameters in the optimization problem.
+  [[nodiscard]]
+  RealVector<Scalar> parameter(int rows) {
+    return parameter(rows, 1);
+  }
+
   /// Creates a matrix of parameters in the optimization problem.
   ///
   /// A parameter is a constant whose value can be changed between solves with
@@ -135,7 +162,7 @@ class Problem {
   /// @param cols Number of matrix columns.
   /// @return A matrix of parameters in the optimization problem.
   [[nodiscard]]
-  RealMatrix<Scalar> parameter(int rows, int cols = 1) {
+  RealMatrix<Scalar> parameter(int rows, int cols) {
     RealMatrix<Scalar> params{detail::empty, rows, cols};
 
     for (auto& param : params) {
@@ -151,9 +178,8 @@ class Problem {
   /// will find the closest solution to the initial conditions that's in the
   /// feasible set.
   ///
-  /// @param cost The cost function to minimize. A 1x1 RealMatrix will
-  ///     implicitly convert to a Real, and a non-1x1 RealMatrix will
-  ///     raise an assertion.
+  /// @param cost The cost function to minimize. A Matrix<Real<Scalar>, 1, 1>
+  ///     will implicitly convert to a Real.
   void minimize(const Real<Scalar>& cost) { m_f = cost; }
 
   /// Tells the solver to minimize the output of the given cost function.
@@ -162,9 +188,8 @@ class Problem {
   /// will find the closest solution to the initial conditions that's in the
   /// feasible set.
   ///
-  /// @param cost The cost function to minimize. A 1x1 RealMatrix will
-  ///     implicitly convert to a Real, and a non-1x1 RealMatrix will
-  ///     raise an assertion.
+  /// @param cost The cost function to minimize. A Matrix<Real<Scalar>, 1, 1>
+  ///     will implicitly convert to a Real.
   void minimize(Real<Scalar>&& cost) { m_f = std::move(cost); }
 
   /// Tells the solver to maximize the output of the given objective function.
@@ -173,9 +198,8 @@ class Problem {
   /// will find the closest solution to the initial conditions that's in the
   /// feasible set.
   ///
-  /// @param objective The objective function to maximize. A 1x1 RealMatrix
-  ///     will implicitly convert to a Real, and a non-1x1 RealMatrix
-  ///     will raise an assertion.
+  /// @param objective The objective function to maximize. A
+  ///     Matrix<Real<Scalar>, 1, 1> will implicitly convert to a Real.
   void maximize(const Real<Scalar>& objective) {
     // Maximizing a cost function is the same as minimizing its negative
     m_f = -objective;
@@ -187,9 +211,8 @@ class Problem {
   /// will find the closest solution to the initial conditions that's in the
   /// feasible set.
   ///
-  /// @param objective The objective function to maximize. A 1x1 RealMatrix
-  ///     will implicitly convert to a Real, and a non-1x1 RealMatrix
-  ///     will raise an assertion.
+  /// @param objective The objective function to maximize. A
+  ///     Matrix<Real<Scalar>, 1, 1> will implicitly convert to a Real.
   void maximize(Real<Scalar>&& objective) {
     // Maximizing a cost function is the same as minimizing its negative
     m_f = -std::move(objective);
@@ -332,7 +355,7 @@ class Problem {
     }
 
     // Assign the solution to the original Real instances
-    RealMatrix<Scalar>{m_decision_variables}.set_value(x);
+    RealVector<Scalar>{m_decision_variables}.set_value(x);
 
     return status;
   }
@@ -418,7 +441,7 @@ class Problem {
     using SparseVector = Eigen::SparseVector<Scalar>;
     using enum SetupTimeTracerID;
 
-    RealMatrix<Scalar> x_ad{m_decision_variables};
+    RealVector<Scalar> x_ad{m_decision_variables};
 
     // Set up cost function
     Real f = m_f.value_or(Scalar(0));
@@ -500,7 +523,7 @@ class Problem {
     using SparseVector = Eigen::SparseVector<Scalar>;
     using enum SetupTimeTracerID;
 
-    RealMatrix<Scalar> x_ad{m_decision_variables};
+    RealVector<Scalar> x_ad{m_decision_variables};
 
     // Set up cost function
     Real f = m_f.value_or(Scalar(0));
@@ -518,8 +541,8 @@ class Problem {
       iteration_callbacks.emplace_back(callback);
     }
 
-    RealMatrix<Scalar> c_e_ad{m_equality_constraints};
-    RealMatrix<Scalar> y_ad(num_equality_constraints);
+    RealVector<Scalar> c_e_ad{m_equality_constraints};
+    RealVector<Scalar> y_ad(num_equality_constraints);
 
     TimeTracerTree<SetupTimeTracer, sqp_setup_time_trace> ad_setup_tracers{
         options.diagnostics};
@@ -620,7 +643,7 @@ class Problem {
     using SparseVector = Eigen::SparseVector<Scalar>;
     using enum SetupTimeTracerID;
 
-    RealMatrix<Scalar> x_ad{m_decision_variables};
+    RealVector<Scalar> x_ad{m_decision_variables};
 
     // Set up cost function
     Real f = m_f.value_or(Scalar(0));
@@ -639,10 +662,10 @@ class Problem {
       iteration_callbacks.emplace_back(callback);
     }
 
-    RealMatrix<Scalar> c_e_ad{m_equality_constraints};
-    RealMatrix<Scalar> c_i_ad{m_inequality_constraints};
-    RealMatrix<Scalar> y_ad(num_equality_constraints);
-    RealMatrix<Scalar> z_ad(num_inequality_constraints);
+    RealVector<Scalar> c_e_ad{m_equality_constraints};
+    RealVector<Scalar> c_i_ad{m_inequality_constraints};
+    RealVector<Scalar> y_ad(num_equality_constraints);
+    RealVector<Scalar> z_ad(num_inequality_constraints);
 
     TimeTracerTree<SetupTimeTracer, ipm_setup_time_trace> ad_setup_tracers{
         options.diagnostics};

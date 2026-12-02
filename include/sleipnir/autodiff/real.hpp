@@ -19,6 +19,7 @@
 #include "sleipnir/autodiff/expression_functions.hpp"
 #include "sleipnir/autodiff/expression_graph.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
+#include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
@@ -30,9 +31,6 @@
 namespace slp {
 
 // Forward declarations for friend declarations in Real
-
-template <typename Element>
-class Matrix;
 
 template <typename Scalar>
 class Real;
@@ -46,9 +44,9 @@ struct InequalityConstraints;
 namespace detail {
 
 template <typename Scalar>
-Matrix<Real<Scalar>> gradient_tree(
+Matrix<Real<Scalar>, Dynamic, 1> gradient_tree(
     const detail::ExpressionGraph<Scalar>& top_list,
-    const Matrix<Real<Scalar>>& wrt);
+    const Matrix<Real<Scalar>, Dynamic, 1>& wrt);
 
 }  // namespace detail
 
@@ -82,14 +80,6 @@ class Real : public SleipnirBase {
     requires(!MatrixLike<Scalar>)
       : expr{detail::make_expression_ptr<detail::ConstantExpression<Scalar>>(
             value)} {}
-
-  /// Constructs a Real from a scalar type.
-  ///
-  /// @param value The value of the Real.
-  // NOLINTNEXTLINE (google-explicit-constructor)
-  Real(SleipnirMatrixLike<Scalar> auto value) : expr{value[0, 0].expr} {
-    slp_assert(value.rows() == 1 && value.cols() == 1);
-  }
 
   /// Constructs a Real from a floating-point type.
   ///
@@ -422,9 +412,9 @@ class Real : public SleipnirBase {
                             const Real<Scalar>& z);
 
   template <typename Scalar>
-  friend Matrix<Real<Scalar>> detail::gradient_tree(
+  friend Matrix<Real<Scalar>, Dynamic, 1> detail::gradient_tree(
       const detail::ExpressionGraph<Scalar>& top_list,
-      const Matrix<Real<Scalar>>& wrt);
+      const Matrix<Real<Scalar>, Dynamic, 1>& wrt);
   template <typename Scalar, int UpLo>
     requires(UpLo == Eigen::Lower) || (UpLo == (Eigen::Lower | Eigen::Upper))
   friend class Hessian;
@@ -432,8 +422,8 @@ class Real : public SleipnirBase {
   friend class Jacobian;
 };
 
-template <typename Element>
-Real(Matrix<Element>) -> Real<typename Element::Scalar>;
+template <typename Element, int Rows, int Cols>
+Real(Matrix<Element, Rows, Cols>) -> Real<typename Element::Scalar>;
 
 template <std::floating_point T>
 Real(T) -> Real<T>;

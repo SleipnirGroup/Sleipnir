@@ -19,6 +19,7 @@
 #include <gch/small_vector.hpp>
 
 #include "sleipnir/autodiff/expression_graph.hpp"
+#include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/slice.hpp"
@@ -32,6 +33,44 @@
 namespace slp {
 
 namespace detail {
+
+/// The number of rows of a matrix operand at compile time: 1 or Dynamic.
+///
+/// Eigen matrices with a fixed number of rows other than 1 map to
+/// Dynamic.
+///
+/// @tparam T Matrix operand type.
+template <typename T>
+constexpr int rows_v = Dynamic;
+
+template <typename T>
+  requires requires { T::RowsAtCompileTime; }
+constexpr int rows_v<T> = T::RowsAtCompileTime == 1 ? 1 : Dynamic;
+
+template <typename Element, int Rows, int Cols>
+constexpr int rows_v<Matrix<Element, Rows, Cols>> = Rows;
+
+template <typename Mat, int Rows, int Cols>
+constexpr int rows_v<Submatrix<Mat, Rows, Cols>> = Rows;
+
+/// The number of columns of a matrix operand at compile time: 1 or Dynamic.
+///
+/// Eigen matrices with a fixed number of columns other than 1 map to
+/// Dynamic.
+///
+/// @tparam T Matrix operand type.
+template <typename T>
+constexpr int cols_v = Dynamic;
+
+template <typename T>
+  requires requires { T::ColsAtCompileTime; }
+constexpr int cols_v<T> = T::ColsAtCompileTime == 1 ? 1 : Dynamic;
+
+template <typename Element, int Rows, int Cols>
+constexpr int cols_v<Matrix<Element, Rows, Cols>> = Cols;
+
+template <typename Mat, int Rows, int Cols>
+constexpr int cols_v<Submatrix<Mat, Rows, Cols>> = Cols;
 
 /// Returns the numerator P and denominator Q of the (13, 13) Padé approximant
 /// of a square matrix's exponential, exp(A)Q ≈ P.
@@ -130,10 +169,25 @@ std::pair<Matrix, Matrix> exp_pade(const Matrix& A) {
 template <typename Scalar>
 using RealMatrix = Matrix<Real<Scalar>>;
 
+/// A column vector of real-valued autodiff expressions.
+///
+/// @tparam Scalar Scalar type.
+template <typename Scalar>
+using RealVector = Matrix<Real<Scalar>, Dynamic, 1>;
+
+/// A row vector of real-valued autodiff expressions.
+///
+/// @tparam Scalar Scalar type.
+template <typename Scalar>
+using RealRowVector = Matrix<Real<Scalar>, 1, Dynamic>;
+
 /// A matrix of autodiff expressions.
 ///
 /// @tparam Element_ Element type.
-template <typename Element_>
+/// @tparam Rows Number of rows at compile time: 1 or Dynamic.
+/// @tparam Cols Number of columns at compile time: 1 or Dynamic.
+template <typename Element_, int Rows, int Cols>
+  requires(Rows == 1 || Rows == Dynamic) && (Cols == 1 || Cols == Dynamic)
 class Matrix : public SleipnirBase {
  public:
   /// Element type alias.
@@ -145,17 +199,23 @@ class Matrix : public SleipnirBase {
   /// Constructs an empty Matrix.
   Matrix() = default;
 
-  /// Constructs a zero-initialized Matrix column vector with the given
-  /// rows.
+  /// Constructs a zero-initialized vector with the given size.
   ///
-  /// @param rows The number of matrix rows.
-  explicit Matrix(int rows) : Matrix{rows, 1} {}
+  /// The vector is a row vector if the type has one row, and a column vector
+  /// otherwise.
+  ///
+  /// @param size The number of vector elements.
+  explicit Matrix(int size)
+      : Matrix{Rows == 1 ? 1 : size, Rows == 1 ? size : 1} {}
 
   /// Constructs a zero-initialized Matrix with the given dimensions.
   ///
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
   Matrix(int rows, int cols) : m_rows{rows}, m_cols{cols} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(rows * cols);
     for (int index = 0; index < rows * cols; ++index) {
       m_storage.emplace_back();
@@ -167,6 +227,9 @@ class Matrix : public SleipnirBase {
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
   Matrix(detail::empty_t, int rows, int cols) : m_rows{rows}, m_cols{cols} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(rows * cols);
     for (int index = 0; index < rows * cols; ++index) {
       m_storage.emplace_back(nullptr);
@@ -189,6 +252,8 @@ class Matrix : public SleipnirBase {
          const auto& row : list) {
       slp_assert(static_cast<int>(row.size()) == m_cols);
     }
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
 
     m_storage.reserve(rows() * cols());
     for (const auto& row : list) {
@@ -215,6 +280,8 @@ class Matrix : public SleipnirBase {
          const auto& row : list) {
       slp_assert(static_cast<int>(row.size()) == m_cols);
     }
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
 
     m_storage.reserve(rows() * cols());
     for (const auto& row : list) {
@@ -241,6 +308,8 @@ class Matrix : public SleipnirBase {
          const auto& row : list) {
       slp_assert(static_cast<int>(row.size()) == m_cols);
     }
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
 
     m_storage.reserve(rows() * cols());
     for (const auto& row : list) {
@@ -258,6 +327,9 @@ class Matrix : public SleipnirBase {
   Matrix(const Eigen::MatrixBase<Derived>& values)
       : m_rows{static_cast<int>(values.rows())},
         m_cols{static_cast<int>(values.cols())} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(values.rows() * values.cols());
     for (int row = 0; row < values.rows(); ++row) {
       for (int col = 0; col < values.cols(); ++col) {
@@ -277,6 +349,9 @@ class Matrix : public SleipnirBase {
   Matrix(const Eigen::DiagonalBase<Derived>& values)
       : m_rows{static_cast<int>(values.rows())},
         m_cols{static_cast<int>(values.cols())} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(values.rows() * values.cols());
     for (int row = 0; row < values.rows(); ++row) {
       for (int col = 0; col < values.cols(); ++col) {
@@ -307,10 +382,18 @@ class Matrix : public SleipnirBase {
 
   /// Constructs a Matrix from a Submatrix.
   ///
+  /// @tparam Mat Type of the matrix the Submatrix points to.
+  /// @tparam R Number of Submatrix rows at compile time.
+  /// @tparam C Number of Submatrix columns at compile time.
   /// @param values Submatrix of values.
+  template <typename Mat, int R, int C>
+    requires std::same_as<typename Mat::Element, Element>
   // NOLINTNEXTLINE (google-explicit-constructor)
-  Matrix(const Submatrix<Matrix>& values)
+  Matrix(const Submatrix<Mat, R, C>& values)
       : m_rows{values.rows()}, m_cols{values.cols()} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(rows() * cols());
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
@@ -319,25 +402,34 @@ class Matrix : public SleipnirBase {
     }
   }
 
-  /// Constructs a Matrix from a Submatrix.
+  /// Constructs a Matrix from a Matrix with a different compile-time shape.
   ///
-  /// @param values Submatrix of values.
+  /// @tparam R Number of rows of the other Matrix at compile time.
+  /// @tparam C Number of columns of the other Matrix at compile time.
+  /// @param values Matrix of values.
+  template <int R, int C>
+    requires(R != Rows || C != Cols)
   // NOLINTNEXTLINE (google-explicit-constructor)
-  Matrix(const Submatrix<const Matrix>& values)
+  Matrix(const Matrix<Element, R, C>& values)
       : m_rows{values.rows()}, m_cols{values.cols()} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(rows() * cols());
-    for (int row = 0; row < rows(); ++row) {
-      for (int col = 0; col < cols(); ++col) {
-        m_storage.emplace_back(values[row, col]);
-      }
+    for (const auto& elem : values) {
+      m_storage.emplace_back(elem);
     }
   }
 
-  /// Constructs a Matrix column vector from an element array.
+  /// Constructs a column vector from an element array.
   ///
   /// @param values Element array of values.
   explicit Matrix(std::span<const Element> values)
+    requires(Cols == 1)
       : m_rows{static_cast<int>(values.size())}, m_cols{1} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
+
     m_storage.reserve(rows() * cols());
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
@@ -353,7 +445,10 @@ class Matrix : public SleipnirBase {
   /// @param cols The number of matrix columns.
   Matrix(std::span<const Element> values, int rows, int cols)
       : m_rows{rows}, m_cols{cols} {
+    slp_assert(Rows == Dynamic || m_rows == Rows);
+    slp_assert(Cols == Dynamic || m_cols == Cols);
     slp_assert(static_cast<int>(values.size()) == rows * cols);
+
     m_storage.reserve(rows * cols);
     for (int row = 0; row < rows; ++row) {
       for (int col = 0; col < cols; ++col) {
@@ -547,11 +642,11 @@ class Matrix : public SleipnirBase {
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
   /// @return A segment of the vector.
-  Submatrix<Matrix> segment(int offset, int length) {
+  Submatrix<Matrix, Dynamic, 1> segment(int offset, int length) {
     slp_assert(cols() == 1);
     slp_assert(offset >= 0 && offset < rows());
     slp_assert(length >= 0 && length <= rows() - offset);
-    return block(offset, 0, length, 1);
+    return {*this, offset, 0, length, 1};
   }
 
   /// Returns a segment of the vector.
@@ -559,47 +654,48 @@ class Matrix : public SleipnirBase {
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
   /// @return A segment of the vector.
-  const Submatrix<const Matrix> segment(int offset, int length) const {
+  const Submatrix<const Matrix, Dynamic, 1> segment(int offset,
+                                                    int length) const {
     slp_assert(cols() == 1);
     slp_assert(offset >= 0 && offset < rows());
     slp_assert(length >= 0 && length <= rows() - offset);
-    return block(offset, 0, length, 1);
+    return {*this, offset, 0, length, 1};
   }
 
   /// Returns a row slice of the matrix.
   ///
   /// @param row The row to slice.
   /// @return A row slice of the matrix.
-  Submatrix<Matrix> row(int row) {
+  Submatrix<Matrix, 1, Cols> row(int row) {
     slp_assert(row >= 0 && row < rows());
-    return block(row, 0, 1, cols());
+    return {*this, row, 0, 1, cols()};
   }
 
   /// Returns a row slice of the matrix.
   ///
   /// @param row The row to slice.
   /// @return A row slice of the matrix.
-  const Submatrix<const Matrix> row(int row) const {
+  const Submatrix<const Matrix, 1, Cols> row(int row) const {
     slp_assert(row >= 0 && row < rows());
-    return block(row, 0, 1, cols());
+    return {*this, row, 0, 1, cols()};
   }
 
   /// Returns a column slice of the matrix.
   ///
   /// @param col The column to slice.
   /// @return A column slice of the matrix.
-  Submatrix<Matrix> col(int col) {
+  Submatrix<Matrix, Rows, 1> col(int col) {
     slp_assert(col >= 0 && col < cols());
-    return block(0, col, rows(), 1);
+    return {*this, 0, col, rows(), 1};
   }
 
   /// Returns a column slice of the matrix.
   ///
   /// @param col The column to slice.
   /// @return A column slice of the matrix.
-  const Submatrix<const Matrix> col(int col) const {
+  const Submatrix<const Matrix, Rows, 1> col(int col) const {
     slp_assert(col >= 0 && col < cols());
-    return block(0, col, rows(), 1);
+    return {*this, 0, col, rows(), 1};
   }
 
   /// Compound matrix multiplication-assignment operator.
@@ -610,7 +706,7 @@ class Matrix : public SleipnirBase {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
 
     for (int i = 0; i < rows(); ++i) {
-      Matrix lhs_old_row = row(i);
+      Matrix<Element, 1, Cols> lhs_old_row = row(i);
       for (int j = 0; j < rhs.cols(); ++j) {
         Element sum{Scalar(0)};
         for (int k = 0; k < cols(); ++k) {
@@ -715,24 +811,19 @@ class Matrix : public SleipnirBase {
     return *this;
   }
 
-  /// Unary minus operator.
-  ///
-  /// @param lhs Operand for unary minus.
-  friend Matrix operator-(const SleipnirMatrixLike<Scalar> auto& lhs) {
-    Matrix result{detail::empty, lhs.rows(), lhs.cols()};
-
-    for (int row = 0; row < result.rows(); ++row) {
-      for (int col = 0; col < result.cols(); ++col) {
-        result[row, col] = -lhs[row, col];
-      }
-    }
-
-    return result;
+  /// Implicit conversion operator from a Matrix whose type is 1x1 to its
+  /// element.
+  // NOLINTNEXTLINE (google-explicit-constructor)
+  operator Element() const
+    requires(Rows == 1 && Cols == 1)
+  {
+    return (*this)[0, 0];
   }
 
-  /// Implicit conversion operator from 1x1 Matrix to its element.
-  // NOLINTNEXTLINE (google-explicit-constructor)
-  operator Element() const {
+  /// Explicit conversion operator from a 1x1 Matrix to its element.
+  explicit operator Element() const
+    requires(Rows != 1 || Cols != 1)
+  {
     slp_assert(rows() == 1 && cols() == 1);
     return (*this)[0, 0];
   }
@@ -740,8 +831,8 @@ class Matrix : public SleipnirBase {
   /// Returns the transpose of the matrix.
   ///
   /// @return The transpose of the matrix.
-  Matrix T() const {
-    Matrix result{detail::empty, cols(), rows()};
+  Matrix<Element, Cols, Rows> T() const {
+    Matrix<Element, Cols, Rows> result{detail::empty, cols(), rows()};
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
@@ -843,7 +934,7 @@ class Matrix : public SleipnirBase {
   Matrix exp() const {
     slp_assert(rows() == cols());
 
-    auto [P, Q] = detail::exp_pade(*this);
+    auto [P, Q] = detail::exp_pade(Matrix<Element>{*this});
 
     // https://mpmath.org/doc/current/calculus/approximation.html#mpmath.pade
     // defines the Padé approximant as exp(A)Q ≈ P, so:
@@ -1085,8 +1176,8 @@ class Matrix : public SleipnirBase {
 
  private:
   gch::small_vector<Element> m_storage;
-  int m_rows = 0;
-  int m_cols = 0;
+  int m_rows = Rows == 1 ? 1 : 0;
+  int m_cols = Cols == 1 ? 1 : 0;
 };
 
 template <typename Derived>
@@ -1108,10 +1199,12 @@ Matrix(const Eigen::DiagonalBase<Derived>&)
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealMatrixProductOperands<LHS, RHS, Scalar>
-RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
+Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
+    const LHS& lhs, const RHS& rhs) {
   slp_assert(lhs.cols() == rhs.rows());
 
-  RealMatrix<Scalar> result(detail::empty, lhs.rows(), rhs.cols());
+  Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> result(
+      detail::empty, lhs.rows(), rhs.cols());
 
   if constexpr (EigenSparseMatrixLike<LHS>) {
     for (auto& elem : result) {
@@ -1173,8 +1266,10 @@ RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealMatrixScalarOperands<LHS, RHS, Scalar>
-RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-  RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
+Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator*(
+    const LHS& lhs, const RHS& rhs) {
+  Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> result(
+      detail::empty, lhs.rows(), lhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
@@ -1196,8 +1291,10 @@ RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<RHS, LHS>>
   requires detail::RealMatrixScalarOperands<RHS, LHS, Scalar>
-RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-  RealMatrix<Scalar> result(detail::empty, rhs.rows(), rhs.cols());
+Matrix<Real<Scalar>, detail::rows_v<RHS>, detail::cols_v<RHS>> operator*(
+    const LHS& lhs, const RHS& rhs) {
+  Matrix<Real<Scalar>, detail::rows_v<RHS>, detail::cols_v<RHS>> result(
+      detail::empty, rhs.rows(), rhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
@@ -1219,8 +1316,10 @@ RealMatrix<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealMatrixScalarOperands<LHS, RHS, Scalar>
-RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
-  RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
+Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
+    const LHS& lhs, const RHS& rhs) {
+  Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> result(
+      detail::empty, lhs.rows(), lhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
@@ -1242,9 +1341,30 @@ RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires SleipnirMatrixLike<LHS, Scalar> && SleipnirMatrixLike<RHS, Scalar>
-RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
-  const Real<Scalar> divisor = rhs;
-  return lhs / divisor;
+Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
+    const LHS& lhs, const RHS& rhs) {
+  return lhs / static_cast<Real<Scalar>>(rhs);
+}
+
+/// Unary minus operator.
+///
+/// @tparam Mat Operand type.
+/// @param lhs Operand for unary minus.
+/// @return Result of unary minus.
+template <typename Mat>
+  requires SleipnirType<Mat> && MatrixLike<Mat>
+Matrix<typename Mat::Element, detail::rows_v<Mat>, detail::cols_v<Mat>>
+operator-(const Mat& lhs) {
+  Matrix<typename Mat::Element, detail::rows_v<Mat>, detail::cols_v<Mat>>
+      result{detail::empty, lhs.rows(), lhs.cols()};
+
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] = -lhs[row, col];
+    }
+  }
+
+  return result;
 }
 
 /// Binary addition operator.
@@ -1258,10 +1378,15 @@ RealMatrix<Scalar> operator/(const LHS& lhs, const RHS& rhs) {
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealMatrixOperands<LHS, RHS, Scalar>
-RealMatrix<Scalar> operator+(const LHS& lhs, const RHS& rhs) {
+auto operator+(const LHS& lhs, const RHS& rhs) {
   slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
 
-  RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
+  constexpr int ROWS =
+      detail::rows_v<LHS> == 1 || detail::rows_v<RHS> == 1 ? 1 : Dynamic;
+  constexpr int COLS =
+      detail::cols_v<LHS> == 1 || detail::cols_v<RHS> == 1 ? 1 : Dynamic;
+  Matrix<Real<Scalar>, ROWS, COLS> result(detail::empty, lhs.rows(),
+                                          lhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
@@ -1283,10 +1408,15 @@ RealMatrix<Scalar> operator+(const LHS& lhs, const RHS& rhs) {
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealMatrixOperands<LHS, RHS, Scalar>
-RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
+auto operator-(const LHS& lhs, const RHS& rhs) {
   slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
 
-  RealMatrix<Scalar> result(detail::empty, lhs.rows(), lhs.cols());
+  constexpr int ROWS =
+      detail::rows_v<LHS> == 1 || detail::rows_v<RHS> == 1 ? 1 : Dynamic;
+  constexpr int COLS =
+      detail::cols_v<LHS> == 1 || detail::cols_v<RHS> == 1 ? 1 : Dynamic;
+  Matrix<Real<Scalar>, ROWS, COLS> result(detail::empty, lhs.rows(),
+                                          lhs.cols());
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
@@ -1300,17 +1430,21 @@ RealMatrix<Scalar> operator-(const LHS& lhs, const RHS& rhs) {
 /// Applies a coefficient-wise reduce operation to two matrices.
 ///
 /// @tparam Scalar Scalar type.
+/// @tparam Rows Number of rows at compile time.
+/// @tparam Cols Number of columns at compile time.
 /// @param lhs The left-hand side of the binary operator.
 /// @param rhs The right-hand side of the binary operator.
 /// @param binary_op The binary operator to use for the reduce operation.
-template <typename Scalar>
-RealMatrix<Scalar> cwise_reduce(
-    const RealMatrix<Scalar>& lhs, const RealMatrix<Scalar>& rhs,
+template <typename Scalar, int Rows, int Cols>
+Matrix<Real<Scalar>, Rows, Cols> cwise_reduce(
+    const Matrix<Real<Scalar>, Rows, Cols>& lhs,
+    const Matrix<Real<Scalar>, Rows, Cols>& rhs,
     function_ref<Real<Scalar>(const Real<Scalar>& x, const Real<Scalar>& y)>
         binary_op) {
   slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
 
-  RealMatrix<Scalar> result{detail::empty, lhs.rows(), lhs.cols()};
+  Matrix<Real<Scalar>, Rows, Cols> result{detail::empty, lhs.rows(),
+                                          lhs.cols()};
 
   for (int row = 0; row < lhs.rows(); ++row) {
     for (int col = 0; col < lhs.cols(); ++col) {
@@ -1414,12 +1548,13 @@ namespace detail {
 ///
 /// A must be square with 1 to 4 rows.
 ///
-/// @tparam Matrix Matrix type.
+/// @tparam MatA Type of A.
+/// @tparam MatB Type of B.
 /// @param A The left-hand side.
 /// @param B The right-hand side.
 /// @return The solution X.
-template <typename Matrix>
-Matrix solve_closed_form(const Matrix& A, const Matrix& B) {
+template <typename MatA, typename MatB>
+MatB solve_closed_form(const MatA& A, const MatB& B) {
   if (A.rows() == 1 && A.cols() == 1) {
     return B / A[0, 0];
   } else if (A.rows() == 2 && A.cols() == 2) {
@@ -1432,7 +1567,7 @@ Matrix solve_closed_form(const Matrix& A, const Matrix& B) {
     const auto& c = A[1, 0];
     const auto& d = A[1, 1];
 
-    Matrix adj_A{{d, -b}, {-c, a}};
+    MatA adj_A{{d, -b}, {-c, a}};
     auto det_A = a * d - b * c;
     return adj_A / det_A * B;
   } else if (A.rows() == 3 && A.cols() == 3) {
@@ -1479,9 +1614,9 @@ Matrix solve_closed_form(const Matrix& A, const Matrix& B) {
     auto adj_A10 = fg - di;
     auto adj_A20 = dh - eg;
 
-    Matrix adj_A{{adj_A00, ch - bi, bf - ce},
-                 {adj_A10, ai - cg, cd - af},
-                 {adj_A20, bg - ah, ae - bd}};
+    MatA adj_A{{adj_A00, ch - bi, bf - ce},
+               {adj_A10, ai - cg, cd - af},
+               {adj_A20, bg - ah, ae - bd}};
     auto det_A = a * adj_A00 + b * adj_A10 + c * adj_A20;
     return adj_A / det_A * B;
   } else {
@@ -1628,10 +1763,10 @@ Matrix solve_closed_form(const Matrix& A, const Matrix& B) {
     auto adj_A32 = -afo + agn + beo - bgm - cen + cfm;
     auto adj_A33 = afk - agj - bek + bgi + cej - cfi;
 
-    Matrix adj_A{{adj_A00, adj_A01, adj_A02, adj_A03},
-                 {adj_A10, adj_A11, adj_A12, adj_A13},
-                 {adj_A20, adj_A21, adj_A22, adj_A23},
-                 {adj_A30, adj_A31, adj_A32, adj_A33}};
+    MatA adj_A{{adj_A00, adj_A01, adj_A02, adj_A03},
+               {adj_A10, adj_A11, adj_A12, adj_A13},
+               {adj_A20, adj_A21, adj_A22, adj_A23},
+               {adj_A30, adj_A31, adj_A32, adj_A33}};
     auto det_A = a * adj_A00 + b * adj_A10 + c * adj_A20 + d * adj_A30;
     return adj_A / det_A * B;
   }
@@ -1642,21 +1777,26 @@ Matrix solve_closed_form(const Matrix& A, const Matrix& B) {
 /// Solves the matrix equation AX = B for X.
 ///
 /// @tparam Scalar Scalar type.
+/// @tparam RHS Type of B.
 /// @param A The left-hand side.
 /// @param B The right-hand side.
 /// @return The solution X.
-template <typename Scalar>
-RealMatrix<Scalar> solve(const RealMatrix<Scalar>& A,
-                         const RealMatrix<Scalar>& B) {
+template <typename Scalar, typename RHS>
+  requires detail::RealMatrixOperand<RHS, Scalar>
+Matrix<Real<Scalar>, Dynamic, detail::cols_v<RHS>> solve(
+    const RealMatrix<Scalar>& A, const RHS& B) {
+  using Result = Matrix<Real<Scalar>, Dynamic, detail::cols_v<RHS>>;
+
   // m x n * n x p = m x p
   slp_assert(A.rows() == B.rows());
 
+  const Result b = B;
   if (A.rows() == A.cols() && A.rows() >= 1 && A.rows() <= 4) {
-    return detail::solve_closed_form(A, B);
+    return detail::solve_closed_form(A, b);
   } else if (A.rows() == A.cols()) {
-    return RealMatrix<Scalar>{A.to_eigen().lu().solve(B.to_eigen())};
+    return Result{A.to_eigen().lu().solve(b.to_eigen())};
   } else {
-    return RealMatrix<Scalar>{A.to_eigen().householderQr().solve(B.to_eigen())};
+    return Result{A.to_eigen().householderQr().solve(b.to_eigen())};
   }
 }
 
@@ -1674,15 +1814,15 @@ namespace detail {
 /// @param wrt Variables with respect to which to compute the gradient.
 /// @return The variable's gradient tree.
 template <typename Scalar>
-RealMatrix<Scalar> gradient_tree(const ExpressionGraph<Scalar>& top_list,
-                                 const RealMatrix<Scalar>& wrt) {
+RealVector<Scalar> gradient_tree(const ExpressionGraph<Scalar>& top_list,
+                                 const RealVector<Scalar>& wrt) {
   slp_assert(wrt.cols() == 1);
 
   // Read docs/algorithms.md#Reverse_accumulation_automatic_differentiation
   // for background on reverse accumulation automatic differentiation.
 
   if (top_list.empty()) {
-    return RealMatrix<Scalar>{detail::empty, wrt.rows(), 1};
+    return RealVector<Scalar>{detail::empty, wrt.rows(), 1};
   }
 
   // Set root node's adjoint to 1 since df/df is 1
@@ -1701,7 +1841,7 @@ RealMatrix<Scalar> gradient_tree(const ExpressionGraph<Scalar>& top_list,
   }
 
   // Move gradient tree to return value
-  RealMatrix<Scalar> grad{detail::empty, wrt.rows(), 1};
+  RealVector<Scalar> grad{detail::empty, wrt.rows(), 1};
   for (int row = 0; row < grad.rows(); ++row) {
     grad[row] = Real{std::move(wrt[row].expr->adj_expr)};
   }
@@ -1718,10 +1858,20 @@ RealMatrix<Scalar> gradient_tree(const ExpressionGraph<Scalar>& top_list,
 
 }  // namespace detail
 
+// @cond Suppress Doxygen
 extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
 Matrix<Real<double>>;
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Real<double>, Dynamic, 1>;
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Real<double>, 1, Dynamic>;
+extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
+Matrix<Real<double>, 1, 1>;
 
 extern template SLEIPNIR_DLLEXPORT RealMatrix<double> solve(
     const RealMatrix<double>& A, const RealMatrix<double>& B);
+extern template SLEIPNIR_DLLEXPORT RealVector<double> solve(
+    const RealMatrix<double>& A, const RealVector<double>& B);
+// @endcond
 
 }  // namespace slp

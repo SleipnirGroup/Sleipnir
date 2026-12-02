@@ -95,6 +95,8 @@ constexpr char mkd_doc_slp_4[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_5[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_6[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_DynamicsType[] = R"doc(Enum describing a type of system dynamics constraints.)doc";
 
 constexpr char mkd_doc_slp_DynamicsType_DISCRETE[] = R"doc(The dynamics are a function in the form xₖ₊₁ = f(t, xₖ, uₖ).)doc";
@@ -247,13 +249,13 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Gradient_get[] =
-R"doc(Returns the gradient as a RealMatrix.
+R"doc(Returns the gradient as a RealVector.
 
 This is useful when constructing optimization problems with
 derivatives in them.
 
 Returns:
-    The gradient as a RealMatrix.
+    The gradient as a RealVector.
 
 )doc";
 
@@ -511,20 +513,28 @@ constexpr char mkd_doc_slp_Matrix[] =
 R"doc(A matrix of autodiff expressions.
 
 Template Args:
-    Element_: Element type.)doc";
+    Element_: Element type.
+    Rows: Number of rows at compile time: 1 or Dynamic.
+    Cols: Number of columns at compile time: 1 or Dynamic.)doc";
 
 constexpr char mkd_doc_slp_Matrix_2[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_3[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_Matrix_4[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Matrix_5[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_Matrix_Matrix[] = R"doc(Constructs an empty Matrix.)doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_2[] =
-R"doc(Constructs a zero-initialized Matrix column vector with the given
-rows.
+R"doc(Constructs a zero-initialized vector with the given size.
+
+The vector is a row vector if the type has one row, and a column
+vector otherwise.
 
 Args:
-    rows: The number of matrix rows.
+    size: The number of vector elements.
 
 )doc";
 
@@ -618,18 +628,27 @@ R"doc(Constructs a Matrix from a Submatrix.
 Args:
     values: Submatrix of values.
 
+Template Args:
+    Mat: Type of the matrix the Submatrix points to.
+    R: Number of Submatrix rows at compile time.
+    C: Number of Submatrix columns at compile time.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_13[] =
-R"doc(Constructs a Matrix from a Submatrix.
+R"doc(Constructs a Matrix from a Matrix with a different compile-time shape.
 
 Args:
-    values: Submatrix of values.
+    values: Matrix of values.
+
+Template Args:
+    R: Number of rows of the other Matrix at compile time.
+    C: Number of columns of the other Matrix at compile time.
 
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_14[] =
-R"doc(Constructs a Matrix column vector from an element array.
+R"doc(Constructs a column vector from an element array.
 
 Args:
     values: Element array of values.
@@ -877,7 +896,13 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_operator_T0[] = R"doc(Implicit conversion operator from 1x1 Matrix to its element.)doc";
+constexpr char mkd_doc_slp_Matrix_operator_T0[] =
+R"doc(Implicit conversion operator from a Matrix whose type is 1x1 to its
+element.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_operator_T0_2[] = R"doc(Explicit conversion operator from a 1x1 Matrix to its element.)doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_array[] =
 R"doc(Returns the element at the given row and column.
@@ -1394,7 +1419,7 @@ Shaped 1x(num_steps+1), although the last timestep is unused in the
 trajectory.
 
 Returns:
-    The timestep variable matrix.
+    The timestep variable row vector.
 
 )doc";
 
@@ -1643,9 +1668,9 @@ solver will find the closest solution to the initial conditions that's
 in the feasible set.
 
 Args:
-    objective: The objective function to maximize. A 1x1 RealMatrix
-               will implicitly convert to a Real, and a non-1x1
-               RealMatrix will raise an assertion.
+    objective: The objective function to maximize. A
+               Matrix<Real<Scalar>, 1, 1> will implicitly convert to a
+               Real.
 
 )doc";
 
@@ -1658,9 +1683,9 @@ solver will find the closest solution to the initial conditions that's
 in the feasible set.
 
 Args:
-    objective: The objective function to maximize. A 1x1 RealMatrix
-               will implicitly convert to a Real, and a non-1x1
-               RealMatrix will raise an assertion.
+    objective: The objective function to maximize. A
+               Matrix<Real<Scalar>, 1, 1> will implicitly convert to a
+               Real.
 
 )doc";
 
@@ -1672,9 +1697,8 @@ solver will find the closest solution to the initial conditions that's
 in the feasible set.
 
 Args:
-    cost: The cost function to minimize. A 1x1 RealMatrix will
-          implicitly convert to a Real, and a non-1x1 RealMatrix will
-          raise an assertion.
+    cost: The cost function to minimize. A Matrix<Real<Scalar>, 1, 1>
+          will implicitly convert to a Real.
 
 )doc";
 
@@ -1686,9 +1710,8 @@ solver will find the closest solution to the initial conditions that's
 in the feasible set.
 
 Args:
-    cost: The cost function to minimize. A 1x1 RealMatrix will
-          implicitly convert to a Real, and a non-1x1 RealMatrix will
-          raise an assertion.
+    cost: The cost function to minimize. A Matrix<Real<Scalar>, 1, 1>
+          will implicitly convert to a Real.
 
 )doc";
 
@@ -1707,6 +1730,23 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Problem_parameter_2[] =
+R"doc(Creates a column vector of parameters in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Parameters have an initial value of zero.
+
+Args:
+    rows: Number of vector rows.
+
+Returns:
+    A column vector of parameters in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_parameter_3[] =
 R"doc(Creates a matrix of parameters in the optimization problem.
 
 A parameter is a constant whose value can be changed between solves
@@ -1739,6 +1779,20 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Problem_real_decision_variable_2[] =
+R"doc(Creates a column vector of decision variables in the optimization
+problem.
+
+Decision variables have an initial value of zero.
+
+Args:
+    rows: Number of vector rows.
+
+Returns:
+    A column vector of decision variables in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_real_decision_variable_3[] =
 R"doc(Creates a matrix of decision variables in the optimization problem.
 
 Decision variables have an initial value of zero.
@@ -1834,14 +1888,6 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Real_Real_4[] =
-R"doc(Constructs a Real from a scalar type.
-
-Args:
-    value: The value of the Real.
-
-)doc";
-
-constexpr char mkd_doc_slp_Real_Real_5[] =
 R"doc(Constructs a Real from a floating-point type.
 
 Args:
@@ -1849,7 +1895,7 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Real_Real_6[] =
+constexpr char mkd_doc_slp_Real_Real_5[] =
 R"doc(Constructs a Real from an integral type.
 
 Args:
@@ -1857,7 +1903,7 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Real_Real_7[] =
+constexpr char mkd_doc_slp_Real_Real_6[] =
 R"doc(Constructs a Real pointing to the specified expression.
 
 Args:
@@ -1865,7 +1911,7 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Real_Real_8[] =
+constexpr char mkd_doc_slp_Real_Real_7[] =
 R"doc(Constructs a Real pointing to the specified expression.
 
 Args:
@@ -1981,7 +2027,9 @@ constexpr char mkd_doc_slp_Submatrix[] =
 R"doc(A submatrix of autodiff expressions with reference semantics.
 
 Template Args:
-    Mat: The type of the matrix whose storage this class points to.)doc";
+    Mat: The type of the matrix whose storage this class points to.
+    Rows: Number of rows at compile time: 1 or Dynamic.
+    Cols: Number of columns at compile time: 1 or Dynamic.)doc";
 
 constexpr char mkd_doc_slp_Submatrix_Submatrix[] = R"doc(Copy constructor.)doc";
 
@@ -2224,7 +2272,13 @@ constexpr char mkd_doc_slp_Submatrix_m_row_slice[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_m_row_slice_length[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_Submatrix_operator_T0_Element[] = R"doc(Implicit conversion operator from 1x1 Submatrix to its element.)doc";
+constexpr char mkd_doc_slp_Submatrix_operator_T0_Element[] =
+R"doc(Implicit conversion operator from a submatrix whose type is 1x1 to its
+element.
+
+)doc";
+
+constexpr char mkd_doc_slp_Submatrix_operator_T0_Element_2[] = R"doc(Explicit conversion operator from a 1x1 submatrix to its element.)doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_array[] =
 R"doc(Returns the element at the given row and column.
@@ -2632,6 +2686,42 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Submatrix_view[] =
+R"doc(Returns a block of the submatrix with the given compile-time shape.
+
+Args:
+    row_offset: The row offset of the block selection.
+    col_offset: The column offset of the block selection.
+    block_rows: The number of rows in the block selection.
+    block_cols: The number of columns in the block selection.
+
+Template Args:
+    R: Number of block rows at compile time.
+    C: Number of block columns at compile time.
+
+Returns:
+    A block of the submatrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_Submatrix_view_2[] =
+R"doc(Returns a block of the submatrix with the given compile-time shape.
+
+Args:
+    row_offset: The row offset of the block selection.
+    col_offset: The column offset of the block selection.
+    block_rows: The number of rows in the block selection.
+    block_cols: The number of columns in the block selection.
+
+Template Args:
+    R: Number of block rows at compile time.
+    C: Number of block columns at compile time.
+
+Returns:
+    A block of the submatrix.
+
+)doc";
+
 constexpr char mkd_doc_slp_TimestepMethod[] = R"doc(Enum describing the type of system timestep.)doc";
 
 constexpr char mkd_doc_slp_TimestepMethod_FIXED[] = R"doc(The timestep is a fixed constant.)doc";
@@ -2829,6 +2919,8 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+    Rows: Number of rows at compile time.
+    Cols: Number of columns at compile time.
 
 )doc";
 
@@ -2896,7 +2988,8 @@ Args:
     B: The right-hand side.
 
 Template Args:
-    Matrix: Matrix type.
+    MatA: Type of A.
+    MatB: Type of B.
 
 Returns:
     The solution X.
@@ -3371,6 +3464,20 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_sub[] =
+R"doc(Unary minus operator.
+
+Args:
+    lhs: Operand for unary minus.
+
+Template Args:
+    Mat: Operand type.
+
+Returns:
+    Result of unary minus.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_sub_2[] =
 R"doc(Binary subtraction operator.
 
 Args:
@@ -3465,6 +3572,7 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+    RHS: Type of B.
 
 Returns:
     The solution X.

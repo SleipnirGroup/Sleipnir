@@ -113,7 +113,7 @@ TEMPLATE_TEST_CASE("Hessian - Sum", "[Hessian]", SCALAR_TYPES) {
   slp::scope_exit exit{
       [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
 
-  slp::RealMatrix<T> x{5};
+  slp::RealVector<T> x{5};
   x[0].set_value(T(1));
   x[1].set_value(T(2));
   x[2].set_value(T(3));
@@ -139,7 +139,7 @@ TEMPLATE_TEST_CASE("Hessian - Sum of products", "[Hessian]", SCALAR_TYPES) {
   slp::scope_exit exit{
       [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
 
-  slp::RealMatrix<T> x{5};
+  slp::RealVector<T> x{5};
   for (int i = 0; i < 5; ++i) {
     x[i].set_value(T(i + 1));
   }
@@ -170,7 +170,7 @@ TEMPLATE_TEST_CASE("Hessian - Product of sines", "[Hessian]", SCALAR_TYPES) {
   slp::scope_exit exit{
       [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
 
-  slp::RealMatrix<T> x{5};
+  slp::RealVector<T> x{5};
   for (int i = 0; i < 5; ++i) {
     x[i].set_value(T(i + 1));
   }
@@ -214,7 +214,7 @@ TEMPLATE_TEST_CASE("Hessian - Sum of squared residuals", "[Hessian]",
   slp::scope_exit exit{
       [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
 
-  slp::RealMatrix<T> x{5};
+  slp::RealVector<T> x{5};
   for (int i = 0; i < 5; ++i) {
     x[i].set_value(T(1));
   }

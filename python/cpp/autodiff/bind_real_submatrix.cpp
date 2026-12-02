@@ -140,10 +140,19 @@ void bind_real_submatrix(nb::module_& autodiff,
         return self[row_slice, row_slice_length, col_slice, col_slice_length];
       },
       nb::keep_alive<0, 1>(), DOC(slp, Submatrix, operator, array), "slices"_a);
-  cls.def("row", nb::overload_cast<int>(&Submatrix<RealMatrix<double>>::row),
-          "row"_a, DOC(slp, Submatrix, row));
-  cls.def("col", nb::overload_cast<int>(&Submatrix<RealMatrix<double>>::col),
-          "col"_a, DOC(slp, Submatrix, col));
+  // Python has no row and column vector types, so these return dynamic blocks
+  cls.def(
+      "row",
+      [](Submatrix<RealMatrix<double>>& self, int row) {
+        return self.block(row, 0, 1, self.cols());
+      },
+      "row"_a, DOC(slp, Submatrix, row));
+  cls.def(
+      "col",
+      [](Submatrix<RealMatrix<double>>& self, int col) {
+        return self.block(0, col, self.rows(), 1);
+      },
+      "col"_a, DOC(slp, Submatrix, col));
 
   // RealMatrix-matrix multiplication. Products with a RealMatrix on the left
   // are bound on RealMatrix.

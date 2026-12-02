@@ -125,7 +125,7 @@ class OCP : public Problem<Scalar> {
     m_U = this->real_decision_variable(num_inputs, m_num_steps + 1);
 
     if (timestep_method == TimestepMethod::FIXED) {
-      m_DT = RealMatrix<Scalar>{1, m_num_steps + 1};
+      m_DT = RealRowVector<Scalar>{m_num_steps + 1};
       for (int i = 0; i < num_steps + 1; ++i) {
         m_DT[0, i] = dt.count();
       }
@@ -134,7 +134,7 @@ class OCP : public Problem<Scalar> {
       single_dt.set_value(dt.count());
 
       // Set the member variable matrix to track the decision variable
-      m_DT = RealMatrix<Scalar>{1, m_num_steps + 1};
+      m_DT = RealRowVector<Scalar>{m_num_steps + 1};
       for (int i = 0; i < num_steps + 1; ++i) {
         m_DT[0, i] = single_dt;
       }
@@ -302,18 +302,18 @@ class OCP : public Problem<Scalar> {
   /// Shaped 1x(num_steps+1), although the last timestep is unused in the
   /// trajectory.
   ///
-  /// @return The timestep variable matrix.
-  RealMatrix<Scalar>& dt() { return m_DT; }
+  /// @return The timestep variable row vector.
+  RealRowVector<Scalar>& dt() { return m_DT; }
 
   /// Gets the initial state in the trajectory.
   ///
   /// @return The initial state of the trajectory.
-  RealMatrix<Scalar> initial_state() { return m_X.col(0); }
+  RealVector<Scalar> initial_state() { return m_X.col(0); }
 
   /// Gets the final state in the trajectory.
   ///
   /// @return The final state of the trajectory.
-  RealMatrix<Scalar> final_state() { return m_X.col(m_num_steps); }
+  RealVector<Scalar> final_state() { return m_X.col(m_num_steps); }
 
  private:
   int m_num_steps;
@@ -327,7 +327,7 @@ class OCP : public Problem<Scalar> {
 
   RealMatrix<Scalar> m_X;
   RealMatrix<Scalar> m_U;
-  RealMatrix<Scalar> m_DT;
+  RealRowVector<Scalar> m_DT;
 
   /// Performs 4th order Runge-Kutta integration of dx/dt = f(t, x, u) for dt.
   ///

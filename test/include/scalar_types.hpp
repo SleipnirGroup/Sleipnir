@@ -12,6 +12,7 @@
 #include <sleipnir/autodiff/hessian.hpp>
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
+#include <sleipnir/autodiff/matrix_fwd.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/ocp.hpp>
 #include <sleipnir/optimization/problem.hpp>
@@ -38,9 +39,14 @@ extern template class slp::Hessian<float, Eigen::Lower | Eigen::Upper>;
 extern template class slp::Jacobian<float>;
 
 extern template class slp::Matrix<slp::Real<float>>;
+extern template class slp::Matrix<slp::Real<float>, slp::Dynamic, 1>;
+extern template class slp::Matrix<slp::Real<float>, 1, slp::Dynamic>;
+extern template class slp::Matrix<slp::Real<float>, 1, 1>;
 
 extern template slp::RealMatrix<float> slp::solve(
     const slp::RealMatrix<float>& A, const slp::RealMatrix<float>& B);
+extern template slp::RealVector<float> slp::solve(
+    const slp::RealMatrix<float>& A, const slp::RealVector<float>& B);
 
 extern template class slp::OCP<float>;
 
@@ -91,10 +97,16 @@ extern template class slp::Hessian<ExplicitDouble, Eigen::Lower | Eigen::Upper>;
 extern template class slp::Jacobian<ExplicitDouble>;
 
 extern template class slp::Matrix<slp::Real<ExplicitDouble>>;
+extern template class slp::Matrix<slp::Real<ExplicitDouble>, slp::Dynamic, 1>;
+extern template class slp::Matrix<slp::Real<ExplicitDouble>, 1, slp::Dynamic>;
+extern template class slp::Matrix<slp::Real<ExplicitDouble>, 1, 1>;
 
 extern template slp::RealMatrix<ExplicitDouble> slp::solve(
     const slp::RealMatrix<ExplicitDouble>& A,
     const slp::RealMatrix<ExplicitDouble>& B);
+extern template slp::RealVector<ExplicitDouble> slp::solve(
+    const slp::RealMatrix<ExplicitDouble>& A,
+    const slp::RealVector<ExplicitDouble>& B);
 
 extern template class slp::OCP<ExplicitDouble>;
 
