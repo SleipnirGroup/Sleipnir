@@ -186,6 +186,7 @@ void bind_real_submatrix(nb::module_& autodiff,
 
   cls.def(nb::self + nb::self, "rhs"_a);
   cls.def(nb::self - nb::self, "rhs"_a);
+  cls.def(+nb::self, DOC(slp, operator, add));
   cls.def(-nb::self, DOC(slp, operator, sub));
 
   // RealMatrix-scalar/scalar-matrix operations
