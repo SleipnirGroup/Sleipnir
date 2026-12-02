@@ -8,6 +8,7 @@
 #include <sleipnir/autodiff/real.hpp>
 
 #include "docstrings.hpp"
+#include "real_vector_caster.hpp"
 
 namespace nb = nanobind;
 

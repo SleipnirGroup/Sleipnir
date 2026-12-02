@@ -1,6 +1,7 @@
 // Copyright (c) Sleipnir contributors
 
 #include <cmath>
+#include <concepts>
 #include <format>
 #include <functional>
 #include <iterator>
@@ -19,6 +20,77 @@
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
+
+namespace {
+
+using Real = slp::Real<double>;
+using Matrix = slp::RealMatrix<double>;
+using Vector = slp::RealVector<double>;
+using RowVector = slp::RealRowVector<double>;
+using Matrix11 = slp::Matrix<Real, 1, 1>;
+
+template <typename T>
+using Shape = slp::Matrix<Real, slp::detail::rows_v<T>, slp::detail::cols_v<T>>;
+
+template <typename T>
+T& lvalue();
+
+template <typename LHS, typename RHS>
+concept Addable = requires(LHS lhs, RHS rhs) { lhs + rhs; };
+
+template <typename LHS, typename RHS>
+concept AddAssignable = requires(LHS lhs, RHS rhs) { lhs += rhs; };
+
+}  // namespace
+
+// Products have the left-hand side's rows and the right-hand side's columns
+static_assert(
+    std::same_as<decltype(lvalue<RowVector>() * lvalue<Vector>()), Matrix11>);
+static_assert(
+    std::same_as<decltype(lvalue<Matrix>() * lvalue<Vector>()), Vector>);
+static_assert(
+    std::same_as<decltype(lvalue<Vector>() * lvalue<RowVector>()), Matrix>);
+static_assert(std::same_as<
+              decltype(lvalue<Matrix>() * lvalue<Eigen::Vector3d>()), Vector>);
+
+// Sums have a dimension of 1 if either operand does
+static_assert(
+    std::same_as<decltype(lvalue<Vector>() + lvalue<Matrix>()), Vector>);
+static_assert(
+    std::same_as<decltype(lvalue<Matrix>() - lvalue<Eigen::RowVector2d>()),
+                 RowVector>);
+
+// Transposes, views, and elementwise operations keep or swap the shape
+static_assert(std::same_as<decltype(lvalue<Vector>().T()), RowVector>);
+static_assert(std::same_as<decltype(-lvalue<Vector>()), Vector>);
+static_assert(
+    std::same_as<decltype(lvalue<Vector>() * lvalue<Real>()), Vector>);
+static_assert(std::same_as<Shape<decltype(lvalue<Matrix>().col(0))>, Vector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<Matrix>().row(0))>, RowVector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<Matrix>().segment(0, 1))>, Vector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<Matrix>().block(0, 0, 1, 1))>, Matrix>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<Matrix>().col(0).segment(0, 1).T())>,
+                 RowVector>);
+
+// Only matrices whose type is 1x1 convert implicitly to their element
+static_assert(std::convertible_to<Matrix11, Real>);
+static_assert(!std::convertible_to<Matrix, Real>);
+static_assert(!std::convertible_to<Vector, Real>);
+static_assert(std::constructible_from<Real, Matrix>);
+
+// A matrix whose type isn't 1x1 doesn't mix with Reals in sums
+static_assert(!Addable<Matrix, Real>);
+static_assert(!Addable<Real, Matrix>);
+static_assert(AddAssignable<Real, Matrix11>);
+static_assert(!AddAssignable<Real, Matrix>);
+
+// Operands must have matching scalar types
+static_assert(!Addable<Real, slp::Real<float>>);
+static_assert(!Addable<Matrix, slp::RealMatrix<float>>);
 
 TEMPLATE_TEST_CASE("RealMatrix - Construct from Eigen::MatrixBase",
                    "[RealMatrix]", SCALAR_TYPES) {

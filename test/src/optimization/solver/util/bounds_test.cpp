@@ -76,8 +76,8 @@ TEMPLATE_TEST_CASE("Bounds - Detection", "[Bounds]", SCALAR_TYPES) {
           {9, 12},
       });
 
-  slp::RealMatrix<T> x_ad{decision_variables};
-  slp::RealMatrix<T> c_i_ad{inequality_constraint_variables};
+  slp::RealVector<T> x_ad{decision_variables};
+  slp::RealVector<T> c_i_ad{inequality_constraint_variables};
   slp::Jacobian A_i{c_i_ad, x_ad};
   const auto [bound_constraint_mask, decision_var_indices_to_bounds,
               conflicting_bounds] =

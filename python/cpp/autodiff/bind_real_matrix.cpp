@@ -179,10 +179,19 @@ void bind_real_matrix(nb::module_& autodiff,
         return self[row_slice, row_slice_length, col_slice, col_slice_length];
       },
       nb::keep_alive<0, 1>(), "slices"_a, DOC(slp, Matrix, operator, array));
-  cls.def("row", nb::overload_cast<int>(&RealMatrix<double>::row), "row"_a,
-          DOC(slp, Matrix, row));
-  cls.def("col", nb::overload_cast<int>(&RealMatrix<double>::col), "col"_a,
-          DOC(slp, Matrix, col));
+  // Python has no row and column vector types, so these return dynamic blocks
+  cls.def(
+      "row",
+      [](RealMatrix<double>& self, int row) {
+        return self.block(row, 0, 1, self.cols());
+      },
+      "row"_a, DOC(slp, Matrix, row));
+  cls.def(
+      "col",
+      [](RealMatrix<double>& self, int col) {
+        return self.block(0, col, self.rows(), 1);
+      },
+      "col"_a, DOC(slp, Matrix, col));
 
   // RealMatrix-matrix multiplication. Products with a RealSubmatrix on the left
   // are bound on RealSubmatrix.
@@ -383,11 +392,8 @@ void bind_real_matrix(nb::module_& autodiff,
           &block<double>),
       "list"_a, DOC(slp, block));
 
-  autodiff.def(
-      "solve",
-      nb::overload_cast<const RealMatrix<double>&, const RealMatrix<double>&>(
-          &solve<double>),
-      "A"_a, "B"_a, DOC(slp, solve));
+  autodiff.def("solve", &solve<double, RealMatrix<double>>, "A"_a, "B"_a,
+               DOC(slp, solve));
   autodiff.def(
       "solve",
       [](const RealMatrix<double>& A, nb::DRef<Eigen::MatrixXd> B) {

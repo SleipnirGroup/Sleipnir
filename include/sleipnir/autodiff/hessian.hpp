@@ -39,7 +39,7 @@ class Hessian {
   /// @param expression Expression of which to compute the Hessian.
   /// @param wrt Variable with respect to which to compute the Hessian.
   Hessian(Real<Scalar> expression, Real<Scalar> wrt)
-      : Hessian{std::move(expression), RealMatrix<Scalar>{std::move(wrt)}} {}
+      : Hessian{std::move(expression), RealVector<Scalar>{std::move(wrt)}} {}
 
   /// Constructs a Hessian object.
   ///
@@ -47,7 +47,7 @@ class Hessian {
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Hessian.
   Hessian(Real<Scalar> expression, SleipnirMatrixLike<Scalar> auto wrt)
-      : m_expressions{detail::gradient_tree(
+      : m_expressions{detail::gradient_tree<Scalar>(
             detail::topological_sort(expression.expr), wrt)},
         m_wrt{std::move(wrt)} {
     slp_assert(m_wrt.cols() == 1);
@@ -155,8 +155,8 @@ class Hessian {
   }
 
  private:
-  RealMatrix<Scalar> m_expressions;
-  RealMatrix<Scalar> m_wrt;
+  RealVector<Scalar> m_expressions;
+  RealVector<Scalar> m_wrt;
 
   /// List of topologically sorted graphs from parent to child, one for each row
   gch::small_vector<detail::ExpressionGraph<Scalar>> m_top_lists;
