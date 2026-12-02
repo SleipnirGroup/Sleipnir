@@ -1788,6 +1788,31 @@ MatB solve_closed_form(const MatA& A, const MatB& B) {
   }
 }
 
+/// Solves the matrix equation AX = B for X.
+///
+/// @tparam Element Element type.
+/// @tparam RHS Type of B.
+/// @param A The left-hand side.
+/// @param B The right-hand side.
+/// @return The solution X.
+template <typename Element, typename RHS>
+Matrix<Element, Dynamic, cols_v<RHS>> solve(const Matrix<Element>& A,
+                                            const RHS& B) {
+  using Result = Matrix<Element, Dynamic, cols_v<RHS>>;
+
+  // m x n * n x p = m x p
+  slp_assert(A.rows() == B.rows());
+
+  const Result b{B};
+  if (A.rows() == A.cols() && A.rows() >= 1 && A.rows() <= 4) {
+    return solve_closed_form(A, b);
+  } else if (A.rows() == A.cols()) {
+    return Result{A.to_eigen().lu().solve(b.to_eigen())};
+  } else {
+    return Result{A.to_eigen().householderQr().solve(b.to_eigen())};
+  }
+}
+
 }  // namespace detail
 
 /// Solves the matrix equation AX = B for X.
@@ -1801,19 +1826,7 @@ template <typename Scalar, typename RHS>
   requires detail::RealMatrixOperand<RHS, Scalar>
 Matrix<Real<Scalar>, Dynamic, detail::cols_v<RHS>> solve(
     const RealMatrix<Scalar>& A, const RHS& B) {
-  using Result = Matrix<Real<Scalar>, Dynamic, detail::cols_v<RHS>>;
-
-  // m x n * n x p = m x p
-  slp_assert(A.rows() == B.rows());
-
-  const Result b = B;
-  if (A.rows() == A.cols() && A.rows() >= 1 && A.rows() <= 4) {
-    return detail::solve_closed_form(A, b);
-  } else if (A.rows() == A.cols()) {
-    return Result{A.to_eigen().lu().solve(b.to_eigen())};
-  } else {
-    return Result{A.to_eigen().householderQr().solve(b.to_eigen())};
-  }
+  return detail::solve(A, B);
 }
 
 namespace detail {

@@ -2990,6 +2990,22 @@ Returns:
 
 constexpr char mkd_doc_slp_detail_gradient_tree_2[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_detail_solve[] =
+R"doc(Solves the matrix equation AX = B for X.
+
+Args:
+    A: The left-hand side.
+    B: The right-hand side.
+
+Template Args:
+    Element: Element type.
+    RHS: Type of B.
+
+Returns:
+    The solution X.
+
+)doc";
+
 constexpr char mkd_doc_slp_detail_solve_closed_form[] =
 R"doc(Solves the matrix equation AX = B for X with a closed-form inverse of
 A.
