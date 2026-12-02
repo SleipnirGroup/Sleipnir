@@ -70,8 +70,12 @@ void bind_real_matrix(nb::module_& autodiff,
       "list"_a, DOC(slp, RealMatrix, RealMatrix, 6));
   cls.def(nb::init<nb::DRef<Eigen::MatrixXd>>(), "values"_a,
           DOC(slp, RealMatrix, RealMatrix, 8));
-  cls.def(nb::init<nb::DRef<Eigen::MatrixXf>>(), "values"_a,
-          DOC(slp, RealMatrix, RealMatrix, 8));
+  cls.def(
+      "__init__",
+      [](RealMatrix<double>* self, nb::DRef<Eigen::MatrixXf> values) {
+        new (self) RealMatrix<double>(values.cast<double>());
+      },
+      "values"_a, DOC(slp, RealMatrix, RealMatrix, 8));
   cls.def(nb::init<const Real<double>&>(), "variable"_a,
           DOC(slp, RealMatrix, RealMatrix, 10));
   cls.def(nb::init<const RealSubmatrix<RealMatrix<double>>&>(), "values"_a,
@@ -128,11 +132,11 @@ void bind_real_matrix(nb::module_& autodiff,
         } else if (auto rhs = try_cast_to_eigen<double>(value)) {
           lhs = rhs.value();
         } else if (auto rhs = try_cast_to_eigen<float>(value)) {
-          lhs = rhs.value();
+          lhs = rhs.value().cast<double>();
         } else if (auto rhs = try_cast_to_eigen<int64_t>(value)) {
-          lhs = rhs.value();
+          lhs = rhs.value().cast<double>();
         } else if (auto rhs = try_cast_to_eigen<int32_t>(value)) {
-          lhs = rhs.value();
+          lhs = rhs.value().cast<double>();
         } else if (auto rhs = try_cast<Real<double>>(value)) {
           lhs = rhs.value();
         } else if (auto rhs = try_cast<double>(value)) {

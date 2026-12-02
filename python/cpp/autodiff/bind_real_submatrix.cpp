@@ -93,11 +93,11 @@ void bind_real_submatrix(nb::module_& autodiff,
         } else if (auto rhs = try_cast_to_eigen<double>(value)) {
           lhs = rhs.value();
         } else if (auto rhs = try_cast_to_eigen<float>(value)) {
-          lhs = rhs.value();
+          lhs = rhs.value().cast<double>();
         } else if (auto rhs = try_cast_to_eigen<int64_t>(value)) {
-          lhs = rhs.value();
+          lhs = rhs.value().cast<double>();
         } else if (auto rhs = try_cast_to_eigen<int32_t>(value)) {
-          lhs = rhs.value();
+          lhs = rhs.value().cast<double>();
         } else if (auto rhs = try_cast<Real<double>>(value)) {
           lhs = rhs.value();
         } else if (auto rhs = try_cast<double>(value)) {

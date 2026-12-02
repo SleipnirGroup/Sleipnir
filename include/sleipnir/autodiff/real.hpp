@@ -874,9 +874,9 @@ struct EqualityConstraints {
   /// @param lhs Left-hand side.
   /// @param rhs Right-hand side.
   template <typename LHS, typename RHS>
-    requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
-            (ScalarLike<RHS> || MatrixLike<RHS>) &&
-            (SleipnirType<LHS> || SleipnirType<RHS>)
+    requires detail::RealComparisonOperand<LHS, Scalar> &&
+             detail::RealComparisonOperand<RHS, Scalar> &&
+             (SleipnirType<LHS> || SleipnirType<RHS>)
   EqualityConstraints(LHS&& lhs, RHS&& rhs)
       : constraints{make_constraints<Scalar>(lhs, rhs)} {}
 
@@ -944,9 +944,9 @@ struct InequalityConstraints {
   /// @param rhs Right-hand side.
   /// @param strict Whether the comparison is strict (lhs > rhs).
   template <typename LHS, typename RHS>
-    requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
-                (ScalarLike<RHS> || MatrixLike<RHS>) &&
-                (SleipnirType<LHS> || SleipnirType<RHS>)
+    requires detail::RealComparisonOperand<LHS, Scalar> &&
+                 detail::RealComparisonOperand<RHS, Scalar> &&
+                 (SleipnirType<LHS> || SleipnirType<RHS>)
   InequalityConstraints(LHS&& lhs, RHS&& rhs, bool strict = false)
       : constraints{make_constraints<Scalar>(lhs, rhs)},
         strict(constraints.size(), strict) {}
@@ -967,39 +967,45 @@ struct InequalityConstraints {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) && (!SleipnirType<RHS>)
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
+           detail::RealComparisonOperand<RHS, Scalar> && (!SleipnirType<RHS>)
 auto operator==(LHS&& lhs, RHS&& rhs) {
-  return EqualityConstraints<typename std::decay_t<LHS>::Scalar>{lhs, rhs};
+  return EqualityConstraints<Scalar>{lhs, rhs};
 }
 
 /// Equality operator that returns an equality constraint for two Reals.
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) && (!SleipnirType<LHS>) &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> && (!SleipnirType<LHS>) &&
+           detail::RealComparisonOperand<RHS, Scalar> && SleipnirType<RHS>
 auto operator==(LHS&& lhs, RHS&& rhs) {
-  return EqualityConstraints<typename std::decay_t<RHS>::Scalar>{lhs, rhs};
+  return EqualityConstraints<Scalar>{lhs, rhs};
 }
 
 /// Equality operator that returns an equality constraint for two Reals.
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
+           detail::RealComparisonOperand<RHS, Scalar> && SleipnirType<RHS>
 auto operator==(LHS&& lhs, RHS&& rhs) {
-  return EqualityConstraints<typename std::decay_t<LHS>::Scalar>{lhs, rhs};
+  return EqualityConstraints<Scalar>{lhs, rhs};
 }
 
 /// Less-than comparison operator that returns an inequality constraint for two
@@ -1007,12 +1013,14 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) &&
-          (SleipnirType<LHS> || SleipnirType<RHS>)
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> &&
+           detail::RealComparisonOperand<RHS, Scalar> &&
+           (SleipnirType<LHS> || SleipnirType<RHS>)
 auto operator<(LHS&& lhs, RHS&& rhs) {
   return decltype(rhs >= lhs){rhs, lhs, true};
 }
@@ -1022,12 +1030,14 @@ auto operator<(LHS&& lhs, RHS&& rhs) {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) &&
-          (SleipnirType<LHS> || SleipnirType<RHS>)
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> &&
+           detail::RealComparisonOperand<RHS, Scalar> &&
+           (SleipnirType<LHS> || SleipnirType<RHS>)
 auto operator<=(LHS&& lhs, RHS&& rhs) {
   return rhs >= lhs;
 }
@@ -1037,12 +1047,14 @@ auto operator<=(LHS&& lhs, RHS&& rhs) {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) &&
-          (SleipnirType<LHS> || SleipnirType<RHS>)
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> &&
+           detail::RealComparisonOperand<RHS, Scalar> &&
+           (SleipnirType<LHS> || SleipnirType<RHS>)
 auto operator>(LHS&& lhs, RHS&& rhs) {
   return decltype(lhs >= rhs){lhs, rhs, true};
 }
@@ -1052,13 +1064,15 @@ auto operator>(LHS&& lhs, RHS&& rhs) {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) && (!SleipnirType<RHS>)
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
+           detail::RealComparisonOperand<RHS, Scalar> && (!SleipnirType<RHS>)
 auto operator>=(LHS&& lhs, RHS&& rhs) {
-  return InequalityConstraints<typename std::decay_t<LHS>::Scalar>{lhs, rhs};
+  return InequalityConstraints<Scalar>{lhs, rhs};
 }
 
 /// Greater-than-or-equal-to comparison operator that returns an inequality
@@ -1066,13 +1080,15 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) && (!SleipnirType<LHS>) &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> && (!SleipnirType<LHS>) &&
+           detail::RealComparisonOperand<RHS, Scalar> && SleipnirType<RHS>
 auto operator>=(LHS&& lhs, RHS&& rhs) {
-  return InequalityConstraints<typename std::decay_t<RHS>::Scalar>{lhs, rhs};
+  return InequalityConstraints<Scalar>{lhs, rhs};
 }
 
 /// Greater-than-or-equal-to comparison operator that returns an inequality
@@ -1080,13 +1096,15 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 ///
 /// @tparam LHS Left-hand side type.
 /// @tparam RHS Right-hand side type.
+/// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
-template <typename LHS, typename RHS>
-  requires(ScalarLike<LHS> || MatrixLike<LHS>) && SleipnirType<LHS> &&
-          (ScalarLike<RHS> || MatrixLike<RHS>) && SleipnirType<RHS>
+template <typename LHS, typename RHS,
+          typename Scalar = detail::operand_scalar_t<LHS, RHS>>
+  requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
+           detail::RealComparisonOperand<RHS, Scalar> && SleipnirType<RHS>
 auto operator>=(LHS&& lhs, RHS&& rhs) {
-  return InequalityConstraints<typename std::decay_t<LHS>::Scalar>{lhs, rhs};
+  return InequalityConstraints<Scalar>{lhs, rhs};
 }
 
 /// Returns t if the equality constraint cond is satisfied, otherwise f.
@@ -1142,12 +1160,14 @@ Real<Scalar> if_else(const InequalityConstraints<Scalar>& cond,
 /// @tparam L Lower bound type.
 /// @tparam X Type of the Real to bound.
 /// @tparam U Upper bound type.
+/// @tparam Scalar Scalar type.
 /// @param l Lower bound.
 /// @param x Real to bound.
 /// @param u Upper bound.
-template <typename L, typename X, typename U>
-  requires(ScalarLike<L> || MatrixLike<L>) && SleipnirType<X> &&
-          (ScalarLike<U> || MatrixLike<U>)
+template <typename L, typename X, typename U,
+          typename Scalar = typename std::decay_t<X>::Scalar>
+  requires detail::RealComparisonOperand<L, Scalar> && SleipnirType<X> &&
+           detail::RealComparisonOperand<U, Scalar>
 auto bounds(L&& l, X&& x, U&& u) {
   return InequalityConstraints{l <= x, x <= u};
 }
