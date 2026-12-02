@@ -164,117 +164,169 @@ class Real : public SleipnirBase {
 
   /// Real-scalar multiplication operator.
   ///
-  /// @tparam LHS Operator left-hand side type.
   /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of multiplication.
-  template <ScalarLike LHS, SleipnirScalarLike<Scalar> RHS>
-  friend Real<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    return Real{Real<Scalar>{lhs}.expr * rhs.expr};
+  template <detail::RealOperand<Scalar> RHS>
+  friend Real operator*(const Real& lhs, const RHS& rhs) {
+    const Real& r = rhs;
+    return Real{lhs.expr * r.expr};
   }
 
-  /// Real-scalar multiplication operator.
+  /// Scalar-Real multiplication operator.
   ///
   /// @tparam LHS Operator left-hand side type.
+  /// @param lhs Operator left-hand side.
+  /// @param rhs Operator right-hand side.
+  /// @return Result of multiplication.
+  template <detail::RealOperand<Scalar> LHS>
+    requires(!SleipnirType<LHS>)
+  friend Real operator*(const LHS& lhs, const Real& rhs) {
+    return Real{lhs} * rhs;
+  }
+
+  /// Real compound multiplication operator.
+  ///
+  /// @tparam RHS Operator right-hand side type: a RealOperand, or a matrix
+  ///     of autodiff expressions that converts to a Real.
+  /// @param rhs Operator right-hand side.
+  /// @return Result of multiplication.
+  template <typename RHS>
+    requires detail::RealOperand<RHS, Scalar> ||
+             std::convertible_to<const RHS&, Real>
+  Real& operator*=(const RHS& rhs) {
+    const Real& r = rhs;
+    *this = *this * r;
+    return *this;
+  }
+
+  /// Real-scalar division operator.
+  ///
   /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
-  /// @return Result of multiplication.
-  template <SleipnirScalarLike<Scalar> LHS, ScalarLike RHS>
-  friend Real<Scalar> operator*(const LHS& lhs, const RHS& rhs) {
-    return Real{lhs.expr * Real<Scalar>{rhs}.expr};
+  /// @return Result of division.
+  template <detail::RealOperand<Scalar> RHS>
+  friend Real operator/(const Real& lhs, const RHS& rhs) {
+    const Real& r = rhs;
+    return Real{lhs.expr / r.expr};
   }
 
-  /// Real-scalar multiplication operator.
+  /// Scalar-Real division operator.
   ///
-  /// @param lhs Operator left-hand side.
-  /// @param rhs Operator right-hand side.
-  /// @return Result of multiplication.
-  friend Real<Scalar> operator*(const Real<Scalar>& lhs,
-                                const Real<Scalar>& rhs) {
-    return Real{lhs.expr * rhs.expr};
-  }
-
-  /// Real-Real compound multiplication operator.
-  ///
-  /// @param rhs Operator right-hand side.
-  /// @return Result of multiplication.
-  Real<Scalar>& operator*=(const Real<Scalar>& rhs) {
-    *this = *this * rhs;
-    return *this;
-  }
-
-  /// Real-Real division operator.
-  ///
+  /// @tparam LHS Operator left-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of division.
-  friend Real<Scalar> operator/(const Real<Scalar>& lhs,
-                                const Real<Scalar>& rhs) {
-    return Real{lhs.expr / rhs.expr};
+  template <detail::RealOperand<Scalar> LHS>
+    requires(!SleipnirType<LHS>)
+  friend Real operator/(const LHS& lhs, const Real& rhs) {
+    return Real{lhs} / rhs;
   }
 
-  /// Real-Real compound division operator.
+  /// Real compound division operator.
   ///
+  /// @tparam RHS Operator right-hand side type: a RealOperand, or a matrix
+  ///     of autodiff expressions that converts to a Real.
   /// @param rhs Operator right-hand side.
   /// @return Result of division.
-  Real<Scalar>& operator/=(const Real<Scalar>& rhs) {
-    *this = *this / rhs;
+  template <typename RHS>
+    requires detail::RealOperand<RHS, Scalar> ||
+             std::convertible_to<const RHS&, Real>
+  Real& operator/=(const RHS& rhs) {
+    const Real& r = rhs;
+    *this = *this / r;
     return *this;
   }
 
-  /// Real-Real addition operator.
+  /// Real-scalar addition operator.
   ///
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of addition.
-  friend Real<Scalar> operator+(const Real<Scalar>& lhs,
-                                const Real<Scalar>& rhs) {
-    return Real{lhs.expr + rhs.expr};
+  template <detail::RealOperand<Scalar> RHS>
+  friend Real operator+(const Real& lhs, const RHS& rhs) {
+    const Real& r = rhs;
+    return Real{lhs.expr + r.expr};
   }
 
-  /// Real-Real compound addition operator.
+  /// Scalar-Real addition operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of addition.
-  Real<Scalar>& operator+=(const Real<Scalar>& rhs) {
-    *this = *this + rhs;
+  template <detail::RealOperand<Scalar> LHS>
+    requires(!SleipnirType<LHS>)
+  friend Real operator+(const LHS& lhs, const Real& rhs) {
+    return Real{lhs} + rhs;
+  }
+
+  /// Real compound addition operator.
+  ///
+  /// @tparam RHS Operator right-hand side type: a RealOperand, or a matrix
+  ///     of autodiff expressions that converts to a Real.
+  /// @param rhs Operator right-hand side.
+  /// @return Result of addition.
+  template <typename RHS>
+    requires detail::RealOperand<RHS, Scalar> ||
+             std::convertible_to<const RHS&, Real>
+  Real& operator+=(const RHS& rhs) {
+    const Real& r = rhs;
+    *this = *this + r;
     return *this;
   }
 
-  /// Real-Real subtraction operator.
+  /// Real-scalar subtraction operator.
   ///
+  /// @tparam RHS Operator right-hand side type.
   /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of subtraction.
-  friend Real<Scalar> operator-(const Real<Scalar>& lhs,
-                                const Real<Scalar>& rhs) {
-    return Real{lhs.expr - rhs.expr};
+  template <detail::RealOperand<Scalar> RHS>
+  friend Real operator-(const Real& lhs, const RHS& rhs) {
+    const Real& r = rhs;
+    return Real{lhs.expr - r.expr};
   }
 
-  /// Real-Real compound subtraction operator.
+  /// Scalar-Real subtraction operator.
   ///
+  /// @tparam LHS Operator left-hand side type.
+  /// @param lhs Operator left-hand side.
   /// @param rhs Operator right-hand side.
   /// @return Result of subtraction.
-  Real<Scalar>& operator-=(const Real<Scalar>& rhs) {
-    *this = *this - rhs;
+  template <detail::RealOperand<Scalar> LHS>
+    requires(!SleipnirType<LHS>)
+  friend Real operator-(const LHS& lhs, const Real& rhs) {
+    return Real{lhs} - rhs;
+  }
+
+  /// Real compound subtraction operator.
+  ///
+  /// @tparam RHS Operator right-hand side type: a RealOperand, or a matrix
+  ///     of autodiff expressions that converts to a Real.
+  /// @param rhs Operator right-hand side.
+  /// @return Result of subtraction.
+  template <typename RHS>
+    requires detail::RealOperand<RHS, Scalar> ||
+             std::convertible_to<const RHS&, Real>
+  Real& operator-=(const RHS& rhs) {
+    const Real& r = rhs;
+    *this = *this - r;
     return *this;
   }
 
   /// Unary minus operator.
   ///
   /// @param lhs Operand for unary minus.
-  friend Real<Scalar> operator-(const Real<Scalar>& lhs) {
-    return Real{-lhs.expr};
-  }
+  friend Real operator-(const Real& lhs) { return Real{-lhs.expr}; }
 
   /// Unary plus operator.
   ///
   /// @param lhs Operand for unary plus.
-  friend Real<Scalar> operator+(const Real<Scalar>& lhs) {
-    return Real{+lhs.expr};
-  }
+  friend Real operator+(const Real& lhs) { return lhs; }
 
  private:
   /// The expression node

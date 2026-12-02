@@ -2542,10 +2542,14 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Real_operator_iadd[] =
-R"doc(Real-Real compound addition operator.
+R"doc(Real compound addition operator.
 
 Args:
     rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a RealOperand, or a matrix of
+         autodiff expressions that converts to a Real.
 
 Returns:
     Result of addition.
@@ -2553,10 +2557,14 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Real_operator_idiv[] =
-R"doc(Real-Real compound division operator.
+R"doc(Real compound division operator.
 
 Args:
     rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a RealOperand, or a matrix of
+         autodiff expressions that converts to a Real.
 
 Returns:
     Result of division.
@@ -2564,10 +2572,14 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Real_operator_imul[] =
-R"doc(Real-Real compound multiplication operator.
+R"doc(Real compound multiplication operator.
 
 Args:
     rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a RealOperand, or a matrix of
+         autodiff expressions that converts to a Real.
 
 Returns:
     Result of multiplication.
@@ -2575,10 +2587,14 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Real_operator_isub[] =
-R"doc(Real-Real compound subtraction operator.
+R"doc(Real compound subtraction operator.
 
 Args:
     rhs: Operator right-hand side.
+
+Template Args:
+    RHS: Operator right-hand side type: a RealOperand, or a matrix of
+         autodiff expressions that converts to a Real.
 
 Returns:
     Result of subtraction.
