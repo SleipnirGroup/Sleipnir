@@ -220,8 +220,8 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
       "__pow__",
       [](const Real<double>& self, int power) { return pow(self, power); },
       nb::is_operator(), "power"_a);
-  cls.def(-nb::self);
   cls.def(+nb::self);
+  cls.def(-nb::self);
 
   // Comparison operators
   def_real_scalar_comparisons(cls);

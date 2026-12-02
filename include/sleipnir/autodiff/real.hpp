@@ -311,15 +311,15 @@ class Real : public SleipnirBase {
     return *this;
   }
 
-  /// Unary minus operator.
-  ///
-  /// @param lhs Operand for unary minus.
-  friend Real operator-(const Real& lhs) { return Real{-lhs.expr}; }
-
   /// Unary plus operator.
   ///
   /// @param lhs Operand for unary plus.
   friend Real operator+(const Real& lhs) { return lhs; }
+
+  /// Unary minus operator.
+  ///
+  /// @param lhs Operand for unary minus.
+  friend Real operator-(const Real& lhs) { return Real{-lhs.expr}; }
 
  private:
   /// The expression node
