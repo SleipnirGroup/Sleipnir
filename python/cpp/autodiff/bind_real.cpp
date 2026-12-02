@@ -193,6 +193,33 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
     }
   });
 
+  cls.def(
+      "__add__",
+      [](const Real<double>& lhs, const RealMatrix<double>& rhs) {
+        return lhs + Real<double>{rhs};
+      },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__sub__",
+      [](const Real<double>& lhs, const RealMatrix<double>& rhs) {
+        return lhs - Real<double>{rhs};
+      },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__iadd__",
+      [](Real<double>& lhs, const RealMatrix<double>& rhs) -> Real<double>& {
+        return lhs += Real<double>{rhs};
+      },
+      nb::is_operator(), nb::rv_policy::move, "rhs"_a,
+      DOC(slp, Real, operator, iadd));
+  cls.def(
+      "__isub__",
+      [](Real<double>& lhs, const RealMatrix<double>& rhs) -> Real<double>& {
+        return lhs -= Real<double>{rhs};
+      },
+      nb::is_operator(), nb::rv_policy::move, "rhs"_a,
+      DOC(slp, Real, operator, isub));
+
   // Scalar-matrix multiplication and division with NumPy arrays. These are also
   // handled by __array_ufunc__ below, but type checkers only see these
   // overloads.
