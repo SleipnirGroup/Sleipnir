@@ -770,10 +770,10 @@ def test_constant_static_function() -> None:
             assert A[row, col].value() == 2.0
 
 
-def test_cwise_reduce() -> None:
+def test_cwise_map_free_function() -> None:
     A = RealMatrix([[2.0, 3.0, 4.0], [5.0, 6.0, 7.0]])
     B = RealMatrix([[8.0, 9.0, 10.0], [11.0, 12.0, 13.0]])
-    result = autodiff.cwise_reduce(A, B, lambda a, b: a * b)
+    result = autodiff.cwise_map(A, B, lambda a, b: a * b)
 
     assert (result.value() == np.array([[16.0, 27.0, 40.0], [55.0, 72.0, 91.0]])).all()
 

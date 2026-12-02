@@ -6,6 +6,7 @@
 #include <array>
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <iterator>
 #include <span>
@@ -27,7 +28,6 @@
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
 #include "sleipnir/util/empty.hpp"
-#include "sleipnir/util/function_ref.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
 
 namespace slp {
@@ -911,18 +911,20 @@ class Matrix : public SleipnirBase {
     return result;
   }
 
-  /// Transforms the matrix coefficient-wise with an unary operator.
+  /// Transforms the matrix coefficient-wise with a unary operator.
   ///
+  /// @tparam F Unary operator type.
   /// @param unary_op The unary operator to use for the transform operation.
-  /// @return Result of the unary operator.
-  Matrix cwise_transform(
-      function_ref<Element(const Element& x)> unary_op) const {
-    Matrix result{detail::empty, rows(), cols()};
+  /// @return Result of the unary operator. Its element type is the operator's
+  ///     return type.
+  template <std::invocable<const Element&> F>
+  Matrix<detail::transform_result_t<F, const Element&>, Rows, Cols>
+  cwise_transform(F&& unary_op) const {
+    Matrix<detail::transform_result_t<F, const Element&>, Rows, Cols> result{
+        detail::empty, rows(), cols()};
 
-    for (int row = 0; row < rows(); ++row) {
-      for (int col = 0; col < cols(); ++col) {
-        result[row, col] = unary_op((*this)[row, col]);
-      }
+    for (int index = 0; index < rows() * cols(); ++index) {
+      result[index] = std::invoke(unary_op, m_storage[index]);
     }
 
     return result;
@@ -1427,29 +1429,31 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
   return result;
 }
 
-/// Applies a coefficient-wise reduce operation to two matrices.
+/// Transforms two matrices coefficient-wise with a binary operator.
 ///
-/// @tparam Scalar Scalar type.
+/// @tparam Element Matrix element type.
 /// @tparam Rows Number of rows at compile time.
 /// @tparam Cols Number of columns at compile time.
+/// @tparam F Binary operator type.
 /// @param lhs The left-hand side of the binary operator.
 /// @param rhs The right-hand side of the binary operator.
-/// @param binary_op The binary operator to use for the reduce operation.
-template <typename Scalar, int Rows, int Cols>
-Matrix<Real<Scalar>, Rows, Cols> cwise_reduce(
-    const Matrix<Real<Scalar>, Rows, Cols>& lhs,
-    const Matrix<Real<Scalar>, Rows, Cols>& rhs,
-    function_ref<Real<Scalar>(const Real<Scalar>& x, const Real<Scalar>& y)>
-        binary_op) {
+/// @param binary_op The binary operator to use for the transform operation.
+/// @return Result of the binary operator. Its element type is the operator's
+///     return type.
+template <typename Element, int Rows, int Cols,
+          std::invocable<const Element&, const Element&> F>
+Matrix<detail::transform_result_t<F, const Element&, const Element&>, Rows,
+       Cols>
+cwise_transform(const Matrix<Element, Rows, Cols>& lhs,
+                const Matrix<Element, Rows, Cols>& rhs, F&& binary_op) {
   slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
 
-  Matrix<Real<Scalar>, Rows, Cols> result{detail::empty, lhs.rows(),
-                                          lhs.cols()};
+  Matrix<detail::transform_result_t<F, const Element&, const Element&>, Rows,
+         Cols>
+      result{detail::empty, lhs.rows(), lhs.cols()};
 
-  for (int row = 0; row < lhs.rows(); ++row) {
-    for (int col = 0; col < lhs.cols(); ++col) {
-      result[row, col] = binary_op(lhs[row, col], rhs[row, col]);
-    }
+  for (int index = 0; index < lhs.rows() * lhs.cols(); ++index) {
+    result[index] = std::invoke(binary_op, lhs[index], rhs[index]);
   }
 
   return result;

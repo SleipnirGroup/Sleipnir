@@ -813,13 +813,17 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_cwise_transform[] =
-R"doc(Transforms the matrix coefficient-wise with an unary operator.
+R"doc(Transforms the matrix coefficient-wise with a unary operator.
 
 Args:
     unary_op: The unary operator to use for the transform operation.
 
+Template Args:
+    F: Unary operator type.
+
 Returns:
-    Result of the unary operator.
+    Result of the unary operator. Its element type is the operator's
+    return type.
 
 )doc";
 
@@ -2206,13 +2210,17 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_cwise_transform[] =
-R"doc(Transforms the matrix coefficient-wise with an unary operator.
+R"doc(Transforms the matrix coefficient-wise with a unary operator.
 
 Args:
     unary_op: The unary operator to use for the transform operation.
 
+Template Args:
+    F: Unary operator type.
+
 Returns:
-    Result of the unary operator.
+    Result of the unary operator. Its element type is the operator's
+    return type.
 
 )doc";
 
@@ -2909,18 +2917,23 @@ Template Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_cwise_reduce[] =
-R"doc(Applies a coefficient-wise reduce operation to two matrices.
+constexpr char mkd_doc_slp_cwise_transform[] =
+R"doc(Transforms two matrices coefficient-wise with a binary operator.
 
 Args:
     lhs: The left-hand side of the binary operator.
     rhs: The right-hand side of the binary operator.
-    binary_op: The binary operator to use for the reduce operation.
+    binary_op: The binary operator to use for the transform operation.
 
 Template Args:
-    Scalar: Scalar type.
+    Element: Matrix element type.
     Rows: Number of rows at compile time.
     Cols: Number of columns at compile time.
+    F: Binary operator type.
+
+Returns:
+    Result of the binary operator. Its element type is the operator's
+    return type.
 
 )doc";
 
