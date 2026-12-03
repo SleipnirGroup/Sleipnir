@@ -34,7 +34,7 @@ inline constexpr std::array<
 
 /// Unary ufuncs and the operators that compute them.
 inline constexpr std::array<std::pair<std::string_view, const char*>, 2>
-    unary_operator_ufuncs{{{"negative", "__neg__"}, {"positive", "__pos__"}}};
+    unary_operator_ufuncs{{{"positive", "__pos__"}, {"negative", "__neg__"}}};
 
 /// Returns the name of the autodiff function that computes a NumPy ufunc.
 ///

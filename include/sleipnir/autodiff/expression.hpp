@@ -314,6 +314,13 @@ struct Expression {
                                                                     rhs);
   }
 
+  /// Unary plus operator.
+  ///
+  /// @param lhs Operand of unary plus.
+  friend ExpressionPtr<Scalar> operator+(const ExpressionPtr<Scalar>& lhs) {
+    return lhs;
+  }
+
   /// Unary minus operator.
   ///
   /// @param lhs Operand of unary minus.
@@ -333,13 +340,6 @@ struct Expression {
 
     return make_typed_expression_ptr<UnaryMinusExpression, Scalar>(lhs->type(),
                                                                    lhs);
-  }
-
-  /// Unary plus operator.
-  ///
-  /// @param lhs Operand of unary plus.
-  friend ExpressionPtr<Scalar> operator+(const ExpressionPtr<Scalar>& lhs) {
-    return lhs;
   }
 
   /// Runs a function on each argument.
