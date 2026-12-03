@@ -249,6 +249,7 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
       nb::is_operator(), "power"_a, DOC(slp, pow, 2));
   cls.def(+nb::self);
   cls.def(-nb::self);
+  cls.def("__abs__", &abs<double>, DOC(slp, abs));
 
   // Comparison operators
   def_real_scalar_comparisons(cls);

@@ -359,6 +359,7 @@ def test_abs() -> None:
 
     x.set_value(-1.0)
     assert autodiff.abs(x).value() == abs(x.value())
+    assert abs(x).value() == abs(x.value())
     assert g.get().value()[0, 0] == -1.0
     assert g.value()[0, 0] == -1.0
 
