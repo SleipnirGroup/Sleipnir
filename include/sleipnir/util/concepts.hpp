@@ -14,6 +14,18 @@ namespace slp {
 template <typename Scalar>
 class Real;
 
+namespace detail {
+
+/// Whether T is an Eigen sparse matrix.
+///
+/// @tparam T The type.
+template <typename T>
+concept EigenSparseMatrix =
+    std::derived_from<std::decay_t<T>,
+                      Eigen::SparseMatrixBase<std::decay_t<T>>>;
+
+}  // namespace detail
+
 /// Whether T is a Sleipnir autodiff type: one derived from SleipnirBase.
 ///
 /// @tparam T The type.
@@ -42,15 +54,6 @@ concept ScalarLike =
 template <typename T>
 concept EigenMatrixLike =
     std::derived_from<std::decay_t<T>, Eigen::MatrixBase<std::decay_t<T>>> &&
-    MatrixLike<T>;
-
-/// Whether T is an Eigen sparse matrix.
-///
-/// @tparam T The type.
-template <typename T>
-concept EigenSparseMatrixLike =
-    std::derived_from<std::decay_t<T>,
-                      Eigen::SparseMatrixBase<std::decay_t<T>>> &&
     MatrixLike<T>;
 
 /// Whether T is a matrix of autodiff expressions with the given scalar type.
@@ -88,7 +91,7 @@ using operand_scalar_t =
 /// @tparam Scalar Scalar type.
 template <typename T, typename Scalar>
 concept EigenSparseMatrixOf =
-    EigenSparseMatrixLike<T> &&
+    EigenSparseMatrix<T> &&
     std::same_as<typename std::decay_t<T>::Scalar, Scalar>;
 
 /// Whether T is a scalar operand of real arithmetic with the given scalar type:

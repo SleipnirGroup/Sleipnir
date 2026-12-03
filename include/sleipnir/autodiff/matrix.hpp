@@ -196,6 +196,9 @@ class Matrix : public SleipnirBase {
   /// Scalar type alias.
   using Scalar = typename Element::Scalar;
 
+  /// Type of an element's value.
+  using ElementValue = decltype(std::declval<Element&>().value());
+
   /// Constructs an empty Matrix.
   Matrix() = default;
 
@@ -236,9 +239,9 @@ class Matrix : public SleipnirBase {
     }
   }
 
-  /// Constructs a Matrix from a nested list of Reals.
+  /// Constructs a Matrix from a nested list of elements.
   ///
-  /// @param list The nested list of Reals.
+  /// @param list The nested list of elements.
   Matrix(std::initializer_list<std::initializer_list<Element>> list) {
     // Get row and column counts for destination matrix
     m_rows = list.size();
@@ -261,13 +264,13 @@ class Matrix : public SleipnirBase {
     }
   }
 
-  /// Constructs a Matrix from a nested list of scalars.
+  /// Constructs a Matrix from a nested list of element values.
   ///
   /// This overload is for Python bindings only.
   ///
-  /// @param list The nested list of Reals.
+  /// @param list The nested list of element values.
   // NOLINTNEXTLINE (google-explicit-constructor)
-  Matrix(const std::vector<std::vector<Scalar>>& list) {
+  Matrix(const std::vector<std::vector<ElementValue>>& list) {
     // Get row and column counts for destination matrix
     m_rows = list.size();
     m_cols = 0;
@@ -289,11 +292,11 @@ class Matrix : public SleipnirBase {
     }
   }
 
-  /// Constructs a Matrix from a nested list of Reals.
+  /// Constructs a Matrix from a nested list of elements.
   ///
   /// This overload is for Python bindings only.
   ///
-  /// @param list The nested list of Reals.
+  /// @param list The nested list of elements.
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(const std::vector<std::vector<Element>>& list) {
     // Get row and column counts for destination matrix
@@ -344,7 +347,8 @@ class Matrix : public SleipnirBase {
   /// @param values Diagonal matrix of values.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar> ||
-                 std::same_as<typename Derived::Scalar, Real<Scalar>>
+                 std::same_as<typename Derived::Scalar, Element> ||
+                 std::same_as<typename Derived::Scalar, ElementValue>
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(const Eigen::DiagonalBase<Derived>& values)
       : m_rows{static_cast<int>(values.rows())},
@@ -463,7 +467,7 @@ class Matrix : public SleipnirBase {
   /// @param values Eigen matrix of values.
   /// @return This matrix.
   template <typename Derived>
-    requires detail::RealMatrixOperand<Derived, Scalar>
+    requires std::constructible_from<Matrix, const Derived&>
   Matrix& operator=(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
@@ -495,13 +499,14 @@ class Matrix : public SleipnirBase {
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
   template <typename Derived>
-    requires std::same_as<typename Derived::Scalar, Scalar>
+    requires std::same_as<typename Derived::Scalar, Scalar> ||
+             std::same_as<typename Derived::Scalar, ElementValue>
   void set_value(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
 
     for (int row = 0; row < values.rows(); ++row) {
       for (int col = 0; col < values.cols(); ++col) {
-        (*this)[row, col].set_value(values[row, col]);
+        (*this)[row, col].set_value(ElementValue(values[row, col]));
       }
     }
   }
@@ -873,19 +878,19 @@ class Matrix : public SleipnirBase {
   /// @param row The row of the element to return.
   /// @param col The column of the element to return.
   /// @return An element of the matrix.
-  Scalar value(int row, int col) { return (*this)[row, col].value(); }
+  ElementValue value(int row, int col) { return (*this)[row, col].value(); }
 
   /// Returns an element of the matrix.
   ///
   /// @param index The index of the element to return.
   /// @return An element of the matrix.
-  Scalar value(int index) { return (*this)[index].value(); }
+  ElementValue value(int index) { return (*this)[index].value(); }
 
   /// Returns the contents of the matrix.
   ///
   /// @return The contents of the matrix.
-  Eigen::MatrixX<Scalar> value() {
-    Eigen::MatrixX<Scalar> result{rows(), cols()};
+  Eigen::MatrixX<ElementValue> value() {
+    Eigen::MatrixX<ElementValue> result{rows(), cols()};
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
@@ -1166,7 +1171,7 @@ class Matrix : public SleipnirBase {
   /// @param cols The number of matrix columns.
   /// @param constant The constant.
   /// @return A matrix filled with a constant.
-  static Matrix constant(int rows, int cols, Scalar constant) {
+  static Matrix constant(int rows, int cols, ElementValue constant) {
     Matrix result{detail::empty, rows, cols};
 
     for (auto& elem : result) {
@@ -1208,7 +1213,7 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
   Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> result(
       detail::empty, lhs.rows(), rhs.cols());
 
-  if constexpr (EigenSparseMatrixLike<LHS>) {
+  if constexpr (detail::EigenSparseMatrix<LHS>) {
     for (auto& elem : result) {
       elem = Real{Scalar(0)};
     }
@@ -1225,7 +1230,7 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
         }
       }
     }
-  } else if constexpr (EigenSparseMatrixLike<RHS>) {
+  } else if constexpr (detail::EigenSparseMatrix<RHS>) {
     for (auto& elem : result) {
       elem = Real{Scalar(0)};
     }
