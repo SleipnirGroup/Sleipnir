@@ -1446,31 +1446,39 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
   return result;
 }
 
-/// Transforms two matrices coefficient-wise with a binary operator.
+/// Transforms two matrix operands coefficient-wise with a binary operator.
 ///
-/// @tparam Element Matrix element type.
-/// @tparam Rows Number of rows at compile time.
-/// @tparam Cols Number of columns at compile time.
+/// At least one operand is a matrix of autodiff expressions.
+///
+/// @tparam LHS Left-hand side operand type.
+/// @tparam RHS Right-hand side operand type.
 /// @tparam F Binary operator type.
 /// @param lhs The left-hand side of the binary operator.
 /// @param rhs The right-hand side of the binary operator.
 /// @param binary_op The binary operator to use for the transform operation.
 /// @return Result of the binary operator. Its element type is the operator's
 ///     return type.
-template <typename Element, int Rows, int Cols,
-          std::invocable<const Element&, const Element&> F>
-Matrix<detail::transform_result_t<F, const Element&, const Element&>, Rows,
-       Cols>
-cwise_transform(const Matrix<Element, Rows, Cols>& lhs,
-                const Matrix<Element, Rows, Cols>& rhs, F&& binary_op) {
+template <typename LHS, typename RHS, typename F>
+  requires(SleipnirType<LHS> || SleipnirType<RHS>) &&
+          std::invocable<F&, detail::entry_t<LHS>, detail::entry_t<RHS>>
+auto cwise_transform(const LHS& lhs, const RHS& rhs, F&& binary_op) {
   slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
 
-  Matrix<detail::transform_result_t<F, const Element&, const Element&>, Rows,
-         Cols>
-      result{detail::empty, lhs.rows(), lhs.cols()};
+  constexpr int ROWS =
+      detail::rows_v<LHS> == 1 || detail::rows_v<RHS> == 1 ? 1 : Dynamic;
+  constexpr int COLS =
+      detail::cols_v<LHS> == 1 || detail::cols_v<RHS> == 1 ? 1 : Dynamic;
+  Matrix<
+      detail::transform_result_t<F, detail::entry_t<LHS>, detail::entry_t<RHS>>,
+      ROWS, COLS>
+      result{detail::empty, static_cast<int>(lhs.rows()),
+             static_cast<int>(lhs.cols())};
 
-  for (int index = 0; index < lhs.rows() * lhs.cols(); ++index) {
-    result[index] = std::invoke(binary_op, lhs[index], rhs[index]);
+  for (int row = 0; row < result.rows(); ++row) {
+    for (int col = 0; col < result.cols(); ++col) {
+      result[row, col] = std::invoke(binary_op, detail::entry(lhs, row, col),
+                                     detail::entry(rhs, row, col));
+    }
   }
 
   return result;

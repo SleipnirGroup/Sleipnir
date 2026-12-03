@@ -2918,7 +2918,10 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_cwise_transform[] =
-R"doc(Transforms two matrices coefficient-wise with a binary operator.
+R"doc(Transforms two matrix operands coefficient-wise with a binary
+operator.
+
+At least one operand is a matrix of autodiff expressions.
 
 Args:
     lhs: The left-hand side of the binary operator.
@@ -2926,9 +2929,8 @@ Args:
     binary_op: The binary operator to use for the transform operation.
 
 Template Args:
-    Element: Matrix element type.
-    Rows: Number of rows at compile time.
-    Cols: Number of columns at compile time.
+    LHS: Left-hand side operand type.
+    RHS: Right-hand side operand type.
     F: Binary operator type.
 
 Returns:
@@ -2949,6 +2951,22 @@ Template Args:
 
 Returns:
     The assembled matrix.
+
+)doc";
+
+constexpr char mkd_doc_slp_detail_entry[] =
+R"doc(Returns entry (row, col) of a matrix operand.
+
+Args:
+    m: The matrix operand.
+    row: The entry's row.
+    col: The entry's column.
+
+Template Args:
+    T: Matrix operand type.
+
+Returns:
+    The entry.
 
 )doc";
 
