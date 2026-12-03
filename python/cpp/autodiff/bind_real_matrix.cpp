@@ -185,13 +185,13 @@ void bind_real_matrix(nb::module_& autodiff,
       [](RealMatrix<double>& self, int row) {
         return self.block(row, 0, 1, self.cols());
       },
-      "row"_a, DOC(slp, Matrix, row));
+      "row"_a, nb::keep_alive<0, 1>(), DOC(slp, Matrix, row));
   cls.def(
       "col",
       [](RealMatrix<double>& self, int col) {
         return self.block(0, col, self.rows(), 1);
       },
-      "col"_a, DOC(slp, Matrix, col));
+      "col"_a, nb::keep_alive<0, 1>(), DOC(slp, Matrix, col));
 
   // RealMatrix-matrix multiplication. Products with a RealSubmatrix on the left
   // are bound on RealSubmatrix.
