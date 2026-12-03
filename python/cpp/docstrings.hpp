@@ -3243,6 +3243,20 @@ Template Args:
 )doc";
 
 constexpr char mkd_doc_slp_operator_add[] =
+R"doc(Unary plus operator.
+
+Args:
+    lhs: Operand for unary plus.
+
+Template Args:
+    Mat: Operand type.
+
+Returns:
+    A copy of the operand.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_add_2[] =
 R"doc(Binary addition operator.
 
 Args:

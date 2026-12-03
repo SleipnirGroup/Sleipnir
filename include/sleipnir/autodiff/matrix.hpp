@@ -1348,6 +1348,18 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
   return lhs / static_cast<Real<Scalar>>(rhs);
 }
 
+/// Unary plus operator.
+///
+/// @tparam Mat Operand type.
+/// @param lhs Operand for unary plus.
+/// @return A copy of the operand.
+template <typename Mat>
+  requires SleipnirType<Mat> && MatrixLike<Mat>
+Matrix<typename Mat::Element, detail::rows_v<Mat>, detail::cols_v<Mat>>
+operator+(const Mat& lhs) {
+  return lhs;
+}
+
 /// Unary minus operator.
 ///
 /// @tparam Mat Operand type.
