@@ -139,7 +139,8 @@ void bind_real_submatrix(nb::module_& autodiff,
 
         return self[row_slice, row_slice_length, col_slice, col_slice_length];
       },
-      nb::keep_alive<0, 1>(), DOC(slp, Submatrix, operator, array), "slices"_a);
+      nb::keep_alive<0, 1>(), "slices"_a,
+      DOC(slp, Submatrix, operator, array, 7));
   // Python has no row and column vector types, so these return dynamic blocks
   cls.def(
       "row",
@@ -185,7 +186,7 @@ void bind_real_submatrix(nb::module_& autodiff,
 
   cls.def(nb::self + nb::self, "rhs"_a);
   cls.def(nb::self - nb::self, "rhs"_a);
-  cls.def(-nb::self);
+  cls.def(-nb::self, DOC(slp, operator, sub));
 
   // RealMatrix-scalar/scalar-matrix operations
   cls.def(nb::self * Real<double>(), "rhs"_a);

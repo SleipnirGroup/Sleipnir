@@ -166,7 +166,7 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
       [](Real<double>* self, RealScalar value) {
         new (self) Real<double>{value.value};
       },
-      "value"_a, DOC(slp, Real, Real, 2));
+      "value"_a, DOC(slp, Real, Real, 3));
   nb::implicitly_convertible<RealScalar, Real<double>>();
   cls.def(
       "set_value",
@@ -219,7 +219,7 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   cls.def(
       "__pow__",
       [](const Real<double>& self, int power) { return pow(self, power); },
-      nb::is_operator(), "power"_a);
+      nb::is_operator(), "power"_a, DOC(slp, pow, 2));
   cls.def(+nb::self);
   cls.def(-nb::self);
 
@@ -281,7 +281,7 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
                   nb::overload_cast<const V&, const V&>(&min<double>), "a"_a,
                   "b"_a, DOC(slp, min));
   def_binary_math(autodiff, "pow", &pow<double>, "base"_a, "power"_a,
-                  DOC(slp, pow));
+                  DOC(slp, pow, 3));
   def_unary_math(autodiff, "sign", &sign<double>, "x"_a, DOC(slp, sign));
   def_unary_math(autodiff, "sin", &sin<double>, "x"_a, DOC(slp, sin));
   def_unary_math(autodiff, "sinh", &sinh<double>, "x"_a, DOC(slp, sinh));
