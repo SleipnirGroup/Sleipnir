@@ -107,6 +107,7 @@ def test_complex_numpy_scalars() -> None:
         lambda a: autodiff.hypot(x, a, x),
         lambda a: Real(a),
         lambda a: Real(1.0).set_value(a),
+        lambda a: A1[:, :].set_value(a),
         lambda a: RealMatrix([[a, 1.0]]),
         lambda a: bounds(a, x, 3.0),
         lambda a: bounds(0.0, x, a),

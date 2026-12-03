@@ -45,8 +45,8 @@ void bind_real_submatrix(nb::module_& autodiff,
 
   cls.def(
       "set_value",
-      [](Submatrix<RealMatrix<double>>& self, double value) {
-        self.set_value(value);
+      [](Submatrix<RealMatrix<double>>& self, RealScalar value) {
+        self.set_value(value.value);
       },
       "value"_a, DOC(slp, Submatrix, set_value));
   cls.def(
