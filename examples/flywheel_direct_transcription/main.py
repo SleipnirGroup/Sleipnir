@@ -34,7 +34,7 @@ def main() -> None:
     # Cost function - minimize error
     r = np.array([[10.0]])
     problem.minimize(
-        sum((r - X[:, k : k + 1]).T * (r - X[:, k : k + 1]) for k in range(N + 1))
+        sum((r - X[:, k : k + 1]).T @ (r - X[:, k : k + 1]) for k in range(N + 1))
     )
 
     problem.solve()

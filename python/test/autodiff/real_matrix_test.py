@@ -318,6 +318,17 @@ def test_dense_matrix_multiplication() -> None:
     assert np.array_equal((2.0 * B).value(), 2.0 * B_dense)
     assert np.array_equal((B[:, :1] * 2.0).value(), B_dense[:, :1] * 2.0)
 
+    # Coefficient-wise
+    assert np.array_equal((A * A.T).value(), A_dense * A_dense.T)
+    assert np.array_equal((A_dense * A.T).value(), A_dense * A_dense.T)
+    assert np.array_equal((A * A_dense.T).value(), A_dense * A_dense.T)
+    assert np.array_equal(
+        (B[:, :1] * B[:, 1:]).value(), B_dense[:, :1] * B_dense[:, 1:]
+    )
+    assert np.array_equal(
+        (B[:, :1] * B_dense[:, 1:]).value(), B_dense[:, :1] * B_dense[:, 1:]
+    )
+
 
 def test_sparse_matrix_multiplication() -> None:
     A_dense = np.array([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0], [-1.0, 0.0, 4.0]])
@@ -345,6 +356,9 @@ def test_compound_assignment_operators() -> None:
     A2 -= B
     assert (A2.value() == np.array([[1, 2], [3, 4]])).all()
     A2 *= B
+    assert (A2.value() == np.array([[1, 4], [9, 16]])).all()
+    A2.set_value(np.array([[1, 2], [3, 4]]))
+    A2 @= B
     assert (A2.value() == np.array([[7, 10], [15, 22]])).all()
     A2.set_value(np.array([[1, 2], [3, 4]]))
 
@@ -354,6 +368,9 @@ def test_compound_assignment_operators() -> None:
     A2[:, :] -= B
     assert (A2.value() == np.array([[1, 2], [3, 4]])).all()
     A2[:, :] *= B
+    assert (A2.value() == np.array([[1, 4], [9, 16]])).all()
+    A2.set_value(np.array([[1, 2], [3, 4]]))
+    A2[:, :] @= B
     assert (A2.value() == np.array([[7, 10], [15, 22]])).all()
     A2.set_value(np.array([[1, 2], [3, 4]]))
 
@@ -431,7 +448,7 @@ def test_numpy_array_dtypes() -> None:
     x = Real(3.0)
     B = np.array([[1.0, 2.0], [3.0, 5.0]])
 
-    arithmetic = [operator.add, operator.sub, operator.matmul]
+    arithmetic = [operator.add, operator.sub, operator.mul, operator.matmul]
     comparisons: list[Callable[[Any, Any], object]] = [
         operator.eq,
         operator.lt,

@@ -155,30 +155,47 @@ void bind_real_submatrix(nb::module_& autodiff,
       },
       "col"_a, nb::keep_alive<0, 1>(), DOC(slp, Submatrix, col));
 
-  // RealMatrix-matrix multiplication. Products with a RealMatrix on the left
-  // are bound on RealMatrix.
-  for (const char* name : {"__mul__", "__matmul__"}) {
-    cls.def(
-        name,
-        [](const Submatrix<RealMatrix<double>>& lhs,
-           const Submatrix<RealMatrix<double>>& rhs) { return lhs * rhs; },
-        nb::is_operator(), "rhs"_a);
-  }
+  // RealSubmatrix-matrix products. Products with a RealMatrix on the left are
+  // bound on RealMatrix.
+  cls.def(
+      "__mul__",
+      [](const Submatrix<RealMatrix<double>>& lhs,
+         const Submatrix<RealMatrix<double>>& rhs) {
+        return cwise_transform(lhs, rhs, std::multiplies{});
+      },
+      nb::is_operator(), "rhs"_a);
+  cls.def(
+      "__matmul__",
+      [](const Submatrix<RealMatrix<double>>& lhs,
+         const Submatrix<RealMatrix<double>>& rhs) { return lhs * rhs; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
 
-  // RealMatrix multiplication with NumPy arrays. These are also handled by
+  // RealSubmatrix products with NumPy arrays. These are also handled by
   // __array_ufunc__ below, but type checkers only see these overloads.
+  cls.def(
+      "__mul__",
+      [](const Submatrix<RealMatrix<double>>& lhs, Eigen::MatrixXd rhs) {
+        return cwise_transform(lhs, rhs, std::multiplies{});
+      },
+      nb::is_operator(), "rhs"_a);
   cls.def(
       "__matmul__",
       [](const Submatrix<RealMatrix<double>>& lhs, Eigen::MatrixXd rhs) {
         return lhs * rhs;
       },
-      nb::is_operator(), "rhs"_a);
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
+  cls.def(
+      "__rmul__",
+      [](const Submatrix<RealMatrix<double>>& rhs, Eigen::MatrixXd lhs) {
+        return cwise_transform(lhs, rhs, std::multiplies{});
+      },
+      nb::is_operator(), "lhs"_a);
   cls.def(
       "__rmatmul__",
       [](const Submatrix<RealMatrix<double>>& rhs, Eigen::MatrixXd lhs) {
         return lhs * rhs;
       },
-      nb::is_operator(), "lhs"_a);
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul));
 
   // NumPy ufuncs with a RealSubmatrix operand call its operators and autodiff
   // functions
@@ -337,13 +354,11 @@ void bind_real_submatrix(nb::module_& autodiff,
   // come after every other overload because the sparse caster converts scalars
   // to 1x1 matrices. SciPy sparse matrices on the left don't defer to reflected
   // operators.
-  for (const char* name : {"__mul__", "__matmul__"}) {
-    cls.def(
-        name,
-        [](const Submatrix<RealMatrix<double>>& lhs,
-           const Eigen::SparseMatrix<double>& rhs) { return lhs * rhs; },
-        nb::is_operator(), "rhs"_a);
-  }
+  cls.def(
+      "__matmul__",
+      [](const Submatrix<RealMatrix<double>>& lhs,
+         const Eigen::SparseMatrix<double>& rhs) { return lhs * rhs; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
 }
 
 }  // namespace slp
