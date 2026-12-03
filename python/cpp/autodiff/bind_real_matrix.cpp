@@ -378,13 +378,13 @@ void bind_real_matrix(nb::module_& autodiff,
       nb::keep_alive<0, 1>());
 
   autodiff.def(
-      "cwise_reduce",
+      "cwise_map",
       [](const RealMatrix<double>& lhs, const RealMatrix<double>& rhs,
          const std::function<Real<double>(const Real<double>& x,
                                           const Real<double>& y)>& binary_op) {
-        return cwise_reduce<double>(lhs, rhs, binary_op);
+        return cwise_transform(lhs, rhs, binary_op);
       },
-      "lhs"_a, "rhs"_a, "binary_op"_a, DOC(slp, cwise_reduce));
+      "lhs"_a, "rhs"_a, "binary_op"_a, DOC(slp, cwise_transform));
 
   autodiff.def(
       "block",

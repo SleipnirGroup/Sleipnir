@@ -4,6 +4,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <type_traits>
 #include <utility>
@@ -16,9 +17,20 @@
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
 #include "sleipnir/util/empty.hpp"
-#include "sleipnir/util/function_ref.hpp"
 
 namespace slp {
+
+namespace detail {
+
+/// The matrix element type cwise_transform() produces.
+///
+/// @tparam F Operator type.
+/// @tparam Args Operator argument types.
+template <typename F, typename... Args>
+using transform_result_t =
+    std::remove_cvref_t<std::invoke_result_t<F&, Args...>>;
+
+}  // namespace detail
 
 /// A submatrix of autodiff expressions with reference semantics.
 ///
@@ -623,17 +635,21 @@ class Submatrix : public SleipnirBase {
     return result;
   }
 
-  /// Transforms the matrix coefficient-wise with an unary operator.
+  /// Transforms the matrix coefficient-wise with a unary operator.
   ///
+  /// @tparam F Unary operator type.
   /// @param unary_op The unary operator to use for the transform operation.
-  /// @return Result of the unary operator.
-  Matrix<Element, Rows, Cols> cwise_transform(
-      function_ref<Element(const Element& x)> unary_op) const {
-    Matrix<Element, Rows, Cols> result{detail::empty, rows(), cols()};
+  /// @return Result of the unary operator. Its element type is the operator's
+  ///     return type.
+  template <std::invocable<const Element&> F>
+  Matrix<detail::transform_result_t<F, const Element&>, Rows, Cols>
+  cwise_transform(F&& unary_op) const {
+    Matrix<detail::transform_result_t<F, const Element&>, Rows, Cols> result{
+        detail::empty, rows(), cols()};
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
-        result[row, col] = unary_op((*this)[row, col]);
+        result[row, col] = std::invoke(unary_op, (*this)[row, col]);
       }
     }
 

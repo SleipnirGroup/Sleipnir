@@ -772,13 +772,13 @@ TEMPLATE_TEST_CASE("RealMatrix - Real and Eigen matrix operators",
   CHECK(((A + A) / x).value() == Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
 }
 
-TEMPLATE_TEST_CASE("RealMatrix - cwise_reduce()", "[RealMatrix]",
-                   SCALAR_TYPES) {
+TEMPLATE_TEST_CASE("RealMatrix - cwise_transform() free function",
+                   "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
 
   slp::RealMatrix<T> A{{T(2), T(3), T(4)}, {T(5), T(6), T(7)}};
   slp::RealMatrix<T> B{{T(8), T(9), T(10)}, {T(11), T(12), T(13)}};
-  slp::RealMatrix result = slp::cwise_reduce<T>(A, B, std::multiplies<>{});
+  slp::RealMatrix result = slp::cwise_transform(A, B, std::multiplies<>{});
 
   Eigen::Matrix<T, 2, 3> expected{{T(16), T(27), T(40)}, {T(55), T(72), T(91)}};
   CHECK(result.value() == expected);
