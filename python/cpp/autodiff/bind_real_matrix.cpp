@@ -378,14 +378,33 @@ void bind_real_matrix(nb::module_& autodiff,
       },
       nb::keep_alive<0, 1>());
 
-  autodiff.def(
-      "cwise_map",
-      [](const RealMatrix<double>& lhs, const RealMatrix<double>& rhs,
-         const std::function<Real<double>(const Real<double>& x,
-                                          const Real<double>& y)>& binary_op) {
-        return cwise_transform(lhs, rhs, binary_op);
-      },
-      "lhs"_a, "rhs"_a, "binary_op"_a, DOC(slp, cwise_transform));
+  // Binary cwise_map() for every pair of real matrix operands with at least one
+  // RealMatrix or RealSubmatrix
+  for_each_type<const RealMatrix<double>&, const Submatrix<RealMatrix<double>>&,
+                Eigen::MatrixXd>([&]<typename LHS> {
+    for_each_type<const RealMatrix<double>&,
+                  const Submatrix<RealMatrix<double>>&>([&]<typename RHS> {
+      autodiff.def(
+          "cwise_map",
+          [](LHS lhs, RHS rhs,
+             const std::function<Real<double>(
+                 const Real<double>& x, const Real<double>& y)>& binary_op) {
+            return cwise_transform(lhs, rhs, binary_op);
+          },
+          "lhs"_a, "rhs"_a, "binary_op"_a, DOC(slp, cwise_transform));
+    });
+  });
+  for_each_type<const RealMatrix<double>&,
+                const Submatrix<RealMatrix<double>>&>([&]<typename LHS> {
+    autodiff.def(
+        "cwise_map",
+        [](LHS lhs, Eigen::MatrixXd rhs,
+           const std::function<Real<double>(
+               const Real<double>& x, const Real<double>& y)>& binary_op) {
+          return cwise_transform(lhs, rhs, binary_op);
+        },
+        "lhs"_a, "rhs"_a, "binary_op"_a, DOC(slp, cwise_transform));
+  });
 
   autodiff.def(
       "block",

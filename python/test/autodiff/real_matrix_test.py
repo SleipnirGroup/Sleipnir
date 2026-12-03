@@ -771,11 +771,27 @@ def test_constant_static_function() -> None:
 
 
 def test_cwise_map_free_function() -> None:
-    A = RealMatrix([[2.0, 3.0, 4.0], [5.0, 6.0, 7.0]])
-    B = RealMatrix([[8.0, 9.0, 10.0], [11.0, 12.0, 13.0]])
-    result = autodiff.cwise_map(A, B, lambda a, b: a * b)
+    A_value = np.array([[2.0, 3.0, 4.0], [5.0, 6.0, 7.0]])
+    B_value = np.array([[8.0, 9.0, 10.0], [11.0, 12.0, 13.0]])
+    A = RealMatrix(A_value)
+    B = RealMatrix(B_value)
+    expected = np.array([[16.0, 27.0, 40.0], [55.0, 72.0, 91.0]])
 
-    assert (result.value() == np.array([[16.0, 27.0, 40.0], [55.0, 72.0, 91.0]])).all()
+    # RealMatrix-RealMatrix
+    result1 = autodiff.cwise_map(A, B, lambda a, b: a * b)
+    assert np.array_equal(result1.value(), expected)
+
+    # RealMatrix-NumPy
+    result2 = autodiff.cwise_map(A, B_value, lambda a, b: a * b)
+    assert np.array_equal(result2.value(), expected)
+
+    # NumPy-RealMatrix
+    result3 = autodiff.cwise_map(A_value, B, lambda a, b: a * b)
+    assert np.array_equal(result3.value(), expected)
+
+    # RealSubmatrix-RealSubmatrix
+    result4 = autodiff.cwise_map(A[:, :2], B[:, 1:], lambda a, b: a * b)
+    assert np.array_equal(result4.value(), np.array([[18.0, 30.0], [60.0, 78.0]]))
 
 
 def test_block_free_function() -> None:

@@ -776,12 +776,30 @@ TEMPLATE_TEST_CASE("RealMatrix - cwise_transform() free function",
                    "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::RealMatrix<T> A{{T(2), T(3), T(4)}, {T(5), T(6), T(7)}};
-  slp::RealMatrix<T> B{{T(8), T(9), T(10)}, {T(11), T(12), T(13)}};
-  slp::RealMatrix result = slp::cwise_transform(A, B, std::multiplies<>{});
-
+  Eigen::Matrix<T, 2, 3> A_value{{T(2), T(3), T(4)}, {T(5), T(6), T(7)}};
+  Eigen::Matrix<T, 2, 3> B_value{{T(8), T(9), T(10)}, {T(11), T(12), T(13)}};
+  slp::RealMatrix<T> A{A_value};
+  slp::RealMatrix<T> B{B_value};
   Eigen::Matrix<T, 2, 3> expected{{T(16), T(27), T(40)}, {T(55), T(72), T(91)}};
-  CHECK(result.value() == expected);
+
+  // RealMatrix-RealMatrix
+  slp::RealMatrix result1 = slp::cwise_transform(A, B, std::multiplies<>{});
+  CHECK(result1.value() == expected);
+
+  // RealMatrix-Eigen
+  slp::RealMatrix result2 =
+      slp::cwise_transform(A, B_value, std::multiplies<>{});
+  CHECK(result2.value() == expected);
+
+  // Eigen-RealMatrix
+  slp::RealMatrix result3 =
+      slp::cwise_transform(A_value, B, std::multiplies<>{});
+  CHECK(result3.value() == expected);
+
+  // RealSubmatrix-RealSubmatrix
+  slp::RealMatrix result4 = slp::cwise_transform(
+      A.block(0, 0, 2, 2), B.block(0, 1, 2, 2), std::multiplies<>{});
+  CHECK(result4.value() == Eigen::Matrix2<T>{{T(18), T(30)}, {T(60), T(78)}});
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - block() free function", "[RealMatrix]",

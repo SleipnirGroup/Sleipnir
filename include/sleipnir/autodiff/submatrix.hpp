@@ -30,6 +30,28 @@ template <typename F, typename... Args>
 using transform_result_t =
     std::remove_cvref_t<std::invoke_result_t<F&, Args...>>;
 
+/// Returns entry (row, col) of a matrix operand.
+///
+/// @tparam T Matrix operand type.
+/// @param m The matrix operand.
+/// @param row The entry's row.
+/// @param col The entry's column.
+/// @return The entry.
+template <typename T>
+decltype(auto) entry(const T& m, int row, int col) {
+  if constexpr (EigenSparseMatrix<T>) {
+    return m.coeff(row, col);
+  } else {
+    return m[row, col];
+  }
+}
+
+/// The type of a matrix operand's entries as entry() returns them.
+///
+/// @tparam T Matrix operand type.
+template <typename T>
+using entry_t = decltype(entry(std::declval<const T&>(), 0, 0));
+
 }  // namespace detail
 
 /// A submatrix of autodiff expressions with reference semantics.
