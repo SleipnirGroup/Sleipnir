@@ -1574,7 +1574,7 @@ constexpr char mkd_doc_slp_OCP[] =
 R"doc(This class allows the user to pose and solve a constrained optimal
 control problem (OCP) in a variety of ways.
 
-The system is transcripted by one of three methods (direct
+The system is transcribed by one of three methods (direct
 transcription, direct collocation, or single-shooting) and additional
 constraints can be added.
 
