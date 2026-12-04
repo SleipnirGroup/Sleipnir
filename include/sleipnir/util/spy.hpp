@@ -27,7 +27,11 @@ namespace slp {
 ///   <li>Plot title (length as a little-endian int32, then characters)</li>
 ///   <li>Row label (length as a little-endian int32, then characters)</li>
 ///   <li>Column label (length as a little-endian int32, then characters)</li>
+///   <li>Number of rows as a little-endian int32</li>
+///   <li>Number of columns as a little-endian int32</li>
 /// </ol>
+///
+/// The first matrix added determines the numbers of rows and columns.
 ///
 /// Then, each sparsity pattern starts with:
 /// <ol>
@@ -52,11 +56,8 @@ class Spy {
   /// @param title Plot title.
   /// @param row_label Row label.
   /// @param col_label Column label.
-  /// @param rows The sparse matrix's number of rows.
-  /// @param cols The sparse matrix's number of columns.
   Spy(std::string_view filename, std::string_view title,
-      std::string_view row_label, std::string_view col_label, int rows,
-      int cols)
+      std::string_view row_label, std::string_view col_label)
       : m_file{std::string{filename}, std::ios::binary} {
     // Write title
     write32le(title.size());
@@ -69,16 +70,20 @@ class Spy {
     // Write column label
     write32le(col_label.size());
     m_file.write(col_label.data(), col_label.size());
-
-    // Write row and column counts
-    write32le(rows);
-    write32le(cols);
   }
 
   /// Adds a matrix to the file.
   ///
   /// @param mat The matrix.
   void add(const Eigen::SparseMatrix<Scalar>& mat) {
+    if (!m_wrote_dimensions) {
+      // Write numbers of rows and columns
+      write32le(mat.rows());
+      write32le(mat.cols());
+
+      m_wrote_dimensions = true;
+    }
+
     // Write number of coordinates
     write32le(mat.nonZeros());
 
@@ -101,6 +106,7 @@ class Spy {
 
  private:
   std::ofstream m_file;
+  bool m_wrote_dimensions = false;
 
   /// Writes a 32-bit signed integer to the file as little-endian.
   ///
