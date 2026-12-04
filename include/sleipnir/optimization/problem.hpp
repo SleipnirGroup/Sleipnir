@@ -593,8 +593,7 @@ class Problem {
 
     if (spy) {
       H_spy = std::make_unique<Spy<Scalar>>(
-          "H.spy", "Hessian", "Decision variables", "Decision variables",
-          num_decision_variables, num_decision_variables);
+          "H.spy", "Hessian", "Decision variables", "Decision variables");
       iteration_callbacks.push_back([&](const IterationInfo<Scalar>& info) {
         H_spy->add(info.H);
         return ControlFlow::CONTINUE;
@@ -692,12 +691,10 @@ class Problem {
 
     if (spy) {
       H_spy = std::make_unique<Spy<Scalar>>(
-          "H.spy", "Hessian", "Decision variables", "Decision variables",
-          num_decision_variables, num_decision_variables);
+          "H.spy", "Hessian", "Decision variables", "Decision variables");
       A_e_spy = std::make_unique<Spy<Scalar>>(
           "A_e.spy", "Equality constraint Jacobian", "Constraints",
-          "Decision variables", num_equality_constraints,
-          num_decision_variables);
+          "Decision variables");
       iteration_callbacks.push_back([&](const IterationInfo<Scalar>& info) {
         H_spy->add(info.H);
         A_e_spy->add(info.A_e);
@@ -821,16 +818,13 @@ class Problem {
 
     if (spy) {
       H_spy = std::make_unique<Spy<Scalar>>(
-          "H.spy", "Hessian", "Decision variables", "Decision variables",
-          num_decision_variables, num_decision_variables);
+          "H.spy", "Hessian", "Decision variables", "Decision variables");
       A_e_spy = std::make_unique<Spy<Scalar>>(
           "A_e.spy", "Equality constraint Jacobian", "Constraints",
-          "Decision variables", num_equality_constraints,
-          num_decision_variables);
+          "Decision variables");
       A_i_spy = std::make_unique<Spy<Scalar>>(
           "A_i.spy", "Inequality constraint Jacobian", "Constraints",
-          "Decision variables", num_inequality_constraints,
-          num_decision_variables);
+          "Decision variables");
       iteration_callbacks.push_back([&](const IterationInfo<Scalar>& info) {
         H_spy->add(info.H);
         A_e_spy->add(info.A_e);
