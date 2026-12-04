@@ -2,8 +2,12 @@
 
 #include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/complex.h>
+
+#include <complex>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
@@ -44,6 +48,11 @@ NB_MODULE(_sleipnir, m) {
                                              DOC(slp, Matrix)};
   nb::class_<Submatrix<RealMatrix<double>>> real_submatrix{
       autodiff, "RealSubmatrix", DOC(slp, Submatrix)};
+  nb::class_<Complex<double>> complex{autodiff, "Complex", DOC(slp, Complex)};
+  nb::class_<ComplexMatrix<double>> complex_matrix{autodiff, "ComplexMatrix",
+                                                   DOC(slp, Matrix)};
+  nb::class_<Submatrix<ComplexMatrix<double>>> complex_submatrix{
+      autodiff, "ComplexSubmatrix", DOC(slp, Submatrix)};
 
   nb::class_<Gradient<double>> gradient{autodiff, "Gradient",
                                         DOC(slp, Gradient)};
@@ -57,24 +66,21 @@ NB_MODULE(_sleipnir, m) {
       optimization, "InequalityConstraints", DOC(slp_InequalityConstraints)};
 
   // Bounds function
-  for_each_type<RealScalar, int, const Real<double>&, const RealMatrix<double>&,
+  using BoundTypes =
+      type_list<RealScalar, int, const Real<double>&, const RealMatrix<double>&,
                 const Submatrix<RealMatrix<double>>&,
-                nb::DRef<Eigen::MatrixXd>>([&]<typename L> {
-    for_each_type<const Real<double>&, const RealMatrix<double>&,
-                  const Submatrix<RealMatrix<double>>&>([&]<typename X> {
-      for_each_type<
-          RealScalar, int, const Real<double>&, const RealMatrix<double>&,
-          const Submatrix<RealMatrix<double>>&, nb::DRef<Eigen::MatrixXd>>(
-          [&]<typename U> {
-            optimization.def(
-                "bounds",
-                [](L&& l, X&& x, U&& u) {
-                  return bounds(unwrap_scalar(l), x, unwrap_scalar(u));
-                },
-                "l"_a, "x"_a, "u"_a, DOC(slp, bounds));
-          });
-    });
-  });
+                nb::DRef<Eigen::MatrixXd>>;
+  using BoundedTypes = type_list<const Real<double>&, const RealMatrix<double>&,
+                                 const Submatrix<RealMatrix<double>>&>;
+  for_each_type_product<BoundTypes, BoundedTypes, BoundTypes>(
+      [&]<typename L, typename X, typename U> {
+        optimization.def(
+            "bounds",
+            [](L&& l, X&& x, U&& u) {
+              return bounds(unwrap_scalar(l), x, unwrap_scalar(u));
+            },
+            "l"_a, "x"_a, "u"_a, DOC(slp, bounds));
+      });
 
   nb::enum_<ExitStatus> exit_status{optimization, "ExitStatus",
                                     DOC(slp, ExitStatus)};
@@ -99,9 +105,15 @@ NB_MODULE(_sleipnir, m) {
   bind_real(autodiff, real);
   bind_real_matrix(autodiff, real_matrix);
   bind_real_submatrix(autodiff, real_submatrix);
+  bind_complex(autodiff, complex);
+  bind_complex_matrix(autodiff, complex_matrix);
+  bind_complex_submatrix(autodiff, complex_submatrix);
 
   // Implicit conversions
   real_matrix.def(nb::init_implicit<Submatrix<RealMatrix<double>>>());
+  nb::implicitly_convertible<std::complex<double>, Complex<double>>();
+  nb::implicitly_convertible<Real<double>, Complex<double>>();
+  complex_matrix.def(nb::init_implicit<Submatrix<ComplexMatrix<double>>>());
 
   bind_gradient(gradient);
   bind_hessian(hessian);

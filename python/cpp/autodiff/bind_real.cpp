@@ -6,14 +6,15 @@
 #include <nanobind/stl/string.h>
 
 #include <concepts>
-#include <string>
 #include <utility>
 
+#include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/submatrix.hpp>
 
 #include "array_ufunc.hpp"
+#include "complex_scalar.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
 #include "real_scalar.hpp"
@@ -61,17 +62,16 @@ template <typename F, typename... Args>
 void def_binary_math(nb::module_& autodiff, const char* name, F&& f,
                      Args&&... args) {
   using V = Real<double>;
-  for_each_type<RealScalar, const V&>([&]<typename L> {
-    for_each_type<RealScalar, const V&>([&]<typename R> {
-      if constexpr (std::same_as<L, const V&> && std::same_as<R, const V&>) {
-        autodiff.def(name, f, std::forward<Args>(args)...);
-      } else {
-        autodiff.def(
-            name,
-            [=](L&& l, R&& r) { return f(unwrap_scalar(l), unwrap_scalar(r)); },
-            std::forward<Args>(args)...);
-      }
-    });
+  using Ts = type_list<RealScalar, const V&>;
+  for_each_type_product<Ts, Ts>([&]<typename L, typename R> {
+    if constexpr (std::same_as<L, const V&> && std::same_as<R, const V&>) {
+      autodiff.def(name, f, std::forward<Args>(args)...);
+    } else {
+      autodiff.def(
+          name,
+          [=](L&& l, R&& r) { return f(unwrap_scalar(l), unwrap_scalar(r)); },
+          std::forward<Args>(args)...);
+    }
   });
 }
 
@@ -80,22 +80,19 @@ template <typename F, typename... Args>
 void def_ternary_math(nb::module_& autodiff, const char* name, F&& f,
                       Args&&... args) {
   using V = Real<double>;
-  for_each_type<RealScalar, const V&>([&]<typename L> {
-    for_each_type<RealScalar, const V&>([&]<typename M> {
-      for_each_type<RealScalar, const V&>([&]<typename R> {
-        if constexpr (std::same_as<L, const V&> && std::same_as<M, const V&> &&
-                      std::same_as<R, const V&>) {
-          autodiff.def(name, f, std::forward<Args>(args)...);
-        } else {
-          autodiff.def(
-              name,
-              [=](L&& l, M&& m, R&& r) {
-                return f(unwrap_scalar(l), unwrap_scalar(m), unwrap_scalar(r));
-              },
-              std::forward<Args>(args)...);
-        }
-      });
-    });
+  using Ts = type_list<RealScalar, const V&>;
+  for_each_type_product<Ts, Ts, Ts>([&]<typename L, typename M, typename R> {
+    if constexpr (std::same_as<L, const V&> && std::same_as<M, const V&> &&
+                  std::same_as<R, const V&>) {
+      autodiff.def(name, f, std::forward<Args>(args)...);
+    } else {
+      autodiff.def(
+          name,
+          [=](L&& l, M&& m, R&& r) {
+            return f(unwrap_scalar(l), unwrap_scalar(m), unwrap_scalar(r));
+          },
+          std::forward<Args>(args)...);
+    }
   });
 }
 
@@ -157,6 +154,8 @@ void def_real_scalar_arithmetic(nb::class_<Real<double>>& cls) {
 
 void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   using namespace nb::literals;
+
+  using V = Real<double>;
 
   cls.def(nb::init<>(), DOC(slp, Real, Real));
   // RealScalar rejects complex NumPy scalars and arrays, which double's caster
@@ -239,6 +238,74 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
       "__rtruediv__",
       [](const Real<double>& rhs, Eigen::MatrixXd lhs) { return lhs / rhs; },
       nb::is_operator(), "lhs"_a);
+  cls.def(
+      "__mul__",
+      [](const Real<double>& lhs, Eigen::MatrixXcd rhs) { return lhs * rhs; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 8));
+  cls.def(
+      "__imul__",
+      [](const Real<double>& lhs, Eigen::MatrixXcd rhs) { return lhs * rhs; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 8));
+  cls.def(
+      "__rmul__",
+      [](const Real<double>& rhs, Eigen::MatrixXcd lhs) { return lhs * rhs; },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 7));
+  cls.def(
+      "__rtruediv__",
+      [](const Real<double>& rhs, Eigen::MatrixXcd lhs) { return lhs / rhs; },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, div, 5));
+
+  // Arithmetic with constant complex numbers
+  using C = ComplexScalar;
+  cls.def(
+      "__add__", [](const Real<double>& lhs, C rhs) { return lhs + rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, add));
+  cls.def(
+      "__radd__",
+      [](const Real<double>& rhs, C lhs) { return lhs.value + rhs; },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, add, 2));
+  cls.def(
+      "__sub__", [](const Real<double>& lhs, C rhs) { return lhs - rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, sub));
+  cls.def(
+      "__rsub__",
+      [](const Real<double>& rhs, C lhs) { return lhs.value - rhs; },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, sub, 2));
+  cls.def(
+      "__mul__", [](const Real<double>& lhs, C rhs) { return lhs * rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
+  cls.def(
+      "__rmul__",
+      [](const Real<double>& rhs, C lhs) { return lhs.value * rhs; },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 2));
+  cls.def(
+      "__truediv__",
+      [](const Real<double>& lhs, C rhs) { return lhs / rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, div));
+  cls.def(
+      "__rtruediv__",
+      [](const Real<double>& rhs, C lhs) { return lhs.value / rhs; },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, div, 2));
+
+  // In-place operators with constant complex numbers return a Complex. Type
+  // checkers require each in-place operator to have the same overloads as its
+  // binary operator.
+  cls.def(
+      "__iadd__",
+      [](const Real<double>& lhs, C rhs) { return lhs + rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, add));
+  cls.def(
+      "__isub__",
+      [](const Real<double>& lhs, C rhs) { return lhs - rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, sub));
+  cls.def(
+      "__imul__",
+      [](const Real<double>& lhs, C rhs) { return lhs * rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
+  cls.def(
+      "__itruediv__",
+      [](const Real<double>& lhs, C rhs) { return lhs / rhs.value; },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, div));
 
   // NumPy ufuncs with a Real operand call its operators and autodiff functions
   def_array_ufunc(cls, autodiff);
@@ -246,21 +313,27 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   cls.def(
       "__pow__",
       [](const Real<double>& self, int power) { return pow(self, power); },
-      nb::is_operator(), "power"_a, DOC(slp, pow, 2));
+      nb::is_operator(), "power"_a, DOC(slp, pow, 5));
   cls.def(+nb::self);
   cls.def(-nb::self);
-  cls.def("__abs__", &abs<double>, DOC(slp, abs));
+  cls.def("__abs__", &abs<double>, DOC(slp, abs, 2));
 
   // Comparison operators
   def_real_scalar_comparisons(cls);
+  cls.def(
+      "__eq__",
+      [](const Real<double>& lhs, ComplexScalar rhs) {
+        return lhs == rhs.value;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 4));
   for_each_type<nb::detail::self_t, int>([&]<typename T> {
-    cls.def(nb::self == T(), "rhs"_a, DOC(slp, operator, eq));
+    cls.def(nb::self == T(), "rhs"_a, DOC(slp, operator, eq, 9));
     cls.def(nb::self < T(), "rhs"_a, DOC(slp, operator, lt));
     cls.def(nb::self <= T(), "rhs"_a, DOC(slp, operator, le));
     cls.def(nb::self > T(), "rhs"_a, DOC(slp, operator, gt));
     cls.def(nb::self >= T(), "rhs"_a, DOC(slp, operator, ge));
     if constexpr (!std::same_as<T, nb::detail::self_t>) {
-      cls.def(T() == nb::self, "lhs"_a, DOC(slp, operator, eq));
+      cls.def(T() == nb::self, "lhs"_a, DOC(slp, operator, eq, 9));
       cls.def(T() < nb::self, "lhs"_a, DOC(slp, operator, lt));
       cls.def(T() <= nb::self, "lhs"_a, DOC(slp, operator, le));
       cls.def(T() > nb::self, "lhs"_a, DOC(slp, operator, gt));
@@ -269,18 +342,17 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   });
 
   // Math functions
-  using V = Real<double>;
-  def_unary_math(autodiff, "abs", &abs<double>, "x"_a, DOC(slp, abs));
-  def_unary_math(autodiff, "acos", &acos<double>, "x"_a, DOC(slp, acos));
-  def_unary_math(autodiff, "asin", &asin<double>, "x"_a, DOC(slp, asin));
-  def_unary_math(autodiff, "atan", &atan<double>, "x"_a, DOC(slp, atan));
+  def_unary_math(autodiff, "abs", &abs<double>, "x"_a, DOC(slp, abs, 2));
+  def_unary_math(autodiff, "acos", &acos<double>, "x"_a, DOC(slp, acos, 2));
+  def_unary_math(autodiff, "asin", &asin<double>, "x"_a, DOC(slp, asin, 2));
+  def_unary_math(autodiff, "atan", &atan<double>, "x"_a, DOC(slp, atan, 2));
   def_binary_math(autodiff, "atan2", &atan2<double>, "y"_a, "x"_a,
                   DOC(slp, atan2));
   def_unary_math(autodiff, "cbrt", &cbrt<double>, "x"_a, DOC(slp, cbrt));
-  def_unary_math(autodiff, "cos", &cos<double>, "x"_a, DOC(slp, cos));
-  def_unary_math(autodiff, "cosh", &cosh<double>, "x"_a, DOC(slp, cosh));
+  def_unary_math(autodiff, "cos", &cos<double>, "x"_a, DOC(slp, cos, 2));
+  def_unary_math(autodiff, "cosh", &cosh<double>, "x"_a, DOC(slp, cosh, 2));
   def_unary_math(autodiff, "erf", &erf<double>, "x"_a, DOC(slp, erf));
-  def_unary_math(autodiff, "exp", &exp<double>, "x"_a, DOC(slp, exp));
+  def_unary_math(autodiff, "exp", &exp<double>, "x"_a, DOC(slp, exp, 2));
   def_binary_math(autodiff, "hypot",
                   nb::overload_cast<const V&, const V&>(&hypot<double>), "x"_a,
                   "y"_a, DOC(slp, hypot, 3));
@@ -293,29 +365,30 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
       [](const EqualityConstraints<double>& cond, const V& t, const V& f) {
         return if_else(cond, t, f);
       },
-      "cond"_a, "t"_a, "f"_a, DOC(slp, if_else));
+      "cond"_a, "t"_a, "f"_a, DOC(slp, if_else, 3));
   autodiff.def(
       "if_else",
       [](const InequalityConstraints<double>& cond, const V& t, const V& f) {
         return if_else(cond, t, f);
       },
-      "cond"_a, "t"_a, "f"_a, DOC(slp, if_else, 2));
-  def_unary_math(autodiff, "log", &log<double>, "x"_a, DOC(slp, log));
-  def_unary_math(autodiff, "log10", &log10<double>, "x"_a, DOC(slp, log10));
+      "cond"_a, "t"_a, "f"_a, DOC(slp, if_else, 4));
+  def_unary_math(autodiff, "log", &log<double>, "x"_a, DOC(slp, log, 2));
+  def_unary_math(autodiff, "log10", &log10<double>, "x"_a, DOC(slp, log10, 2));
   def_binary_math(autodiff, "max",
                   nb::overload_cast<const V&, const V&>(&max<double>), "a"_a,
                   "b"_a, DOC(slp, max));
   def_binary_math(autodiff, "min",
                   nb::overload_cast<const V&, const V&>(&min<double>), "a"_a,
                   "b"_a, DOC(slp, min));
-  def_binary_math(autodiff, "pow", &pow<double>, "base"_a, "power"_a,
-                  DOC(slp, pow, 3));
+  def_binary_math(autodiff, "pow",
+                  nb::overload_cast<const V&, const V&>(&pow<double>), "base"_a,
+                  "power"_a, DOC(slp, pow, 6));
   def_unary_math(autodiff, "sign", &sign<double>, "x"_a, DOC(slp, sign));
-  def_unary_math(autodiff, "sin", &sin<double>, "x"_a, DOC(slp, sin));
-  def_unary_math(autodiff, "sinh", &sinh<double>, "x"_a, DOC(slp, sinh));
-  def_unary_math(autodiff, "sqrt", &sqrt<double>, "x"_a, DOC(slp, sqrt));
-  def_unary_math(autodiff, "tan", &tan<double>, "x"_a, DOC(slp, tan));
-  def_unary_math(autodiff, "tanh", &tanh<double>, "x"_a, DOC(slp, tanh));
+  def_unary_math(autodiff, "sin", &sin<double>, "x"_a, DOC(slp, sin, 2));
+  def_unary_math(autodiff, "sinh", &sinh<double>, "x"_a, DOC(slp, sinh, 2));
+  def_unary_math(autodiff, "sqrt", &sqrt<double>, "x"_a, DOC(slp, sqrt, 2));
+  def_unary_math(autodiff, "tan", &tan<double>, "x"_a, DOC(slp, tan, 2));
+  def_unary_math(autodiff, "tanh", &tanh<double>, "x"_a, DOC(slp, tanh, 2));
 }
 
 }  // namespace slp

@@ -1,11 +1,13 @@
 // Copyright (c) Sleipnir contributors
 
 #include <array>
+#include <complex>
 #include <tuple>
 
 #include <Eigen/Core>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 
@@ -93,6 +95,182 @@ TEMPLATE_TEST_CASE("constraints - Equality constraint boolean comparison",
     CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) ==
                Eigen::MatrixX<T>{{rhs}}} == (lhs == rhs));
   }
+}
+
+TEMPLATE_TEST_CASE(
+    "constraints - Complex equality constraint boolean comparison",
+    "[constraints]", FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  const std::array args{std::tuple{C{T(1), T(1)}, C{T(1), T(1)}},
+                        std::tuple{C{T(1), T(1)}, C{T(1), T(2)}},
+                        std::tuple{C{T(2), T(1)}, C{T(1), T(1)}}};
+
+  // std::complex-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs == slp::Complex<T>{rhs}} == (lhs == rhs));
+  }
+
+  // std::complex-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs == slp::Real<T>{rhs.real()}} == (lhs == C{rhs.real()}));
+  }
+
+  // std::complex-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs == slp::ComplexMatrix<T>{{rhs}}} == (lhs == rhs));
+  }
+
+  // T-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs.real() == slp::Complex<T>{rhs}} == (C{lhs.real()} == rhs));
+  }
+
+  // T-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs.real() == slp::ComplexMatrix<T>{{rhs}}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // Complex-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex<T>{lhs} == rhs} == (lhs == rhs));
+  }
+
+  // Complex-T
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex<T>{lhs} == rhs.real()} == (lhs == C{rhs.real()}));
+  }
+
+  // Complex-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex<T>{lhs} == slp::Complex<T>{rhs}} == (lhs == rhs));
+  }
+
+  // Complex-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex<T>{lhs} == slp::Real<T>{rhs.real()}} ==
+          (lhs == C{rhs.real()}));
+  }
+
+  // Complex-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex<T>{lhs} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // Real-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real<T>{lhs.real()} == rhs} == (C{lhs.real()} == rhs));
+  }
+
+  // Real-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real<T>{lhs.real()} == slp::Complex<T>{rhs}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // Real-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real<T>{lhs.real()} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // ComplexMatrix-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == rhs} == (lhs == rhs));
+  }
+
+  // ComplexMatrix-T
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == rhs.real()} ==
+          (lhs == C{rhs.real()}));
+  }
+
+  // ComplexMatrix-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == slp::Complex<T>{rhs}} ==
+          (lhs == rhs));
+  }
+
+  // ComplexMatrix-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == slp::Real<T>{rhs.real()}} ==
+          (lhs == C{rhs.real()}));
+  }
+
+  // ComplexMatrix-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // ComplexMatrix-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} ==
+               slp::RealMatrix<T>{{rhs.real()}}} == (lhs == C{rhs.real()}));
+  }
+
+  // ComplexMatrix-ComplexSubmatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} ==
+               slp::ComplexMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs == rhs));
+  }
+
+  // RealMatrix-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs.real()}} == rhs} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // RealMatrix-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs.real()}} ==
+               slp::ComplexMatrix<T>{{rhs}}} == (C{lhs.real()} == rhs));
+  }
+
+  // Eigen::MatrixX<std::complex<T>>-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<C>{{lhs}} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // Eigen::MatrixX<std::complex<T>>-ComplexSubmatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<C>{{lhs}} ==
+               slp::ComplexMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs == rhs));
+  }
+
+  // ComplexMatrix-Eigen::MatrixX<std::complex<T>>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == Eigen::MatrixX<C>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // ComplexSubmatrix-Eigen::MatrixX<std::complex<T>>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}}.block(0, 0, 1, 1) ==
+               Eigen::MatrixX<C>{{rhs}}} == (lhs == rhs));
+  }
+
+  // RealMatrix-Eigen::MatrixX<std::complex<T>>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs.real()}} == Eigen::MatrixX<C>{{rhs}}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // The constraints equate the real and imaginary parts
+  CHECK((slp::Complex<T>{C{T(1), T(2)}} == C{T(1), T(2)}).constraints.size() ==
+        2);
+
+  // The constraints equate each entry's real and imaginary parts
+  Eigen::Vector2<C> v{{C{T(1), T(-1)}, C{T(2), T(0.5)}}};
+  slp::ComplexMatrix<T> V{v};
+  CHECK((V == v).constraints.size() == 4);
+  CHECK((v == V).constraints.size() == 4);
+  CHECK((V == C{T(0), T(0)}).constraints.size() == 4);
+  CHECK((V == V.conj().conj()).constraints.size() == 4);
 }
 
 // The solver treats a < constraint the same as a <= constraint, but the
@@ -251,6 +429,31 @@ TEMPLATE_TEST_CASE("constraints - Equality constraint concatenation",
 
   CHECK(eqs.constraints[0].value() == eq1.constraints[0].value());
   CHECK(eqs.constraints[1].value() == eq2.constraints[0].value());
+
+  CHECK(bool{eq1});
+  CHECK_FALSE(bool{eq2});
+  CHECK_FALSE(bool{eqs});
+}
+
+TEMPLATE_TEST_CASE("constraints - Complex equality constraint concatenation",
+                   "[constraints]", FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  slp::EqualityConstraints eq1 =
+      slp::Complex<T>{C{T(1), T(1)}} == slp::Complex<T>{C{T(1), T(1)}};
+  slp::EqualityConstraints eq2 =
+      slp::Complex<T>{C{T(1), T(1)}} == slp::Complex<T>{C{T(1), T(2)}};
+  slp::EqualityConstraints eqs{eq1, eq2};
+
+  CHECK(eq1.constraints.size() == 2);
+  CHECK(eq2.constraints.size() == 2);
+  CHECK(eqs.constraints.size() == 4);
+
+  CHECK(eqs.constraints[0].value() == eq1.constraints[0].value());
+  CHECK(eqs.constraints[1].value() == eq1.constraints[1].value());
+  CHECK(eqs.constraints[2].value() == eq2.constraints[0].value());
+  CHECK(eqs.constraints[3].value() == eq2.constraints[1].value());
 
   CHECK(bool{eq1});
   CHECK_FALSE(bool{eq2});

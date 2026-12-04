@@ -43,6 +43,8 @@ inline constexpr std::array<std::pair<std::string_view, const char*>, 2>
 inline std::string autodiff_function_name(std::string_view ufunc) {
   if (ufunc == "absolute") {
     return "abs";
+  } else if (ufunc == "conjugate") {
+    return "conj";
   } else if (ufunc == "maximum") {
     return "max";
   } else if (ufunc == "minimum") {

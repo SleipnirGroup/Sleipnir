@@ -4,6 +4,7 @@
 
 #include <nanobind/nanobind.h>
 
+#include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/hessian.hpp>
@@ -30,6 +31,11 @@ void bind_real_matrix(nb::module_& autodiff,
                       nb::class_<RealMatrix<double>>& cls);
 void bind_real_submatrix(nb::module_& autodiff,
                          nb::class_<Submatrix<RealMatrix<double>>>& cls);
+void bind_complex(nb::module_& autodiff, nb::class_<Complex<double>>& cls);
+void bind_complex_matrix(nb::module_& autodiff,
+                         nb::class_<ComplexMatrix<double>>& cls);
+void bind_complex_submatrix(nb::module_& autodiff,
+                            nb::class_<Submatrix<ComplexMatrix<double>>>& cls);
 
 void bind_gradient(nb::class_<Gradient<double>>& cls);
 void bind_hessian(nb::class_<Hessian<double>>& cls);

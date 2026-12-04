@@ -178,7 +178,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param value Value to assign.
   /// @return This submatrix.
-  Submatrix& operator=(ScalarLike auto value) {
+  Submatrix& operator=(const detail::ElementOperand<Element> auto& value) {
     slp_assert(rows() == 1 && cols() == 1);
 
     (*this)[0, 0] = value;
@@ -233,9 +233,9 @@ class Submatrix : public SleipnirBase {
     }
   }
 
-  /// Assigns a RealMatrix to the block.
+  /// Assigns a matrix to the block.
   ///
-  /// @param values RealMatrix of values.
+  /// @param values Matrix of values.
   /// @return This submatrix.
   Submatrix& operator=(const Mat& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
@@ -248,9 +248,9 @@ class Submatrix : public SleipnirBase {
     return *this;
   }
 
-  /// Assigns a RealMatrix to the block.
+  /// Assigns a matrix to the block.
   ///
-  /// @param values RealMatrix of values.
+  /// @param values Matrix of values.
   /// @return This submatrix.
   Submatrix& operator=(Mat&& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
@@ -464,7 +464,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to multiply.
   /// @return Result of multiplication.
-  Submatrix& operator*=(const detail::RealMatrixOperand<Scalar> auto& rhs) {
+  Submatrix& operator*=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
 
     for (int i = 0; i < rows(); ++i) {
@@ -472,7 +472,7 @@ class Submatrix : public SleipnirBase {
       for (int j = 0; j < rhs.cols(); ++j) {
         Element sum{Scalar(0)};
         for (int k = 0; k < cols(); ++k) {
-          sum += lhs_old_row[k] * rhs[k, j];
+          sum += lhs_old_row[k] * detail::entry(rhs, k, j);
         }
         (*this)[i, j] = sum;
       }
@@ -485,7 +485,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to multiply.
   /// @return Result of multiplication.
-  Submatrix& operator*=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix& operator*=(const detail::ElementOperand<Element> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] *= rhs;
@@ -499,7 +499,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to divide.
   /// @return Result of division.
-  Submatrix& operator/=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix& operator/=(const detail::ElementOperand<Element> auto& rhs) {
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
         (*this)[row, col] /= rhs;
@@ -513,12 +513,12 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to add.
   /// @return Result of addition.
-  Submatrix& operator+=(const detail::RealMatrixOperand<Scalar> auto& rhs) {
+  Submatrix& operator+=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
-        (*this)[row, col] += rhs[row, col];
+        (*this)[row, col] += detail::entry(rhs, row, col);
       }
     }
 
@@ -529,7 +529,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to add.
   /// @return Result of addition.
-  Submatrix& operator+=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix& operator+=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -545,12 +545,12 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to subtract.
   /// @return Result of subtraction.
-  Submatrix& operator-=(const detail::RealMatrixOperand<Scalar> auto& rhs) {
+  Submatrix& operator-=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
 
     for (int row = 0; row < rows(); ++row) {
       for (int col = 0; col < cols(); ++col) {
-        (*this)[row, col] -= rhs[row, col];
+        (*this)[row, col] -= detail::entry(rhs, row, col);
       }
     }
 
@@ -561,7 +561,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param rhs Operand to subtract.
   /// @return Result of subtraction.
-  Submatrix& operator-=(const detail::RealOperand<Scalar> auto& rhs) {
+  Submatrix& operator-=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
 
     for (int row = 0; row < rows(); ++row) {
@@ -618,6 +618,42 @@ class Submatrix : public SleipnirBase {
     }
 
     return result;
+  }
+
+  /// Returns the coefficient-wise complex conjugate of the submatrix.
+  ///
+  /// @return The coefficient-wise complex conjugate of the submatrix.
+  Matrix<Element, Rows, Cols> conj() const
+    requires detail::is_complex<Element>
+  {
+    return Matrix<Element, Rows, Cols>{*this}.conj();
+  }
+
+  /// Returns the conjugate transpose of the submatrix.
+  ///
+  /// @return The conjugate transpose of the submatrix.
+  Matrix<Element, Cols, Rows> H() const
+    requires detail::is_complex<Element>
+  {
+    return Matrix<Element, Rows, Cols>{*this}.H();
+  }
+
+  /// Returns the real part of each element.
+  ///
+  /// @return The real part of each element.
+  Matrix<Real<Scalar>, Rows, Cols> real() const
+    requires detail::is_complex<Element>
+  {
+    return Matrix<Element, Rows, Cols>{*this}.real();
+  }
+
+  /// Returns the imaginary part of each element.
+  ///
+  /// @return The imaginary part of each element.
+  Matrix<Real<Scalar>, Rows, Cols> imag() const
+    requires detail::is_complex<Element>
+  {
+    return Matrix<Element, Rows, Cols>{*this}.imag();
   }
 
   /// Returns the number of rows in the matrix.

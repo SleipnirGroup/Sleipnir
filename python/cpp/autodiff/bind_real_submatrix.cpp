@@ -20,6 +20,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
+#include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/slice.hpp>
@@ -27,13 +28,15 @@
 #include <sleipnir/util/concepts.hpp>
 
 #include "array_ufunc.hpp"
+#include "complex_array_operators.hpp"
+#include "complex_scalar.hpp"
 #include "docstrings.hpp"
 #include "element_index.hpp"
 #include "for_each_type.hpp"
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
 #include "slice_tuple.hpp"
-#include "try_cast.hpp"
+#include "submatrix_assign.hpp"
 
 namespace nb = nanobind;
 
@@ -83,30 +86,8 @@ void bind_real_submatrix(nb::module_& autodiff,
         auto [row_slice, row_slice_length] = to_slice(slices[0], self.rows());
         auto [col_slice, col_slice_length] = to_slice(slices[1], self.cols());
 
-        auto lhs =
-            self[row_slice, row_slice_length, col_slice, col_slice_length];
-        if (auto rhs = try_cast<RealMatrix<double>>(value)) {
-          lhs = rhs.value();
-        } else if (auto rhs = try_cast<Submatrix<RealMatrix<double>>>(value)) {
-          lhs = rhs.value();
-        } else if (auto rhs = try_cast_to_eigen<double>(value)) {
-          lhs = rhs.value();
-        } else if (auto rhs = try_cast_to_eigen<float>(value)) {
-          lhs = rhs.value().cast<double>();
-        } else if (auto rhs = try_cast_to_eigen<int64_t>(value)) {
-          lhs = rhs.value().cast<double>();
-        } else if (auto rhs = try_cast_to_eigen<int32_t>(value)) {
-          lhs = rhs.value().cast<double>();
-        } else if (auto rhs = try_cast<Real<double>>(value)) {
-          lhs = rhs.value();
-        } else if (auto rhs = try_cast<double>(value)) {
-          lhs = rhs.value();
-        } else if (auto rhs = try_cast<int>(value)) {
-          lhs = rhs.value();
-        } else {
-          throw nb::value_error(
-              "RealSubmatrix.__setitem__ not implemented for value");
-        }
+        assign(self[row_slice, row_slice_length, col_slice, col_slice_length],
+               value, "RealSubmatrix");
       },
       "slices"_a, "value"_a);
   cls.def(
@@ -168,7 +149,7 @@ void bind_real_submatrix(nb::module_& autodiff,
       "__matmul__",
       [](const Submatrix<RealMatrix<double>>& lhs,
          const Submatrix<RealMatrix<double>>& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 4));
 
   // RealSubmatrix products with NumPy arrays. These are also handled by
   // __array_ufunc__ below, but type checkers only see these overloads.
@@ -183,7 +164,7 @@ void bind_real_submatrix(nb::module_& autodiff,
       [](const Submatrix<RealMatrix<double>>& lhs, Eigen::MatrixXd rhs) {
         return lhs * rhs;
       },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 4));
   cls.def(
       "__rmul__",
       [](const Submatrix<RealMatrix<double>>& rhs, Eigen::MatrixXd lhs) {
@@ -195,7 +176,7 @@ void bind_real_submatrix(nb::module_& autodiff,
       [](const Submatrix<RealMatrix<double>>& rhs, Eigen::MatrixXd lhs) {
         return lhs * rhs;
       },
-      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul));
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 4));
 
   // NumPy ufuncs with a RealSubmatrix operand call its operators and autodiff
   // functions
@@ -203,8 +184,8 @@ void bind_real_submatrix(nb::module_& autodiff,
 
   cls.def(nb::self + nb::self, "rhs"_a);
   cls.def(nb::self - nb::self, "rhs"_a);
-  cls.def(+nb::self, DOC(slp, operator, add));
-  cls.def(-nb::self, DOC(slp, operator, sub));
+  cls.def(+nb::self, DOC(slp, operator, add, 3));
+  cls.def(-nb::self, DOC(slp, operator, sub, 3));
 
   // RealMatrix-scalar/scalar-matrix operations
   cls.def(nb::self * Real<double>(), "rhs"_a);
@@ -263,6 +244,51 @@ void bind_real_submatrix(nb::module_& autodiff,
             [=](const auto& elem) { return pow(elem, power); });
       },
       nb::is_operator(), "power"_a);
+  // Products and quotients with complex numbers
+  cls.def(
+      "__mul__",
+      [](const Submatrix<RealMatrix<double>>& lhs, ComplexScalar rhs) {
+        return lhs * rhs.value;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 7));
+  cls.def(
+      "__rmul__",
+      [](const Submatrix<RealMatrix<double>>& rhs, ComplexScalar lhs) {
+        return lhs.value * rhs;
+      },
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 8));
+  cls.def(
+      "__truediv__",
+      [](const Submatrix<RealMatrix<double>>& lhs, ComplexScalar rhs) {
+        return lhs / rhs.value;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, div, 5));
+  cls.def(
+      "__truediv__",
+      [](const Submatrix<RealMatrix<double>>& lhs, const Complex<double>& rhs) {
+        return lhs / rhs;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, div, 5));
+
+  // In-place division by a complex number returns a ComplexMatrix. Type
+  // checkers require each in-place operator to have the same overloads as its
+  // binary operator.
+  cls.def(
+      "__itruediv__",
+      [](const Submatrix<RealMatrix<double>>& lhs, ComplexScalar rhs) {
+        return lhs / rhs.value;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, div, 5));
+  cls.def(
+      "__itruediv__",
+      [](const Submatrix<RealMatrix<double>>& lhs, const Complex<double>& rhs) {
+        return lhs / rhs;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, div, 5));
+
+  // Arithmetic with constant complex matrices
+  def_complex_array_operators(cls);
+
   cls.def_prop_ro("T", &Submatrix<RealMatrix<double>>::T,
                   DOC(slp, Submatrix, T));
   cls.def("trace", &Submatrix<RealMatrix<double>>::trace,
@@ -293,14 +319,20 @@ void bind_real_submatrix(nb::module_& autodiff,
 
   // Comparison operators
   def_real_scalar_comparisons(cls);
+  cls.def(
+      "__eq__",
+      [](const Submatrix<RealMatrix<double>>& lhs, ComplexScalar rhs) {
+        return lhs == rhs.value;
+      },
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 7));
   for_each_type<nb::detail::self_t, int, Real<double>>([&]<typename T> {
-    cls.def(nb::self == T(), "rhs"_a, DOC(slp, operator, eq));
+    cls.def(nb::self == T(), "rhs"_a, DOC(slp, operator, eq, 9));
     cls.def(nb::self < T(), "rhs"_a, DOC(slp, operator, lt));
     cls.def(nb::self <= T(), "rhs"_a, DOC(slp, operator, le));
     cls.def(nb::self > T(), "rhs"_a, DOC(slp, operator, gt));
     cls.def(nb::self >= T(), "rhs"_a, DOC(slp, operator, ge));
     if constexpr (!std::same_as<nb::detail::self_t, T>) {
-      cls.def(T() == nb::self, "rhs"_a, DOC(slp, operator, eq));
+      cls.def(T() == nb::self, "rhs"_a, DOC(slp, operator, eq, 9));
       cls.def(T() < nb::self, "rhs"_a, DOC(slp, operator, lt));
       cls.def(T() <= nb::self, "rhs"_a, DOC(slp, operator, le));
       cls.def(T() > nb::self, "rhs"_a, DOC(slp, operator, gt));
@@ -313,7 +345,7 @@ void bind_real_submatrix(nb::module_& autodiff,
         [](const Submatrix<RealMatrix<double>>& lhs, T&& rhs) {
           return lhs == rhs;
         },
-        nb::is_operator(), "rhs"_a, DOC(slp, operator, eq));
+        nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 9));
     cls.def(
         "__lt__",
         [](const Submatrix<RealMatrix<double>>& lhs, T&& rhs) {
@@ -350,6 +382,7 @@ void bind_real_submatrix(nb::module_& autodiff,
                                  "value_iterator", self.begin(), self.end());
       },
       nb::keep_alive<0, 1>());
+
   // RealMatrix multiplication with SciPy sparse matrices on the right. These
   // come after every other overload because the sparse caster converts scalars
   // to 1x1 matrices. SciPy sparse matrices on the left don't defer to reflected
@@ -358,7 +391,7 @@ void bind_real_submatrix(nb::module_& autodiff,
       "__matmul__",
       [](const Submatrix<RealMatrix<double>>& lhs,
          const Eigen::SparseMatrix<double>& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 4));
 }
 
 }  // namespace slp

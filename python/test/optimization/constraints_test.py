@@ -1,5 +1,5 @@
 import numpy as np
-from sleipnir.autodiff import Real, RealMatrix
+from sleipnir.autodiff import Complex, ComplexMatrix, Real, RealMatrix
 from sleipnir.optimization import EqualityConstraints, InequalityConstraints
 
 
@@ -53,6 +53,124 @@ def test_equality_constraint_boolean_comparisons() -> None:
     # RealSubmatrix-np.array
     for lhs, rhs in args:
         assert bool(RealMatrix([[lhs]])[:, :] == np.array([[rhs]])) == (lhs == rhs)
+
+
+def test_complex_equality_constraint_boolean_comparisons() -> None:
+    args = [(1 + 1j, 1 + 1j), (1 + 1j, 1 + 2j), (2 + 1j, 1 + 1j)]
+
+    # complex-Complex
+    for lhs, rhs in args:
+        assert bool(lhs == Complex(rhs)) == (lhs == rhs)
+
+    # complex-Real
+    for lhs, rhs in args:
+        assert bool(lhs == Real(rhs.real)) == (lhs == rhs.real)
+
+    # complex-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(lhs == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # float-Complex
+    for lhs, rhs in args:
+        assert bool(lhs.real == Complex(rhs)) == (lhs.real == rhs)
+
+    # float-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(lhs.real == ComplexMatrix([[rhs]])) == (lhs.real == rhs)
+
+    # Complex-complex
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == rhs) == (lhs == rhs)
+
+    # Complex-float
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == rhs.real) == (lhs == rhs.real)
+
+    # Complex-Complex
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == Complex(rhs)) == (lhs == rhs)
+
+    # Complex-Real
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == Real(rhs.real)) == (lhs == rhs.real)
+
+    # Complex-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # Real-complex
+    for lhs, rhs in args:
+        assert bool(Real(lhs.real) == rhs) == (lhs.real == rhs)
+
+    # Real-Complex
+    for lhs, rhs in args:
+        assert bool(Real(lhs.real) == Complex(rhs)) == (lhs.real == rhs)
+
+    # Real-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(Real(lhs.real) == ComplexMatrix([[rhs]])) == (lhs.real == rhs)
+
+    # ComplexMatrix-complex
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == rhs) == (lhs == rhs)
+
+    # ComplexMatrix-float
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == rhs.real) == (lhs == rhs.real)
+
+    # ComplexMatrix-Complex
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == Complex(rhs)) == (lhs == rhs)
+
+    # ComplexMatrix-Real
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == Real(rhs.real)) == (lhs == rhs.real)
+
+    # ComplexMatrix-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # ComplexMatrix-RealMatrix
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == RealMatrix([[rhs.real]])) == (
+            lhs == rhs.real
+        )
+
+    # ComplexMatrix-ComplexSubmatrix
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == ComplexMatrix([[rhs]])[:, :]) == (
+            lhs == rhs
+        )
+
+    # RealMatrix-complex
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs.real]]) == rhs) == (lhs.real == rhs)
+
+    # RealMatrix-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs.real]]) == ComplexMatrix([[rhs]])) == (
+            lhs.real == rhs
+        )
+
+    # np.array-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # np.array-ComplexSubmatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) == ComplexMatrix([[rhs]])[:, :]) == (lhs == rhs)
+
+    # ComplexMatrix-np.array
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == np.array([[rhs]])) == (lhs == rhs)
+
+    # ComplexSubmatrix-np.array
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]])[:, :] == np.array([[rhs]])) == (lhs == rhs)
+
+    # RealMatrix-np.array
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs.real]]) == np.array([[rhs]])) == (lhs.real == rhs)
 
 
 # The solver treats a < constraint the same as a <= constraint, but the
@@ -141,6 +259,16 @@ def test_inequality_constraint_boolean_comparisons() -> None:
 def test_equality_constraint_concatenation() -> None:
     eq1 = Real(1.0) == Real(1.0)
     eq2 = Real(1.0) == Real(2.0)
+    eqs = EqualityConstraints([eq1, eq2])
+
+    assert bool(eq1)
+    assert not bool(eq2)
+    assert not bool(eqs)
+
+
+def test_complex_equality_constraint_concatenation() -> None:
+    eq1 = Complex(1 + 1j) == Complex(1 + 1j)
+    eq2 = Complex(1 + 1j) == Complex(1 + 2j)
     eqs = EqualityConstraints([eq1, eq2])
 
     assert bool(eq1)

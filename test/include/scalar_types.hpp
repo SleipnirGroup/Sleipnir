@@ -8,6 +8,7 @@
 #include <span>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/hessian.hpp>
 #include <sleipnir/autodiff/jacobian.hpp>
@@ -47,6 +48,16 @@ extern template slp::RealMatrix<float> slp::solve(
     const slp::RealMatrix<float>& A, const slp::RealMatrix<float>& B);
 extern template slp::RealVector<float> slp::solve(
     const slp::RealMatrix<float>& A, const slp::RealVector<float>& B);
+
+extern template class slp::Matrix<slp::Complex<float>>;
+extern template class slp::Matrix<slp::Complex<float>, slp::Dynamic, 1>;
+extern template class slp::Matrix<slp::Complex<float>, 1, slp::Dynamic>;
+extern template class slp::Matrix<slp::Complex<float>, 1, 1>;
+
+extern template slp::ComplexMatrix<float> slp::solve(
+    const slp::ComplexMatrix<float>& A, const slp::ComplexMatrix<float>& B);
+extern template slp::ComplexVector<float> slp::solve(
+    const slp::ComplexMatrix<float>& A, const slp::ComplexVector<float>& B);
 
 extern template class slp::OCP<float>;
 

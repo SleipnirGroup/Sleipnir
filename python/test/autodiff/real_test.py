@@ -5,9 +5,10 @@ from typing import Any
 
 import numpy as np
 import pytest
+from numpy_scalar_util import check_numpy_scalar_arithmetic
 from sleipnir import autodiff
-from sleipnir.autodiff import ExpressionType, Real, RealMatrix
-from sleipnir.optimization import Problem, bounds
+from sleipnir.autodiff import Complex, ExpressionType, Real, RealMatrix
+from sleipnir.optimization import EqualityConstraints, Problem, bounds
 
 
 def test_default_constructor() -> None:
@@ -92,6 +93,10 @@ def test_numpy_array_operators() -> None:
         _ = np.array([1.0, 2.0]) * x
 
 
+def test_numpy_scalar_operators() -> None:
+    check_numpy_scalar_arithmetic(Real(3.0))
+
+
 def test_complex_numpy_scalars() -> None:
     problem = Problem()
     x = problem.real_decision_variable()
@@ -100,9 +105,6 @@ def test_complex_numpy_scalars() -> None:
 
     # Each function takes a scalar argument where a real number is expected
     functions: list[Callable[[Any], object]] = [
-        lambda a: autodiff.sin(a),
-        lambda a: autodiff.pow(a, x),
-        lambda a: autodiff.pow(x, a),
         lambda a: autodiff.atan2(a, 1.0),
         lambda a: autodiff.hypot(x, a, x),
         lambda a: Real(a),
@@ -114,11 +116,14 @@ def test_complex_numpy_scalars() -> None:
         lambda a: problem.minimize(a),
         lambda a: problem.maximize(a),
     ]
+    # Each function also has an overload for complex numbers
+    complex_functions: list[Callable[[Any], object]] = [
+        lambda a: autodiff.sin(a),
+        lambda a: autodiff.pow(a, x),
+        lambda a: autodiff.pow(x, a),
+    ]
+    # Comparisons reject complex scalars
     ops: list[Callable[[Any, Any], object]] = [
-        operator.add,
-        operator.sub,
-        operator.mul,
-        operator.truediv,
         operator.lt,
         operator.le,
         operator.gt,
@@ -162,17 +167,22 @@ def test_complex_numpy_scalars() -> None:
             with pytest.raises(TypeError):
                 call(case, a)
 
-        # Python falls back to identity comparison for Python complex numbers,
-        # and np.equal() raises for NumPy ones
-        for equal in [lambda a: x == a, lambda a: a == x, lambda a: A == a]:
-            if isinstance(a, complex) and not isinstance(a, np.generic):
-                assert call(equal, a) is False
-            else:
-                with pytest.raises(TypeError):
-                    call(equal, a)
+        # Functions with complex overloads keep the imaginary part
+        for function in complex_functions:
+            assert isinstance(call(function, a), Complex)
+
+        # Equality with a complex number constrains the real and imaginary
+        # parts
+        for equal in [
+            lambda a: x == a,
+            lambda a: a == x,
+            lambda a: A == a,
+            lambda a: A[:, :] == a,
+        ]:
+            assert isinstance(call(equal, a), EqualityConstraints)
 
     # Real NumPy scalars still convert. Operators with them are tested in
     # real_matrix_test.py.
     for a in [np.float64(2.0), np.float32(2.0), np.int64(2), np.array(2.0)]:
-        for function in functions:
+        for function in functions + complex_functions:
             call(function, a)

@@ -18,6 +18,7 @@
 #include <Eigen/SparseCore>
 #include <gch/small_vector.hpp>
 
+#include "sleipnir/autodiff/complex.hpp"
 #include "sleipnir/autodiff/expression.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/gradient.hpp"
@@ -167,6 +168,115 @@ class Problem {
 
     for (auto& param : params) {
       param = parameter();
+    }
+
+    return params;
+  }
+
+  /// Creates a complex decision variable in the optimization problem.
+  ///
+  /// The real and imaginary parts are two real decision variables. Complex
+  /// decision variables have an initial value of zero.
+  ///
+  /// @return A complex decision variable in the optimization problem.
+  [[nodiscard]]
+  auto complex_decision_variable()
+    requires std::floating_point<Scalar>
+  {
+    return Complex<Scalar>{real_decision_variable(), real_decision_variable()};
+  }
+
+  /// Creates a column vector of complex decision variables in the
+  /// optimization problem.
+  ///
+  /// The real and imaginary parts of each entry are two real decision
+  /// variables. Complex decision variables have an initial value of zero.
+  ///
+  /// @param rows Number of vector rows.
+  /// @return A column vector of complex decision variables in the optimization
+  ///     problem.
+  [[nodiscard]]
+  auto complex_decision_variable(int rows)
+    requires std::floating_point<Scalar>
+  {
+    return ComplexVector<Scalar>{complex_decision_variable(rows, 1)};
+  }
+
+  /// Creates a matrix of complex decision variables in the optimization
+  /// problem.
+  ///
+  /// The real and imaginary parts of each entry are two real decision
+  /// variables. Complex decision variables have an initial value of zero.
+  ///
+  /// @param rows Number of matrix rows.
+  /// @param cols Number of matrix columns.
+  /// @return A matrix of complex decision variables in the optimization
+  ///     problem.
+  [[nodiscard]]
+  auto complex_decision_variable(int rows, int cols)
+    requires std::floating_point<Scalar>
+  {
+    m_decision_variables.reserve(m_decision_variables.size() + 2 * rows * cols);
+
+    ComplexMatrix<Scalar> vars{detail::empty, rows, cols};
+
+    for (auto& var : vars) {
+      var = complex_decision_variable();
+    }
+
+    return vars;
+  }
+
+  /// Creates a complex parameter in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// Complex parameters have an initial value of zero.
+  ///
+  /// @return A complex parameter in the optimization problem.
+  [[nodiscard]]
+  auto complex_parameter()
+    requires std::floating_point<Scalar>
+  {
+    return Complex<Scalar>{parameter(), parameter()};
+  }
+
+  /// Creates a column vector of complex parameters in the optimization
+  /// problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// Complex parameters have an initial value of zero.
+  ///
+  /// @param rows Number of vector rows.
+  /// @return A column vector of complex parameters in the optimization problem.
+  [[nodiscard]]
+  auto complex_parameter(int rows)
+    requires std::floating_point<Scalar>
+  {
+    return ComplexVector<Scalar>{complex_parameter(rows, 1)};
+  }
+
+  /// Creates a matrix of complex parameters in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// Complex parameters have an initial value of zero.
+  ///
+  /// @param rows Number of matrix rows.
+  /// @param cols Number of matrix columns.
+  /// @return A matrix of complex parameters in the optimization problem.
+  [[nodiscard]]
+  auto complex_parameter(int rows, int cols)
+    requires std::floating_point<Scalar>
+  {
+    ComplexMatrix<Scalar> params{detail::empty, rows, cols};
+
+    for (auto& param : params) {
+      param = complex_parameter();
     }
 
     return params;
