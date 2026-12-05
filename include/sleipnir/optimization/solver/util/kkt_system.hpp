@@ -51,7 +51,7 @@ class NewtonKKTSystem {
   /// @param g The cost function gradient.
   /// @return The step.
   NewtonStep<Scalar> solve(const SparseVector& g) const {
-    return NewtonStep<Scalar>{m_solver.solve(-g)};
+    return NewtonStep<Scalar>{m_solver.solve((-g).toDense())};
   }
 
   /// Returns the Hessian regularization factor from the last factorize().

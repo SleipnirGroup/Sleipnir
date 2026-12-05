@@ -78,19 +78,6 @@ class KKTSolver {
     }
   }
 
-  /// Solves the system of equations.
-  ///
-  /// @param rhs Right-hand side of the system.
-  /// @return The solution.
-  template <typename Rhs>
-  DenseVector solve(const Eigen::SparseMatrixBase<Rhs>& rhs) const {
-    if (m_use_sparse_solver) {
-      return m_sparse_solver.solve(rhs);
-    } else {
-      return m_dense_solver.solve(rhs);
-    }
-  }
-
   /// Returns the Hessian regularization factor.
   ///
   /// @return Hessian regularization factor.
