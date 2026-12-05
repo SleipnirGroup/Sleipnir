@@ -39,6 +39,7 @@ TEMPLATE_TEST_CASE("Problem decision variable - T init assign", "[Problem]",
   CHECK(x.value() == T(2));
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem decision variable - Complex init assign",
                    "[Problem]", FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -56,6 +57,7 @@ TEMPLATE_TEST_CASE("Problem decision variable - Complex init assign",
   x.set_value(C{T(3), T(-4)});
   CHECK(x.value() == C{T(3), T(-4)});
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem decision variable - Vector init assign",
                    "[Problem]", SCALAR_TYPES) {
@@ -79,6 +81,7 @@ TEMPLATE_TEST_CASE("Problem decision variable - Vector init assign",
   CHECK(y.value(1) == T(4));
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem decision variable - Complex vector init assign",
                    "[Problem]", FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -101,6 +104,7 @@ TEMPLATE_TEST_CASE("Problem decision variable - Complex vector init assign",
   CHECK(y.value(0) == C{T(3), T(0)});
   CHECK(y.value(1) == C{T(0), T(4)});
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem decision variable - Static matrix init assign",
                    "[Problem]", SCALAR_TYPES) {
@@ -147,6 +151,7 @@ TEMPLATE_TEST_CASE("Problem decision variable - Static matrix init assign",
         Eigen::Matrix<T, 3, 2>{{T(2), T(8)}, {T(2), T(10)}, {T(11), T(12)}});
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE(
     "Problem decision variable - Complex static matrix init assign",
     "[Problem]", FLOATING_POINT_SCALAR_TYPES) {
@@ -199,6 +204,7 @@ TEMPLATE_TEST_CASE(
                                             {C{T(2), T(-2)}, C{T(10), T(0)}},
                                             {C{T(11), T(3)}, C{T(12), T(0)}}});
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem decision variable - Dynamic matrix init assign",
                    "[Problem]", SCALAR_TYPES) {
@@ -242,6 +248,7 @@ TEMPLATE_TEST_CASE("Problem decision variable - Dynamic matrix init assign",
         Eigen::MatrixX<T>{{T(2), T(8)}, {T(2), T(10)}, {T(11), T(12)}});
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE(
     "Problem decision variable - Complex dynamic matrix init assign",
     "[Problem]", FLOATING_POINT_SCALAR_TYPES) {
@@ -292,6 +299,7 @@ TEMPLATE_TEST_CASE(
                                        {C{T(2), T(-2)}, C{T(10), T(0)}},
                                        {C{T(11), T(3)}, C{T(12), T(0)}}});
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem parameter - Init assign", "[Problem]",
                    SCALAR_TYPES) {
@@ -315,6 +323,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Init assign", "[Problem]",
   CHECK(P.value(1, 2) == T(6));
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem parameter - Complex init assign", "[Problem]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -339,6 +348,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex init assign", "[Problem]",
                              {C{T(4), T(0)}, C{T(5), T(0)}, C{T(6), T(-6)}}});
   CHECK(P.value(1, 2) == C{T(6), T(-6)});
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem parameter - Expression types", "[Problem]",
                    SCALAR_TYPES) {
@@ -374,6 +384,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Expression types", "[Problem]",
   CHECK(slp::if_else(p < T(1), x, T(2)).type() == NONLINEAR);
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem parameter - Complex expression types", "[Problem]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -405,6 +416,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex expression types", "[Problem]",
   CHECK(slp::pow(p, x).type() == NONLINEAR);
   CHECK(slp::if_else(slp::real(p) < T(1), x, T(2)).type() == NONLINEAR);
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem parameter - Not folded", "[Problem]",
                    SCALAR_TYPES) {
@@ -434,6 +446,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Not folded", "[Problem]",
   CHECK(function.value() == T(3) * sqrt(T(2)));
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem parameter - Complex not folded", "[Problem]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -464,6 +477,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex not folded", "[Problem]",
   // √(2i) = 1 + i
   CHECK_THAT(function.value(), WithinRel(C{T(3), T(3)}, T(4) * ε));
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem parameter - Resolve with new values", "[Problem]",
                    SCALAR_TYPES) {
@@ -495,6 +509,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Resolve with new values", "[Problem]",
   CHECK_THAT(x.value(), WithinAbs(T(3), solution_tolerance<T>(1)));
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem parameter - Complex resolve with new values",
                    "[Problem]", FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -526,6 +541,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex resolve with new values",
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
   CHECK_THAT(x.value(), WithinAbs(C{T(3), T(-1)}, solution_tolerance<T>(1)));
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem parameter - Jacobian updates", "[Problem]",
                    SCALAR_TYPES) {
@@ -549,6 +565,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Jacobian updates", "[Problem]",
   CHECK(Eigen::Matrix<T, 2, 2>{J.value()} == expected);
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem parameter - Complex Jacobian updates", "[Problem]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -574,6 +591,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex Jacobian updates", "[Problem]",
   expected = Eigen::Matrix<T, 2, 2>{{T(5), T(3)}, {T(-3), T(5)}};
   CHECK(Eigen::Matrix<T, 2, 2>{J.value()} == expected);
 }
+#endif
 
 TEMPLATE_TEST_CASE("Problem parameter - Hessian updates", "[Problem]",
                    SCALAR_TYPES) {
@@ -596,6 +614,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Hessian updates", "[Problem]",
   CHECK(Eigen::Matrix<T, 2, 2>{H.value()} == expected);
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("Problem parameter - Complex Hessian updates", "[Problem]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -620,3 +639,4 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex Hessian updates", "[Problem]",
   expected = Eigen::Matrix<T, 2, 2>{{T(10), T(6)}, {T(6), T(-10)}};
   CHECK(Eigen::Matrix<T, 2, 2>{H.value()} == expected);
 }
+#endif
