@@ -97,6 +97,7 @@ TEMPLATE_TEST_CASE("constraints - Equality constraint boolean comparison",
   }
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE(
     "constraints - Complex equality constraint boolean comparison",
     "[constraints]", FLOATING_POINT_SCALAR_TYPES) {
@@ -272,6 +273,7 @@ TEMPLATE_TEST_CASE(
   CHECK((V == C{T(0), T(0)}).constraints.size() == 4);
   CHECK((V == V.conj().conj()).constraints.size() == 4);
 }
+#endif
 
 // The solver treats a < constraint the same as a <= constraint, but the
 // boolean conversion distinguishes them
@@ -435,6 +437,7 @@ TEMPLATE_TEST_CASE("constraints - Equality constraint concatenation",
   CHECK_FALSE(bool{eqs});
 }
 
+#ifdef FLOATING_POINT_SCALAR_TYPES
 TEMPLATE_TEST_CASE("constraints - Complex equality constraint concatenation",
                    "[constraints]", FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -459,6 +462,7 @@ TEMPLATE_TEST_CASE("constraints - Complex equality constraint concatenation",
   CHECK_FALSE(bool{eq2});
   CHECK_FALSE(bool{eqs});
 }
+#endif
 
 TEMPLATE_TEST_CASE("constraints - Inequality constraint concatenation",
                    "[constraints]", SCALAR_TYPES) {

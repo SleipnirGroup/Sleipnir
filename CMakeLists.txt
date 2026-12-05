@@ -331,10 +331,15 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
         compiler_flags(${name})
         target_compile_definitions(
             ${name}
-            PRIVATE
-                SCALAR_TYPES=${sleipnir_test_scalar_types}
-                FLOATING_POINT_SCALAR_TYPES=${sleipnir_floating_point_test_scalar_types_joined}
+            PRIVATE SCALAR_TYPES=${sleipnir_test_scalar_types}
         )
+        if(sleipnir_floating_point_test_scalar_types)
+            target_compile_definitions(
+                ${name}
+                PRIVATE
+                    FLOATING_POINT_SCALAR_TYPES=${sleipnir_floating_point_test_scalar_types_joined}
+            )
+        endif()
         target_include_directories(
             ${name}
             PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/test/include
