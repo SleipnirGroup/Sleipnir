@@ -102,42 +102,31 @@ class SparseKKTSolver {
       m_lhs = lhs + regularization(δ, γ);
       factorize();
 
-      if (m_info == Eigen::Success) {
-        if (has_near_singular_pivot()) {
-          if (γ == Scalar(0)) {
-            // If there's a near-singular pivot and γ = 0, increase γ to
-            // potentially compensate for a rank-deficient equality constraint
-            // Jacobian
-            γ = γ_initial;
-          } else {
-            // If there's a near-singular pivot and γ > 0, increase δ and γ to
-            // move all pivots away from singularity
-            δ *= Scalar(10);
-            γ = std::min(γ * Scalar(10), γ_max);
-          }
-        } else if (m_solver.numNegative() > m_num_equality_constraints) {
-          // If there's too many negative eigenvalues, increase δ to add more
-          // positive eigenvalues
-          δ *= Scalar(10);
-        } else if (m_solver.numPositive() > m_num_decision_variables) {
-          // The KKT matrix has at least as many negative eigenvalues as
-          // equality constraints if γ > 0 (from the −γI block) or if the
-          // equality constraint Jacobian has full row rank. Too many positive
-          // eigenvalues can then only come from rounding error, so increase δ
-          // and γ to drive all eigenvalues away from zero.
-          δ *= Scalar(10);
-          γ = γ == Scalar(0) ? γ_initial : std::min(γ * Scalar(10), γ_max);
-        } else {
-          // If the inertia is ideal, report success
-          m_prev_δ = δ;
-          m_prev_γ = γ;
-          return *this;
-        }
-      } else {
-        // If the factorization failed, increase δ and γ to drive all
-        // eigenvalues away from zero
+      const bool singular =
+          m_info != Eigen::Success || has_near_singular_pivot();
+
+      if (singular && γ == Scalar(0)) {
+        // If the KKT matrix is singular and γ = 0, increase γ to potentially
+        // compensate for a rank-deficient equality constraint Jacobian
+        γ = γ_initial;
+      } else if (singular ||
+                 m_solver.numPositive() > m_num_decision_variables) {
+        // If the KKT matrix is singular or has too many positive eigenvalues,
+        // increase δ and γ to drive all eigenvalues away from zero. The latter
+        // can only come from rounding error when γ > 0 or Aₑ has full row
+        // rank, since each equality constraint then contributes a negative
+        // eigenvalue.
         δ *= Scalar(10);
         γ = γ == Scalar(0) ? γ_initial : std::min(γ * Scalar(10), γ_max);
+      } else if (m_solver.numNegative() > m_num_equality_constraints) {
+        // If there's too many negative eigenvalues, increase δ to add more
+        // positive eigenvalues
+        δ *= Scalar(10);
+      } else {
+        // If the inertia is ideal, report success
+        m_prev_δ = δ;
+        m_prev_γ = γ;
+        return *this;
       }
 
       // If the lhs perturbation is too high, report failure. This can be caused
