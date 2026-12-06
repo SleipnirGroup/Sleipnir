@@ -7,12 +7,10 @@
 #include <limits>
 
 #include <Eigen/Core>
-#include <Eigen/SparseCholesky>
 #include <Eigen/SparseCore>
 
-#include "sleipnir/optimization/solver/util/has_near_singular_pivot.hpp"
+#include "sleipnir/optimization/solver/util/equilibrated_ldlt.hpp"
 #include "sleipnir/optimization/solver/util/regularization_limits.hpp"
-#include "sleipnir/optimization/solver/util/ruiz_equilibration.hpp"
 
 namespace slp {
 
@@ -55,12 +53,6 @@ class SparseKKTSolver {
     // Regularization with zeros ensures the pattern analysis in the sparse
     // solver is reused by all factorizations
     m_lhs = lhs + regularization(Scalar(0), Scalar(0));
-
-    if (!m_analyzed_pattern) {
-      m_scaled_lhs = m_lhs;
-      m_solver.analyzePattern(m_scaled_lhs);
-      m_analyzed_pattern = true;
-    }
 
     // Threshold pivoting with 2x2 blocks is stable for indefinite matrices in
     // practice, so the unregularized system is accepted whenever its inertia is
@@ -111,7 +103,7 @@ class SparseKKTSolver {
         // compensate for a rank-deficient equality constraint Jacobian
         γ = γ_initial;
       } else if (singular ||
-                 m_solver.numPositive() > m_num_decision_variables) {
+                 m_solver.num_positive() > m_num_decision_variables) {
         // If the KKT matrix is singular or has too many positive eigenvalues,
         // increase δ and γ to drive all eigenvalues away from zero. The latter
         // can only come from rounding error when γ > 0 or Aₑ has full row
@@ -119,7 +111,7 @@ class SparseKKTSolver {
         // eigenvalue.
         δ *= Scalar(10);
         γ = γ == Scalar(0) ? γ_initial : std::min(γ * Scalar(10), γ_max);
-      } else if (m_solver.numNegative() > m_num_equality_constraints) {
+      } else if (m_solver.num_negative() > m_num_equality_constraints) {
         // If there's too many negative eigenvalues, increase δ to add more
         // positive eigenvalues
         δ *= Scalar(10);
@@ -184,19 +176,12 @@ class SparseKKTSolver {
   Scalar constraint_jacobian_regularization() const { return m_prev_γ; }
 
  private:
-  using Solver = Eigen::MultifrontalLDLT<SparseMatrix, Eigen::Lower>;
+  using Solver = EquilibratedLDLT<Scalar>;
 
   Solver m_solver;
-  bool m_analyzed_pattern = false;
 
   /// The most recently factorized KKT matrix's lower triangle.
   SparseMatrix m_lhs;
-
-  /// The lower triangle of S lhs S, where S is the equilibration.
-  SparseMatrix m_scaled_lhs;
-
-  /// The equilibration S.
-  RuizEquilibration<Scalar> m_equilibration;
 
   Eigen::ComputationInfo m_info = Eigen::Success;
 
@@ -213,28 +198,14 @@ class SparseKKTSolver {
   Scalar m_prev_γ{0};
 
   /// Factorizes the KKT matrix in m_lhs.
-  ///
-  /// The pivot tests compare a column's entries with each other, so a large
-  /// entry in a row that isn't fully summed yet (e.g., a timestep variable
-  /// shared by every dynamics constraint) can delay pivots all the way up the
-  /// elimination tree. To avoid that, this factors S lhs S, where S is a Ruiz
-  /// equilibration.
-  void factorize() {
-    m_equilibration.compute(m_lhs);
-    m_equilibration.apply(m_lhs, m_scaled_lhs);
-    m_solver.factorize(m_scaled_lhs);
-    m_info = m_solver.info();
-  }
+  void factorize() { m_info = m_solver.compute(m_lhs).info(); }
 
   /// Solves the system of equations with the most recent factorization.
   ///
   /// @param rhs Right-hand side of the system.
   /// @return The solution.
   DenseVector solve_factorized(const DenseVector& rhs) const {
-    const auto& S = m_equilibration.scale();
-    DenseVector x = m_solver.solve(rhs.cwiseProduct(S));
-    x.array() *= S.array();
-    return x;
+    return m_solver.solve(rhs);
   }
 
   /// Returns whether the most recently factorized KKT matrix has the ideal
@@ -244,8 +215,8 @@ class SparseKKTSolver {
   ///     inertia.
   bool has_ideal_inertia() const {
     return !has_near_singular_pivot() &&
-           m_solver.numPositive() == m_num_decision_variables &&
-           m_solver.numNegative() == m_num_equality_constraints;
+           m_solver.num_positive() == m_num_decision_variables &&
+           m_solver.num_negative() == m_num_equality_constraints;
   }
 
   /// Returns whether the most recent factorization of the KKT matrix has a
@@ -254,29 +225,8 @@ class SparseKKTSolver {
   /// @return Whether the most recent factorization of the KKT matrix has a
   ///     near-singular pivot.
   bool has_near_singular_pivot() const {
-    // The solver factorizes P S lhs S Pᵀ = L D Lᵀ, where S = diag(scale). Let s
-    // be the scale in pivot order. Then
-    //
-    //   P lhs Pᵀ = (s⁻¹ L s)(s⁻¹ D s⁻¹)(s⁻¹ L s)ᵀ
-    //
-    // is an LDLᵀ factorization of lhs with the same pivot blocks, so lhs's
-    // pivots are Dᵢⱼ/(sᵢsⱼ).
-    const int n = m_solver.vectorD().size();
-    const DenseVector s =
-        m_equilibration.scale()(m_solver.permutationPinv().indices());
-
-    // Dₖₖ /= sₖ²
-    const DenseVector D = m_solver.vectorD().cwiseQuotient(s.cwiseAbs2());
-
-    // Dₖ₊₁,ₖ /= sₖsₖ₊₁
-    DenseVector D_sub = m_solver.subDiagonal();
-    if (n > 1) {
-      D_sub.head(n - 1).array() /=
-          s.head(n - 1).array() * s.tail(n - 1).array();
-    }
-
-    return slp::has_near_singular_pivot(
-        D, D_sub, near_singular_pivot_threshold<Scalar>());
+    return m_solver.has_near_singular_pivot(
+        near_singular_pivot_threshold<Scalar>());
   }
 
   /// Returns regularization matrix.
