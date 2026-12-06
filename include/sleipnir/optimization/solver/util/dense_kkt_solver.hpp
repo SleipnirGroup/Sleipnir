@@ -46,14 +46,66 @@ class DenseKKTSolver {
   /// @param lhs Left-hand side of the system.
   /// @return The factorization.
   DenseKKTSolver& compute(const DenseMatrix& lhs) {
+    factorize(lhs, m_prev_δ);
+    return *this;
+  }
+
+  /// Solves the system of equations.
+  ///
+  /// @param rhs Right-hand side of the system.
+  /// @return The solution.
+  DenseVector solve(const DenseVector& rhs) const {
+    DenseVector x = m_solver.solve(rhs);
+    iterative_refinement(
+        m_solver, m_lhs.template selfadjointView<Eigen::Lower>(), x, rhs);
+    return x;
+  }
+
+  /// Returns the Hessian regularization factor.
+  ///
+  /// @return Hessian regularization factor.
+  Scalar hessian_regularization() const { return m_prev_δ; }
+
+  /// Returns the constraint Jacobian regularization factor.
+  ///
+  /// @return Constraint Jacobian regularization factor.
+  Scalar constraint_jacobian_regularization() const { return m_prev_γ; }
+
+ private:
+  Eigen::BunchKaufman<DenseMatrix> m_solver;
+
+  /// The most recently factorized KKT matrix's lower triangle.
+  DenseMatrix m_lhs;
+
+  Eigen::ComputationInfo m_info = Eigen::Success;
+
+  /// The number of decision variables in the system.
+  int m_num_decision_variables = 0;
+
+  /// The number of equality constraints in the system.
+  int m_num_equality_constraints = 0;
+
+  /// The Hessian regularization factor of the most recent factorization.
+  Scalar m_prev_δ{0};
+
+  /// The equality constraint Jacobian regularization factor of the most recent
+  /// factorization.
+  Scalar m_prev_γ{0};
+
+  /// Factorizes lhs, regularizing it until it has the ideal inertia.
+  ///
+  /// @param lhs Left-hand side of the system.
+  /// @param prev_δ The Hessian regularization factor of the previous
+  ///     compute(). The search for δ starts below it.
+  void factorize(const DenseMatrix& lhs, Scalar prev_δ) {
     // Bunch-Kaufman pivoting is backward stable for indefinite matrices, so the
     // unregularized system is accepted whenever its inertia is ideal
     m_lhs = lhs;
-    factorize();
+    m_info = m_solver.compute(m_lhs).info();
     if (m_info == Eigen::Success && has_ideal_inertia()) {
       m_prev_δ = Scalar(0);
       m_prev_γ = Scalar(0);
-      return *this;
+      return;
     }
 
     // We'll give lhs the correct inertia by adding [δI, 0; 0, −γI] where δ and
@@ -76,8 +128,8 @@ class DenseKKTSolver {
     // small a δ makes the matrix ill-conditioned, which amplifies the
     // factorization's rounding error in the solution, and eventually makes the
     // factorization's pivots near-singular.
-    Scalar δ = m_prev_δ == Scalar(0) ? Scalar(1e-4)
-                                     : std::max(m_prev_δ / Scalar(2), δ_min);
+    Scalar δ = prev_δ == Scalar(0) ? Scalar(1e-4)
+                                   : std::max(prev_δ / Scalar(2), δ_min);
 
     // Start γ at zero to avoid distorting the equality constraint Jacobian. It
     // only needs to be nonzero if the Jacobian turns out to be rank-deficient.
@@ -85,7 +137,7 @@ class DenseKKTSolver {
 
     while (true) {
       m_lhs = lhs + regularization(δ, γ);
-      factorize();
+      m_info = m_solver.compute(m_lhs).info();
 
       const bool singular =
           m_info != Eigen::Success || has_near_singular_pivot();
@@ -111,7 +163,7 @@ class DenseKKTSolver {
         // If the inertia is ideal, report success
         m_prev_δ = δ;
         m_prev_γ = γ;
-        return *this;
+        return;
       }
 
       // If the lhs perturbation is too high, report failure. This can be caused
@@ -120,56 +172,10 @@ class DenseKKTSolver {
         m_info = Eigen::NumericalIssue;
         m_prev_δ = δ;
         m_prev_γ = γ;
-        return *this;
+        return;
       }
     }
   }
-
-  /// Solves the system of equations.
-  ///
-  /// @param rhs Right-hand side of the system.
-  /// @return The solution.
-  DenseVector solve(const DenseVector& rhs) const {
-    DenseVector x = m_solver.solve(rhs);
-    iterative_refinement(
-        m_solver, m_lhs.template selfadjointView<Eigen::Lower>(), x, rhs);
-    return x;
-  }
-
-  /// Returns the Hessian regularization factor.
-  ///
-  /// @return Hessian regularization factor.
-  Scalar hessian_regularization() const { return m_prev_δ; }
-
-  /// Returns the constraint Jacobian regularization factor.
-  ///
-  /// @return Constraint Jacobian regularization factor.
-  Scalar constraint_jacobian_regularization() const { return m_prev_γ; }
-
- private:
-  using Solver = Eigen::BunchKaufman<DenseMatrix>;
-
-  Solver m_solver;
-
-  /// The most recently factorized KKT matrix's lower triangle.
-  DenseMatrix m_lhs;
-
-  Eigen::ComputationInfo m_info = Eigen::Success;
-
-  /// The number of decision variables in the system.
-  int m_num_decision_variables = 0;
-
-  /// The number of equality constraints in the system.
-  int m_num_equality_constraints = 0;
-
-  /// The value of δ from the previous run of compute().
-  Scalar m_prev_δ{0};
-
-  /// The value of γ from the previous run of compute().
-  Scalar m_prev_γ{0};
-
-  /// Factorizes the KKT matrix in m_lhs.
-  void factorize() { m_info = m_solver.compute(m_lhs).info(); }
 
   /// Returns whether the most recently factorized KKT matrix has the ideal
   /// inertia.

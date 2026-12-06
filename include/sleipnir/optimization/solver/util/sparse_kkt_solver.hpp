@@ -49,18 +49,70 @@ class SparseKKTSolver {
   /// @param lhs Left-hand side of the system.
   /// @return The factorization.
   SparseKKTSolver& compute(const SparseMatrix& lhs) {
-    // Regularization with zeros ensures the pattern analysis in the sparse
-    // solver is reused by all factorizations
-    m_lhs = lhs + regularization(Scalar(0), Scalar(0));
+    // Regularization with zeros gives every regularized matrix the same
+    // sparsity pattern, so all factorizations reuse the first pattern analysis
+    factorize(lhs + regularization(Scalar(0), Scalar(0)), m_prev_δ);
+    return *this;
+  }
 
+  /// Solves the system of equations.
+  ///
+  /// @param rhs Right-hand side of the system.
+  /// @return The solution.
+  DenseVector solve(const DenseVector& rhs) const {
+    DenseVector x = m_solver.solve(rhs);
+    iterative_refinement(
+        m_solver, m_lhs.template selfadjointView<Eigen::Lower>(), x, rhs);
+    return x;
+  }
+
+  /// Returns the Hessian regularization factor.
+  ///
+  /// @return Hessian regularization factor.
+  Scalar hessian_regularization() const { return m_prev_δ; }
+
+  /// Returns the constraint Jacobian regularization factor.
+  ///
+  /// @return Constraint Jacobian regularization factor.
+  Scalar constraint_jacobian_regularization() const { return m_prev_γ; }
+
+ private:
+  EquilibratedLDLT<Scalar> m_solver;
+
+  /// The most recently factorized KKT matrix's lower triangle.
+  SparseMatrix m_lhs;
+
+  Eigen::ComputationInfo m_info = Eigen::Success;
+
+  /// The number of decision variables in the system.
+  int m_num_decision_variables = 0;
+
+  /// The number of equality constraints in the system.
+  int m_num_equality_constraints = 0;
+
+  /// The Hessian regularization factor of the most recent factorization.
+  Scalar m_prev_δ{0};
+
+  /// The equality constraint Jacobian regularization factor of the most recent
+  /// factorization.
+  Scalar m_prev_γ{0};
+
+  /// Factorizes lhs, regularizing it until it has the ideal inertia.
+  ///
+  /// @param lhs Left-hand side of the system, with explicit zeros on any
+  ///     diagonal entries missing from its sparsity pattern.
+  /// @param prev_δ The Hessian regularization factor of the previous
+  ///     compute(). The search for δ starts below it.
+  void factorize(const SparseMatrix& lhs, Scalar prev_δ) {
     // Threshold pivoting with 2x2 blocks is stable for indefinite matrices in
     // practice, so the unregularized system is accepted whenever its inertia is
     // ideal
-    factorize();
+    m_lhs = lhs;
+    m_info = m_solver.compute(m_lhs).info();
     if (m_info == Eigen::Success && has_ideal_inertia()) {
       m_prev_δ = Scalar(0);
       m_prev_γ = Scalar(0);
-      return *this;
+      return;
     }
 
     // We'll give lhs the correct inertia by adding [δI, 0; 0, −γI] where δ and
@@ -83,8 +135,8 @@ class SparseKKTSolver {
     // small a δ makes the matrix ill-conditioned, which amplifies the
     // factorization's rounding error in the solution, and eventually makes the
     // factorization's pivots near-singular.
-    Scalar δ = m_prev_δ == Scalar(0) ? Scalar(1e-4)
-                                     : std::max(m_prev_δ / Scalar(2), δ_min);
+    Scalar δ = prev_δ == Scalar(0) ? Scalar(1e-4)
+                                   : std::max(prev_δ / Scalar(2), δ_min);
 
     // Start γ at zero to avoid distorting the equality constraint Jacobian. It
     // only needs to be nonzero if the Jacobian turns out to be rank-deficient.
@@ -92,7 +144,7 @@ class SparseKKTSolver {
 
     while (true) {
       m_lhs = lhs + regularization(δ, γ);
-      factorize();
+      m_info = m_solver.compute(m_lhs).info();
 
       const bool singular =
           m_info != Eigen::Success || has_near_singular_pivot();
@@ -118,7 +170,7 @@ class SparseKKTSolver {
         // If the inertia is ideal, report success
         m_prev_δ = δ;
         m_prev_γ = γ;
-        return *this;
+        return;
       }
 
       // If the lhs perturbation is too high, report failure. This can be caused
@@ -127,56 +179,10 @@ class SparseKKTSolver {
         m_info = Eigen::NumericalIssue;
         m_prev_δ = δ;
         m_prev_γ = γ;
-        return *this;
+        return;
       }
     }
   }
-
-  /// Solves the system of equations.
-  ///
-  /// @param rhs Right-hand side of the system.
-  /// @return The solution.
-  DenseVector solve(const DenseVector& rhs) const {
-    DenseVector x = m_solver.solve(rhs);
-    iterative_refinement(
-        m_solver, m_lhs.template selfadjointView<Eigen::Lower>(), x, rhs);
-    return x;
-  }
-
-  /// Returns the Hessian regularization factor.
-  ///
-  /// @return Hessian regularization factor.
-  Scalar hessian_regularization() const { return m_prev_δ; }
-
-  /// Returns the constraint Jacobian regularization factor.
-  ///
-  /// @return Constraint Jacobian regularization factor.
-  Scalar constraint_jacobian_regularization() const { return m_prev_γ; }
-
- private:
-  using Solver = EquilibratedLDLT<Scalar>;
-
-  Solver m_solver;
-
-  /// The most recently factorized KKT matrix's lower triangle.
-  SparseMatrix m_lhs;
-
-  Eigen::ComputationInfo m_info = Eigen::Success;
-
-  /// The number of decision variables in the system.
-  int m_num_decision_variables = 0;
-
-  /// The number of equality constraints in the system.
-  int m_num_equality_constraints = 0;
-
-  /// The value of δ from the previous run of compute().
-  Scalar m_prev_δ{0};
-
-  /// The value of γ from the previous run of compute().
-  Scalar m_prev_γ{0};
-
-  /// Factorizes the KKT matrix in m_lhs.
-  void factorize() { m_info = m_solver.compute(m_lhs).info(); }
 
   /// Returns whether the most recently factorized KKT matrix has the ideal
   /// inertia.
