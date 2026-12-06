@@ -28,8 +28,8 @@ https://en.wikipedia.org/wiki/Automatic_differentiation#Beyond_forward_and_rever
 We want to solve the following optimization problem.
 
 ```
-   min f(x)
-    x
+  min f(x)
+   x
 ```
 
 where f(x) is the cost function.
