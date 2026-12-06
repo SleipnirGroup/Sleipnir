@@ -3,13 +3,12 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
-#include <limits>
 
 #include <Eigen/Cholesky>
 #include <Eigen/Core>
 
 #include "sleipnir/optimization/solver/util/has_near_singular_pivot.hpp"
+#include "sleipnir/optimization/solver/util/iterative_refinement.hpp"
 #include "sleipnir/optimization/solver/util/regularization_limits.hpp"
 
 namespace slp {
@@ -130,31 +129,10 @@ class DenseKKTSolver {
   ///
   /// @param rhs Right-hand side of the system.
   /// @return The solution.
-  template <typename Rhs>
-  DenseVector solve(const Eigen::MatrixBase<Rhs>& rhs) const {
-    using std::pow;
-
-    DenseVector x = solve_factorized(rhs);
-
-    // The factorization is backward stable, but the matrix's conditioning
-    // amplifies its rounding error in the solution, so apply iterative
-    // refinement with the same factorization
-    constexpr int max_refinement_steps = 3;
-
-    // Stop once the relative residual is ε^(3/4), which is halfway (on a log
-    // scale) between the solver's default tolerance of √ε and the
-    // factorization's rounding error floor of a small multiple of ε
-    const Scalar refinement_tolerance =
-        pow(std::numeric_limits<Scalar>::epsilon(), Scalar(0.75));
-
-    for (int i = 0; i < max_refinement_steps; ++i) {
-      DenseVector r = rhs - m_lhs.template selfadjointView<Eigen::Lower>() * x;
-      if (r.norm() <= refinement_tolerance * rhs.norm()) {
-        break;
-      }
-      x += solve_factorized(r);
-    }
-
+  DenseVector solve(const DenseVector& rhs) const {
+    DenseVector x = m_solver.solve(rhs);
+    iterative_refinement(
+        m_solver, m_lhs.template selfadjointView<Eigen::Lower>(), x, rhs);
     return x;
   }
 
@@ -192,14 +170,6 @@ class DenseKKTSolver {
 
   /// Factorizes the KKT matrix in m_lhs.
   void factorize() { m_info = m_solver.compute(m_lhs).info(); }
-
-  /// Solves the system of equations with the most recent factorization.
-  ///
-  /// @param rhs Right-hand side of the system.
-  /// @return The solution.
-  DenseVector solve_factorized(const DenseVector& rhs) const {
-    return m_solver.solve(rhs);
-  }
 
   /// Returns whether the most recently factorized KKT matrix has the ideal
   /// inertia.

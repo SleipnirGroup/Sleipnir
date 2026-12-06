@@ -1,0 +1,53 @@
+// Copyright (c) Sleipnir contributors
+
+#pragma once
+
+#include <cmath>
+#include <limits>
+
+#include <Eigen/Core>
+
+namespace slp {
+
+/// Applies iterative refinement to a solution of A x = b.
+///
+/// A stable factorization's rounding error is amplified in the solution by A's
+/// conditioning. Each refinement step solves for the residual with the same
+/// factorization and adds the correction to x.
+///
+/// @tparam Solver Factorization type with a solve() member function.
+/// @tparam Matrix Dense or sparse matrix type, or a view of one.
+/// @param[in] solver Factorization of A.
+/// @param[in] A The system matrix.
+/// @param[in,out] x The solution to refine.
+/// @param[in] b Right-hand side.
+/// @return The 2-norm of the refined solution's residual.
+template <typename Solver, typename Matrix>
+typename Matrix::Scalar iterative_refinement(
+    const Solver& solver, const Matrix& A,
+    Eigen::VectorX<typename Matrix::Scalar>& x,
+    const Eigen::VectorX<typename Matrix::Scalar>& b) {
+  using Scalar = typename Matrix::Scalar;
+  using std::pow;
+
+  constexpr int max_refinement_steps = 3;
+
+  // Stop refinement once the relative residual is ε^(3/4), which is halfway (on
+  // a log scale) between the solver's default tolerance of √ε and the
+  // factorization's rounding error floor of a small multiple of ε
+  const Scalar max_residual_norm =
+      pow(std::numeric_limits<Scalar>::epsilon(), Scalar(0.75)) * b.norm();
+
+  Eigen::VectorX<Scalar> r = b - A * x;
+  for (int i = 0; i < max_refinement_steps; ++i) {
+    if (r.norm() <= max_residual_norm) {
+      break;
+    }
+    x += solver.solve(r);
+    r = b - A * x;
+  }
+
+  return r.norm();
+}
+
+}  // namespace slp
