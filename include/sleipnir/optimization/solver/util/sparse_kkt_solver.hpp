@@ -10,6 +10,7 @@
 #include <Eigen/SparseCholesky>
 #include <Eigen/SparseCore>
 
+#include "sleipnir/optimization/solver/util/has_near_singular_pivot.hpp"
 #include "sleipnir/optimization/solver/util/regularization_limits.hpp"
 #include "sleipnir/optimization/solver/util/ruiz_equilibration.hpp"
 
@@ -253,60 +254,29 @@ class SparseKKTSolver {
   /// @return Whether the most recent factorization of the KKT matrix has a
   ///     near-singular pivot.
   bool has_near_singular_pivot() const {
-    using std::abs;
-    using std::hypot;
+    // The solver factorizes P S lhs S Pᵀ = L D Lᵀ, where S = diag(scale). Let s
+    // be the scale in pivot order. Then
+    //
+    //   P lhs Pᵀ = (s⁻¹ L s)(s⁻¹ D s⁻¹)(s⁻¹ L s)ᵀ
+    //
+    // is an LDLᵀ factorization of lhs with the same pivot blocks, so lhs's
+    // pivots are Dᵢⱼ/(sᵢsⱼ).
+    const int n = m_solver.vectorD().size();
+    const DenseVector s =
+        m_equilibration.scale()(m_solver.permutationPinv().indices());
 
-    const Scalar threshold = near_singular_pivot_threshold<Scalar>();
+    // Dₖₖ /= sₖ²
+    const DenseVector D = m_solver.vectorD().cwiseQuotient(s.cwiseAbs2());
 
-    const auto& D = m_solver.vectorD();
-    const auto& D_sub = m_solver.subDiagonal();
-    const auto& rows = m_solver.permutationPinv().indices();
-    const auto& S = m_equilibration.scale();
-
-    // This treats NaN as near zero
-    auto is_near_zero = [&](Scalar λ) { return !(abs(λ) > threshold); };
-
-    // Check each of D's 1x1 and 2x2 pivots for near-singularity
-    for (int k = 0; k < D.size(); ++k) {
-      const Scalar s = S[rows[k]];
-      if (D_sub[k] != Scalar(0)) {
-        const Scalar s_next = S[rows[k + 1]];
-
-        // The eigenvalues of the 2x2 block [a  b; b  c] are the roots of its
-        // characteristic polynomial.
-        //
-        //   det([a − λ  b; b  c − λ]) = (a − λ)(c − λ) − b²
-        //                             = λ² − (a + c)λ + (ac − b²)
-        //
-        //   λ = (a + c)/2 ± r where r = √(((a − c)/2)² + b²)
-        //
-        // Let λ₁ be the root farther from zero, so only the other root λ₂ needs
-        // checking. λ₁'s two terms have the same sign, so it has no
-        // cancellation. The two terms of λ₂ have opposite signs, so λ₂ loses
-        // accuracy if |a| >> |c|. Instead, compute λ₂ from λ₁ and the product
-        // of the roots.
-        //
-        //   λ₁λ₂ = ((a + c)/2 + r)((a + c)/2 − r)
-        //   λ₂ = (a/λ₁)c − (b/λ₁)b
-        //
-        // The factorization is of S lhs S, so we unscale D's entries by S so
-        // the threshold is applied to lhs's pivots instead.
-        const Scalar a = D[k] / (s * s);
-        const Scalar b = D_sub[k] / (s * s_next);
-        const Scalar c = D[k + 1] / (s_next * s_next);
-        const Scalar mid = (a + c) / Scalar(2);
-        const Scalar r = hypot((a - c) / Scalar(2), abs(b));
-        const Scalar λ = mid >= Scalar(0) ? mid + r : mid - r;
-        if (is_near_zero((a / λ) * c - (b / λ) * b)) {
-          return true;
-        }
-        ++k;
-      } else if (is_near_zero(D[k] / (s * s))) {
-        return true;
-      }
+    // Dₖ₊₁,ₖ /= sₖsₖ₊₁
+    DenseVector D_sub = m_solver.subDiagonal();
+    if (n > 1) {
+      D_sub.head(n - 1).array() /=
+          s.head(n - 1).array() * s.tail(n - 1).array();
     }
 
-    return false;
+    return slp::has_near_singular_pivot(
+        D, D_sub, near_singular_pivot_threshold<Scalar>());
   }
 
   /// Returns regularization matrix.
