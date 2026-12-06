@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <limits>
+#include <utility>
 
 #include <Eigen/Core>
 
@@ -39,15 +40,27 @@ typename Matrix::Scalar iterative_refinement(
       pow(std::numeric_limits<Scalar>::epsilon(), Scalar(0.75)) * b.norm();
 
   Eigen::VectorX<Scalar> r = b - A * x;
+  Scalar r_norm = r.norm();
   for (int i = 0; i < max_refinement_steps; ++i) {
-    if (r.norm() <= max_residual_norm) {
+    if (r_norm <= max_residual_norm) {
       break;
     }
-    x += solver.solve(r);
-    r = b - A * x;
+
+    Eigen::VectorX<Scalar> x_new = x + solver.solve(r);
+    Eigen::VectorX<Scalar> r_new = b - A * x_new;
+    const Scalar r_new_norm = r_new.norm();
+
+    // A NaN residual fails this test
+    if (!(r_new_norm < r_norm)) {
+      break;
+    }
+
+    x = std::move(x_new);
+    r = std::move(r_new);
+    r_norm = r_new_norm;
   }
 
-  return r.norm();
+  return r_norm;
 }
 
 }  // namespace slp
