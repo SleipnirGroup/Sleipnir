@@ -385,11 +385,11 @@ Local infeasibility is only declared when the feasibility restoration phase conv
 
 ## Problem scaling
 
-Sleipnir scales the cost and constraints to improve numerical stability. The cost and each constraint are scaled so that the largest gradient component at the starting point is at most `g_max`. For an initial point `x₀`, define
+Sleipnir scales the cost and constraints to improve numerical stability. The cost and each constraint are scaled so that the largest gradient component at the starting point is at most `gₘₐₓ`. For an initial point `x₀`, define
 
 ```
-  d_f    = min(1, g_max / ‖∇f(x₀)‖_∞)
-  d_c[j] = min(1, g_max / ‖∇c_j(x₀)‖_∞)
+  d_f    = min(1, gₘₐₓ / ‖∇f(x₀)‖_∞)
+  d_c[j] = min(1, gₘₐₓ / ‖∇cⱼ(x₀)‖_∞)
 ```
 
 where `D_c = diag(d_c)` and `A = ∂c/∂x` is the constraint Jacobian. The scaled Lagrangian is:
@@ -414,11 +414,11 @@ Recall that the original KKT matrix is:
 Scaling the KKT matrix for this problem gives:
 
 ```
-  [D_x⁻¹ ∇²ₓₓL D_x⁻¹  D_x⁻¹ Aᵀ D_c]
-  [   D_c A D_x⁻¹          0      ]
+  [Dₓ⁻¹ ∇²ₓₓL Dₓ⁻¹  Dₓ⁻¹ Aᵀ D_c]
+  [  D_c A Dₓ⁻¹          0     ]
 ```
 
-With `D_x = I`, this reduces to:
+With `Dₓ = I`, this reduces to:
 
 ```
   [∇²ₓₓL  Aᵀ D_c]
