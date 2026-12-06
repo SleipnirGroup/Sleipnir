@@ -15,27 +15,25 @@
 namespace slp {
 
 /// LDLT factorization of a symmetric sparse matrix A stored as its lower
-/// triangle, computed as the factorization of S A S where S is a Ruiz
-/// equilibration.
+/// triangle.
 ///
 /// @tparam Scalar Scalar type.
 template <typename Scalar>
-class EquilibratedLDLT {
+class SparseLDLT {
  public:
   /// Type alias for dense vector.
   using DenseVector = Eigen::VectorX<Scalar>;
   /// Type alias for sparse matrix.
   using SparseMatrix = Eigen::SparseMatrix<Scalar>;
 
-  /// Constructs an EquilibratedLDLT instance.
-  EquilibratedLDLT() {
+  /// Constructs a SparseLDLT instance.
+  SparseLDLT() {
     using std::sqrt;
 
-    // A √ε threshold accepts the tiny pivots that occur in KKT matrices when
-    // the Hessian is negligible relative to the constraint Jacobian. Each grows
-    // entries of L by up to 1/√ε, so the factorization typically keeps about
-    // half the digits. That's accurate enough for iterative refinement to
-    // converge and recover the rest.
+    // A √ε threshold accepts tiny pivots. Each grows entries of L by up to
+    // 1/√ε, so the factorization typically keeps about half the digits. That's
+    // accurate enough for iterative refinement to converge and recover the
+    // rest.
     m_solver.setPivotThreshold(sqrt(std::numeric_limits<Scalar>::epsilon()));
   }
 
@@ -46,7 +44,7 @@ class EquilibratedLDLT {
   ///
   /// @param lower The matrix's lower triangle.
   /// @return The factorization.
-  EquilibratedLDLT& compute(const SparseMatrix& lower) {
+  SparseLDLT& compute(const SparseMatrix& lower) {
     if (!m_analyzed_pattern) {
       m_scaled = lower;
       m_solver.analyzePattern(m_scaled);
