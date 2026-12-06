@@ -3,14 +3,15 @@
 #pragma once
 
 #include <algorithm>
+#include <limits>
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
 
 #include "sleipnir/optimization/solver/util/dense_ldlt.hpp"
 #include "sleipnir/optimization/solver/util/iterative_refinement.hpp"
-#include "sleipnir/optimization/solver/util/regularization_limits.hpp"
 #include "sleipnir/optimization/solver/util/sparse_ldlt.hpp"
+#include "sleipnir/util/consteval_math.hpp"
 
 namespace slp {
 
@@ -101,6 +102,46 @@ class KKTSolver {
   Scalar constraint_jacobian_regularization() const { return m_prev_γ; }
 
  private:
+  /// The minimum nonzero Hessian regularization.
+  ///
+  /// This value keeps regularized pivots well above the near-singular pivot
+  /// threshold.
+  static constexpr Scalar δ_min =
+      consteval_sqrt(std::numeric_limits<Scalar>::epsilon()) / Scalar(100);
+
+  /// The minimum nonzero equality constraint Jacobian regularization.
+  ///
+  /// γ is bounded on both sides:
+  ///
+  ///   * From below by rounding. A dual pivot is −γ − aᵀD⁻¹a, where a is the
+  ///     constraint's row of the Jacobian, so γ smaller than the rounding error
+  ///     in aᵀD⁻¹a has no effect. Below about 100ε in double, nearly dependent
+  ///     constraints produce exact zero pivots.
+  ///   * From above by the distortion of the equality constraint Jacobian,
+  ///     which degrades steps once γ is around 1e-7 to 1e-6 regardless of
+  ///     Scalar.
+  ///
+  /// The upper bound doesn't scale with ε, so the window is narrow for float
+  /// (about 0.25ε to 2.5ε) and wide for double (about 100ε to 1e-8). This value
+  /// falls inside both windows.
+  static constexpr Scalar γ_min =
+      consteval_sqrt(std::numeric_limits<Scalar>::epsilon()) / Scalar(3000);
+
+  /// The largest LDLT pivot magnitude counted as near-singular. A 2x2 pivot's
+  /// magnitude is the smallest magnitude of its eigenvalues.
+  ///
+  /// The threshold must be below the regularized pivots, or the regularization
+  /// can never fix the inertia. For float, ε exceeds γ_min.
+  static constexpr Scalar near_singular_pivot_threshold =
+      std::min(std::numeric_limits<Scalar>::epsilon(), γ_min / Scalar(100));
+
+  /// The maximum equality constraint Jacobian regularization.
+  ///
+  /// Larger values than this distort the equality constraint Jacobian more than
+  /// they help a rank-deficient one.
+  static constexpr Scalar γ_max =
+      consteval_sqrt(std::numeric_limits<Scalar>::epsilon());
+
   bool m_use_sparse_solver;
 
   SparseLDLT<Scalar> m_sparse_solver;
@@ -147,16 +188,6 @@ class KKTSolver {
       return;
     }
 
-    // The minimum nonzero Hessian regularization
-    const Scalar δ_min = min_hessian_regularization<Scalar>();
-
-    // The maximum constraint regularization. Larger values distort the equality
-    // constraint Jacobian more than they help a rank-deficient one.
-    const Scalar γ_max = max_constraint_regularization<Scalar>();
-
-    // The initial nonzero constraint regularization
-    const Scalar γ_initial = min_constraint_regularization<Scalar>();
-
     // If the previous δ was zero, attempt a small value. Otherwise, attempt a
     // smaller value than the previous δ so δ trends downward. δ has a floor
     // because when regularization is needed, δ is the only curvature in some
@@ -185,14 +216,14 @@ class KKTSolver {
 
       m_info = solver.compute(factorized_lhs).info();
 
-      const bool singular = m_info != Eigen::Success ||
-                            solver.has_near_singular_pivot(
-                                near_singular_pivot_threshold<Scalar>());
+      const bool singular =
+          m_info != Eigen::Success ||
+          solver.has_near_singular_pivot(near_singular_pivot_threshold);
 
       if (singular && γ == Scalar(0)) {
         // If the KKT matrix is singular and γ = 0, increase γ to potentially
         // compensate for a rank-deficient equality constraint Jacobian
-        γ = γ_initial;
+        γ = γ_min;
       } else if (singular || solver.num_positive() > m_num_decision_variables) {
         // If the KKT matrix is singular or has too many positive eigenvalues,
         // increase δ and γ to drive all eigenvalues away from zero. The latter
@@ -200,7 +231,7 @@ class KKTSolver {
         // rank, since each equality constraint then contributes a negative
         // eigenvalue.
         δ *= Scalar(10);
-        γ = γ == Scalar(0) ? γ_initial : std::min(γ * Scalar(10), γ_max);
+        γ = γ == Scalar(0) ? γ_min : std::min(γ * Scalar(10), γ_max);
       } else if (solver.num_negative() > m_num_equality_constraints) {
         // If there's too many negative eigenvalues, increase δ to add more
         // positive eigenvalues
@@ -230,8 +261,7 @@ class KKTSolver {
   /// @return Whether the factorization of the KKT matrix has the ideal inertia.
   template <typename Solver>
   bool has_ideal_inertia(const Solver& solver) const {
-    return !solver.has_near_singular_pivot(
-               near_singular_pivot_threshold<Scalar>()) &&
+    return !solver.has_near_singular_pivot(near_singular_pivot_threshold) &&
            solver.num_positive() == m_num_decision_variables &&
            solver.num_negative() == m_num_equality_constraints;
   }

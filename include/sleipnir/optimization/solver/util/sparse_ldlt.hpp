@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include <cmath>
 #include <limits>
 
 #include <Eigen/Core>
@@ -11,6 +10,7 @@
 
 #include "sleipnir/optimization/solver/util/has_near_singular_pivot.hpp"
 #include "sleipnir/optimization/solver/util/ruiz_equilibration.hpp"
+#include "sleipnir/util/consteval_math.hpp"
 
 namespace slp {
 
@@ -28,13 +28,12 @@ class SparseLDLT {
 
   /// Constructs a SparseLDLT instance.
   SparseLDLT() {
-    using std::sqrt;
-
     // A √ε threshold accepts tiny pivots. Each grows entries of L by up to
     // 1/√ε, so the factorization typically keeps about half the digits. That's
     // accurate enough for iterative refinement to converge and recover the
     // rest.
-    m_solver.setPivotThreshold(sqrt(std::numeric_limits<Scalar>::epsilon()));
+    m_solver.setPivotThreshold(
+        consteval_sqrt(std::numeric_limits<Scalar>::epsilon()));
   }
 
   /// Computes the factorization of a matrix.

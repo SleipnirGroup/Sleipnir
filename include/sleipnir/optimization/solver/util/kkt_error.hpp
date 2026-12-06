@@ -3,7 +3,6 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <limits>
 
 #include <Eigen/Core>
@@ -13,6 +12,7 @@
 #include "sleipnir/optimization/solver/util/function_values.hpp"
 #include "sleipnir/optimization/solver/util/iterates.hpp"
 #include "sleipnir/optimization/solver/util/problem_scaling.hpp"
+#include "sleipnir/util/consteval_math.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions
 
@@ -56,8 +56,6 @@ Scalar kkt_error_inf_norm(const SQPIterates<Scalar>& iterates,
                           const SQPFunctionValues<Scalar>& function_values,
                           const SQPFirstDerivatives<Scalar>& first_derivatives,
                           Scalar tolerance) {
-  using std::pow;
-
   const auto& y = iterates.y;
   const auto& c_e = function_values.c_e;
   const auto& [g, A_e] = first_derivatives;
@@ -89,7 +87,8 @@ Scalar kkt_error_inf_norm(const SQPIterates<Scalar>& iterates,
                        .toDense()
                        .template lpNorm<Eigen::Infinity>();
 
-  Scalar s_d = std::max(Scalar(1), pow(ε, Scalar(0.625)) * ω / tolerance);
+  Scalar s_d =
+      std::max(Scalar(1), consteval_pow(ε, Scalar(0.625)) * ω / tolerance);
 
   // ‖∇f − Aₑᵀy‖_∞ / s_d
   // ‖cₑ‖_∞
@@ -138,8 +137,6 @@ Scalar kkt_error_inf_norm(const IPMIterates<Scalar>& iterates,
                           const IPMFunctionValues<Scalar>& function_values,
                           const IPMFirstDerivatives<Scalar>& first_derivatives,
                           Scalar μ, Scalar tolerance) {
-  using std::pow;
-
   const auto& [x, s, y, z] = iterates;
   const auto& [f, c_e, c_i] = function_values;
   const auto& [g, A_e, A_i] = first_derivatives;
@@ -174,7 +171,8 @@ Scalar kkt_error_inf_norm(const IPMIterates<Scalar>& iterates,
                        .toDense()
                        .template lpNorm<Eigen::Infinity>();
 
-  Scalar s_d = std::max(Scalar(1), pow(ε, Scalar(0.625)) * ω / tolerance);
+  Scalar s_d =
+      std::max(Scalar(1), consteval_pow(ε, Scalar(0.625)) * ω / tolerance);
 
   // s_c = max(sₘₐₓ, ‖z‖₁ / n) / sₘₐₓ
   //
