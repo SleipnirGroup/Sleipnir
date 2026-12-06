@@ -15,12 +15,6 @@ namespace slp {
 /// triangle, computed as the factorization of S A S where S is a Ruiz
 /// equilibration.
 ///
-/// The factorization accepts a diagonal pivot only if it's large relative to
-/// the other entries in its column. A large entry in a row that isn't fully
-/// summed yet (e.g., a timestep variable shared by every dynamics constraint)
-/// can make that test fail and delay pivots all the way up the elimination
-/// tree. Equilibrating A first avoids that.
-///
 /// @tparam Scalar Scalar type.
 template <typename Scalar>
 class EquilibratedLDLT {
@@ -64,6 +58,13 @@ class EquilibratedLDLT {
     DenseVector x = m_solver.solve(b.cwiseProduct(S));
     x.array() *= S.array();
     return x;
+  }
+
+  /// Sets the pivot threshold used by subsequent factorizations.
+  ///
+  /// @param threshold The pivot threshold.
+  void set_pivot_threshold(Scalar threshold) {
+    m_solver.setPivotThreshold(threshold);
   }
 
   /// Returns the number of positive eigenvalues of A.

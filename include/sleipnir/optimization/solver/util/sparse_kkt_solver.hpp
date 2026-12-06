@@ -3,6 +3,7 @@
 #pragma once
 
 #include <algorithm>
+#include <limits>
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
@@ -34,7 +35,16 @@ class SparseKKTSolver {
   ///     system.
   SparseKKTSolver(int num_decision_variables, int num_equality_constraints)
       : m_num_decision_variables{num_decision_variables},
-        m_num_equality_constraints{num_equality_constraints} {}
+        m_num_equality_constraints{num_equality_constraints} {
+    using std::sqrt;
+
+    // A √ε threshold accepts the tiny pivots that occur when the Hessian is
+    // negligible relative to the constraint Jacobian. Each grows entries of L
+    // by up to 1/√ε, so the factorization typically keeps about half the
+    // digits. That's accurate enough for iterative refinement to converge and
+    // recover the rest.
+    m_solver.set_pivot_threshold(sqrt(std::numeric_limits<Scalar>::epsilon()));
+  }
 
   /// Reports whether previous computation was successful.
   ///
