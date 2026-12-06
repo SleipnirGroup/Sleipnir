@@ -16,7 +16,7 @@ namespace slp {
 /// @return A dense vector where each element is the infinity norm of the
 ///         corresponding row of the sparse matrix.
 template <typename Derived>
-auto sparse_inf_norms(const Eigen::SparseCompressedBase<Derived>& mat)
+auto rowwise_inf_norm(const Eigen::SparseCompressedBase<Derived>& mat)
     -> Eigen::VectorX<typename Derived::Scalar> {
   using Scalar = typename Derived::Scalar;
   using DenseVector = Eigen::VectorX<Scalar>;
