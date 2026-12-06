@@ -2,6 +2,9 @@
 
 #pragma once
 
+#include <cmath>
+#include <limits>
+
 #include <Eigen/Core>
 #include <Eigen/SparseCholesky>
 #include <Eigen/SparseCore>
@@ -23,6 +26,18 @@ class EquilibratedLDLT {
   using DenseVector = Eigen::VectorX<Scalar>;
   /// Type alias for sparse matrix.
   using SparseMatrix = Eigen::SparseMatrix<Scalar>;
+
+  /// Constructs an EquilibratedLDLT instance.
+  EquilibratedLDLT() {
+    using std::sqrt;
+
+    // A √ε threshold accepts the tiny pivots that occur in KKT matrices when
+    // the Hessian is negligible relative to the constraint Jacobian. Each grows
+    // entries of L by up to 1/√ε, so the factorization typically keeps about
+    // half the digits. That's accurate enough for iterative refinement to
+    // converge and recover the rest.
+    m_solver.setPivotThreshold(sqrt(std::numeric_limits<Scalar>::epsilon()));
+  }
 
   /// Computes the factorization of a matrix.
   ///
@@ -58,13 +73,6 @@ class EquilibratedLDLT {
     DenseVector x = m_solver.solve(b.cwiseProduct(S));
     x.array() *= S.array();
     return x;
-  }
-
-  /// Sets the pivot threshold used by subsequent factorizations.
-  ///
-  /// @param threshold The pivot threshold.
-  void set_pivot_threshold(Scalar threshold) {
-    m_solver.setPivotThreshold(threshold);
   }
 
   /// Returns the number of positive eigenvalues of A.
