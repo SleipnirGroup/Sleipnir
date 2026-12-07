@@ -395,8 +395,8 @@ Z asin(const Z& x) {
 
   // asin(z) = −i log(iz + √(1 − z²))
   Complex<Scalar> w =
-      log(Complex<Scalar>{-x.imag(), x.real()} + sqrt(Scalar(1) - x * x));
-  return Complex<Scalar>{w.imag(), -w.real()};
+      log(Complex{-x.imag(), x.real()} + sqrt(Scalar(1) - x * x));
+  return Complex{w.imag(), -w.real()};
 }
 
 /// atan() for Complexes.
@@ -409,9 +409,9 @@ Z atan(const Z& x) {
   using Scalar = typename Z::Scalar;
 
   // atan(z) = i/2 (log(1 − iz) − log(1 + iz))
-  Complex<Scalar> w = log(Complex<Scalar>{Scalar(1) + x.imag(), -x.real()}) -
-                      log(Complex<Scalar>{Scalar(1) - x.imag(), x.real()});
-  return Complex<Scalar>{-w.imag() / Scalar(2), w.real() / Scalar(2)};
+  Complex<Scalar> w = log(Complex{Scalar(1) + x.imag(), -x.real()}) -
+                      log(Complex{Scalar(1) - x.imag(), x.real()});
+  return Complex{-w.imag() / Scalar(2), w.real() / Scalar(2)};
 }
 
 /// conj() for Complexes.
@@ -420,7 +420,7 @@ Z atan(const Z& x) {
 /// @param x The argument.
 template <typename Scalar>
 Complex<Scalar> conj(const Complex<Scalar>& x) {
-  return Complex<Scalar>{x.real(), -x.imag()};
+  return Complex{x.real(), -x.imag()};
 }
 
 /// cos() for Complexes.
@@ -430,10 +430,8 @@ Complex<Scalar> conj(const Complex<Scalar>& x) {
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z cos(const Z& x) {
-  using Scalar = typename Z::Scalar;
-
-  return Complex<Scalar>{cos(x.real()) * cosh(x.imag()),
-                         -sin(x.real()) * sinh(x.imag())};
+  return Complex{cos(x.real()) * cosh(x.imag()),
+                 -sin(x.real()) * sinh(x.imag())};
 }
 
 /// cosh() for Complexes.
@@ -443,10 +441,8 @@ Z cos(const Z& x) {
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z cosh(const Z& x) {
-  using Scalar = typename Z::Scalar;
-
-  return Complex<Scalar>{cosh(x.real()) * cos(x.imag()),
-                         sinh(x.real()) * sin(x.imag())};
+  return Complex{cosh(x.real()) * cos(x.imag()),
+                 sinh(x.real()) * sin(x.imag())};
 }
 
 /// exp() for Complexes.
@@ -459,7 +455,7 @@ Z exp(const Z& x) {
   using Scalar = typename Z::Scalar;
 
   Real<Scalar> magnitude = exp(x.real());
-  return Complex<Scalar>{magnitude * cos(x.imag()), magnitude * sin(x.imag())};
+  return Complex{magnitude * cos(x.imag()), magnitude * sin(x.imag())};
 }
 
 /// imag() for Complexes.
@@ -478,9 +474,7 @@ Real<Scalar> imag(const Complex<Scalar>& x) {
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z log(const Z& x) {
-  using Scalar = typename Z::Scalar;
-
-  return Complex<Scalar>{log(abs(x)), arg(x)};
+  return Complex{log(abs(x)), arg(x)};
 }
 
 /// log10() for Complexes.
@@ -503,7 +497,7 @@ Z log10(const Z& x) {
 template <typename Scalar>
 Complex<Scalar> polar(const Real<Scalar>& magnitude,
                       const std::type_identity_t<Real<Scalar>>& angle) {
-  return Complex<Scalar>{magnitude * cos(angle), magnitude * sin(angle)};
+  return Complex{magnitude * cos(angle), magnitude * sin(angle)};
 }
 
 /// pow() for Complexes.
@@ -537,7 +531,7 @@ Z pow(const Z& base, const Power& power) {
 
   if constexpr (std::integral<Power>) {
     // Exponentiation by squaring
-    Complex<Scalar> result{Scalar(1)};
+    Complex result{Scalar(1)};
     Complex<Scalar> factor = base;
     auto n = power;
     if constexpr (std::signed_integral<Power>) {
@@ -591,10 +585,8 @@ Real<Scalar> real(const Complex<Scalar>& x) {
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z sin(const Z& x) {
-  using Scalar = typename Z::Scalar;
-
-  return Complex<Scalar>{sin(x.real()) * cosh(x.imag()),
-                         cos(x.real()) * sinh(x.imag())};
+  return Complex{sin(x.real()) * cosh(x.imag()),
+                 cos(x.real()) * sinh(x.imag())};
 }
 
 /// sinh() for Complexes.
@@ -604,10 +596,8 @@ Z sin(const Z& x) {
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z sinh(const Z& x) {
-  using Scalar = typename Z::Scalar;
-
-  return Complex<Scalar>{sinh(x.real()) * cos(x.imag()),
-                         cosh(x.real()) * sin(x.imag())};
+  return Complex{sinh(x.real()) * cos(x.imag()),
+                 cosh(x.real()) * sin(x.imag())};
 }
 
 /// sqrt() for Complexes.
@@ -637,7 +627,7 @@ Z tan(const Z& x) {
   Real<Scalar> a = Scalar(2) * x.real();
   Real<Scalar> b = Scalar(2) * x.imag();
   Real<Scalar> denom = cos(a) + cosh(b);
-  return Complex<Scalar>{sin(a) / denom, sinh(b) / denom};
+  return Complex{sin(a) / denom, sinh(b) / denom};
 }
 
 /// tanh() for Complexes.
@@ -653,7 +643,7 @@ Z tanh(const Z& x) {
   Real<Scalar> a = Scalar(2) * x.real();
   Real<Scalar> b = Scalar(2) * x.imag();
   Real<Scalar> denom = cosh(a) + cos(b);
-  return Complex<Scalar>{sinh(a) / denom, sin(b) / denom};
+  return Complex{sinh(a) / denom, sin(b) / denom};
 }
 
 /// Real-std::complex multiplication operator.
@@ -665,7 +655,7 @@ Z tanh(const Z& x) {
 template <typename Scalar>
 Complex<Scalar> operator*(const Real<Scalar>& lhs,
                           const std::complex<Scalar>& rhs) {
-  return Complex<Scalar>{lhs * rhs.real(), lhs * rhs.imag()};
+  return Complex{lhs * rhs.real(), lhs * rhs.imag()};
 }
 
 /// std::complex-Real multiplication operator.
@@ -701,7 +691,7 @@ Complex<Scalar> operator/(const Real<Scalar>& lhs,
 template <typename Scalar>
 Complex<Scalar> operator/(const std::complex<Scalar>& lhs,
                           const Real<Scalar>& rhs) {
-  return Complex<Scalar>{lhs.real() / rhs, lhs.imag() / rhs};
+  return Complex{lhs.real() / rhs, lhs.imag() / rhs};
 }
 
 /// Real-std::complex addition operator.
@@ -713,7 +703,7 @@ Complex<Scalar> operator/(const std::complex<Scalar>& lhs,
 template <typename Scalar>
 Complex<Scalar> operator+(const Real<Scalar>& lhs,
                           const std::complex<Scalar>& rhs) {
-  return Complex<Scalar>{lhs} + rhs;
+  return Complex{lhs} + rhs;
 }
 
 /// std::complex-Real addition operator.
@@ -725,7 +715,7 @@ Complex<Scalar> operator+(const Real<Scalar>& lhs,
 template <typename Scalar>
 Complex<Scalar> operator+(const std::complex<Scalar>& lhs,
                           const Real<Scalar>& rhs) {
-  return Complex<Scalar>{rhs} + lhs;
+  return Complex{rhs} + lhs;
 }
 
 /// Real-std::complex subtraction operator.
@@ -737,7 +727,7 @@ Complex<Scalar> operator+(const std::complex<Scalar>& lhs,
 template <typename Scalar>
 Complex<Scalar> operator-(const Real<Scalar>& lhs,
                           const std::complex<Scalar>& rhs) {
-  return Complex<Scalar>{lhs} - rhs;
+  return Complex{lhs} - rhs;
 }
 
 /// std::complex-Real subtraction operator.
@@ -749,7 +739,7 @@ Complex<Scalar> operator-(const Real<Scalar>& lhs,
 template <typename Scalar>
 Complex<Scalar> operator-(const std::complex<Scalar>& lhs,
                           const Real<Scalar>& rhs) {
-  return Complex<Scalar>{lhs} - rhs;
+  return Complex{lhs} - rhs;
 }
 
 /// Equality operator that returns equality constraints on the real and
@@ -801,7 +791,7 @@ EqualityConstraints<Scalar> operator==(const LHS& lhs,
 template <typename Scalar>
 EqualityConstraints<Scalar> operator==(const Real<Scalar>& lhs,
                                        const std::complex<Scalar>& rhs) {
-  return Complex<Scalar>{lhs} == rhs;
+  return Complex{lhs} == rhs;
 }
 
 /// Equality operator that returns equality constraints on the real and
@@ -813,7 +803,7 @@ EqualityConstraints<Scalar> operator==(const Real<Scalar>& lhs,
 template <typename Scalar>
 EqualityConstraints<Scalar> operator==(const std::complex<Scalar>& lhs,
                                        const Real<Scalar>& rhs) {
-  return lhs == Complex<Scalar>{rhs};
+  return lhs == Complex{rhs};
 }
 
 /// Returns t if the equality constraint cond is satisfied, otherwise f.
@@ -831,8 +821,8 @@ Complex<Scalar> if_else(const EqualityConstraints<Scalar>& cond, const T& t,
                         const F& f) {
   const Complex<Scalar>& ct = t;
   const Complex<Scalar>& cf = f;
-  return Complex<Scalar>{if_else(cond, ct.real(), cf.real()),
-                         if_else(cond, ct.imag(), cf.imag())};
+  return Complex{if_else(cond, ct.real(), cf.real()),
+                 if_else(cond, ct.imag(), cf.imag())};
 }
 
 /// Returns t if the inequality constraint cond is satisfied, otherwise f.
@@ -850,8 +840,8 @@ Complex<Scalar> if_else(const InequalityConstraints<Scalar>& cond, const T& t,
                         const F& f) {
   const Complex<Scalar>& ct = t;
   const Complex<Scalar>& cf = f;
-  return Complex<Scalar>{if_else(cond, ct.real(), cf.real()),
-                         if_else(cond, ct.imag(), cf.imag())};
+  return Complex{if_else(cond, ct.real(), cf.real()),
+                 if_else(cond, ct.imag(), cf.imag())};
 }
 
 }  // namespace slp

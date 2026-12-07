@@ -134,7 +134,7 @@ class Problem {
   /// @return A parameter in the optimization problem.
   [[nodiscard]]
   Real<Scalar> parameter() {
-    return Real<Scalar>{
+    return Real{
         detail::make_expression_ptr<detail::ParameterExpression<Scalar>>()};
   }
 
@@ -183,7 +183,7 @@ class Problem {
   auto complex_decision_variable()
     requires std::floating_point<Scalar>
   {
-    return Complex<Scalar>{real_decision_variable(), real_decision_variable()};
+    return Complex{real_decision_variable(), real_decision_variable()};
   }
 
   /// Creates a column vector of complex decision variables in the
@@ -239,7 +239,7 @@ class Problem {
   auto complex_parameter()
     requires std::floating_point<Scalar>
   {
-    return Complex<Scalar>{parameter(), parameter()};
+    return Complex{parameter(), parameter()};
   }
 
   /// Creates a column vector of complex parameters in the optimization

@@ -1,5 +1,7 @@
 // Copyright (c) Sleipnir contributors
 
+#include <concepts>
+
 #include <Eigen/Core>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -240,4 +242,11 @@ TEMPLATE_TEST_CASE("Jacobian - Real reuse", "[Jacobian]", SCALAR_TYPES) {
   CHECK(J.cols() == 2);
   CHECK(J(0, 0) == T(1));
   CHECK(J(0, 1) == T(2));
+}
+
+TEMPLATE_TEST_CASE("Jacobian - Deduction", "[Jacobian]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::RealMatrix<T> x{3};
+  static_assert(std::same_as<decltype(slp::Jacobian{x, x}), slp::Jacobian<T>>);
 }

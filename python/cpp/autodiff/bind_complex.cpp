@@ -31,7 +31,7 @@ void def_complex_unary_math(nb::module_& autodiff, const char* name, F&& f,
                             Args&&... args) {
   // Python complex number overload
   autodiff.def(
-      name, [=](ComplexScalar x) { return f(Complex<double>{x.value}); },
+      name, [=](ComplexScalar x) { return f(Complex{x.value}); },
       std::forward<Args>(args)...);
 
   // Complex overload

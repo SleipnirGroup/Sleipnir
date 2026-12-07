@@ -172,13 +172,13 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
         cls.def(
             "minimize",
             [](Problem<double>& self, T cost) {
-              self.minimize(Real<double>{unwrap_scalar(cost)});
+              self.minimize(Real{unwrap_scalar(cost)});
             },
             "cost"_a, DOC(slp, Problem, minimize));
         cls.def(
             "maximize",
             [](Problem<double>& self, T objective) {
-              self.maximize(Real<double>{unwrap_scalar(objective)});
+              self.maximize(Real{unwrap_scalar(objective)});
             },
             "objective"_a, DOC(slp, Problem, maximize));
       });

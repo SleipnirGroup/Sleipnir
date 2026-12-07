@@ -369,9 +369,9 @@ TEMPLATE_TEST_CASE("Problem parameter - Expression types", "[Problem]",
   CHECK(slp::pow(p, p).type() == PARAMETER);
   CHECK(slp::sin(p).type() == PARAMETER);
   CHECK(slp::sqrt(p).type() == PARAMETER);
-  CHECK(slp::atan2(p, slp::Real<T>{T(1)}).type() == PARAMETER);
+  CHECK(slp::atan2(p, slp::Real{T(1)}).type() == PARAMETER);
   CHECK(slp::hypot(p, p, p).type() == PARAMETER);
-  CHECK(slp::max(p, slp::Real<T>{T(1)}).type() == PARAMETER);
+  CHECK(slp::max(p, slp::Real{T(1)}).type() == PARAMETER);
   CHECK(slp::if_else(p < T(1), p, T(2)).type() == PARAMETER);
   CHECK((p * x).type() == LINEAR);
   CHECK((x / p).type() == LINEAR);

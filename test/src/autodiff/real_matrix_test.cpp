@@ -366,10 +366,10 @@ TEMPLATE_TEST_CASE("RealMatrix - Const subslicing", "[RealMatrix]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  slp::RealMatrix<T> mat{Eigen::Matrix<T, 4, 4>{{T(1), T(2), T(3), T(4)},
-                                                {T(5), T(6), T(7), T(8)},
-                                                {T(9), T(10), T(11), T(12)},
-                                                {T(13), T(14), T(15), T(16)}}};
+  slp::RealMatrix mat{Eigen::Matrix<T, 4, 4>{{T(1), T(2), T(3), T(4)},
+                                             {T(5), T(6), T(7), T(8)},
+                                             {T(9), T(10), T(11), T(12)},
+                                             {T(13), T(14), T(15), T(16)}}};
   const auto sub = mat.block(1, 0, 3, 4);
 
   CHECK(slp::RealMatrix<T>{sub.block(1, 1, 2, 2)}.value() ==
@@ -392,10 +392,10 @@ TEMPLATE_TEST_CASE("RealMatrix - Dense matrix multiplication", "[RealMatrix]",
 
   Eigen::Matrix<T, 3, 3> A_dense{
       {T(1), T(0), T(2)}, {T(0), T(3), T(0)}, {T(-1), T(0), T(4)}};
-  slp::RealMatrix<T> A{A_dense};
+  slp::RealMatrix A{A_dense};
 
   Eigen::Matrix<T, 3, 2> B_dense{{T(1), T(2)}, {T(3), T(4)}, {T(5), T(6)}};
-  slp::RealMatrix<T> B{B_dense};
+  slp::RealMatrix B{B_dense};
 
   // RealMatrix-RealMatrix
   CHECK((A * B).value() == A_dense * B_dense);
@@ -427,7 +427,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Sparse matrix multiplication", "[RealMatrix]",
   Eigen::SparseMatrix<T> A = A_dense.sparseView();
 
   Eigen::Matrix<T, 3, 2> B_dense{{T(1), T(2)}, {T(3), T(4)}, {T(5), T(6)}};
-  slp::RealMatrix<T> B{B_dense};
+  slp::RealMatrix B{B_dense};
 
   CHECK((A * B).value() == A_dense * B_dense);
   CHECK((B.T() * A).value() == B_dense.transpose() * A_dense);
@@ -756,7 +756,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Real and Eigen matrix operators",
                    "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
 
-  const slp::Real<T> x{T(2)};
+  const slp::Real x{T(2)};
   const Eigen::Matrix2<T> A{{T(1), T(2)}, {T(3), T(4)}};
 
   // Eigen matrices
@@ -778,8 +778,8 @@ TEMPLATE_TEST_CASE("RealMatrix - cwise_transform() free function",
 
   Eigen::Matrix<T, 2, 3> A_value{{T(2), T(3), T(4)}, {T(5), T(6), T(7)}};
   Eigen::Matrix<T, 2, 3> B_value{{T(8), T(9), T(10)}, {T(11), T(12), T(13)}};
-  slp::RealMatrix<T> A{A_value};
-  slp::RealMatrix<T> B{B_value};
+  slp::RealMatrix A{A_value};
+  slp::RealMatrix B{B_value};
   Eigen::Matrix<T, 2, 3> expected{{T(16), T(27), T(40)}, {T(55), T(72), T(91)}};
 
   // RealMatrix-RealMatrix
@@ -907,4 +907,16 @@ TEMPLATE_TEST_CASE("RealMatrix - solve() free function", "[RealMatrix]",
                                  {T(-5), T(6), T(7), T(8), T(9)},
                                  {T(9), T(10), T(11), T(12), T(13)}},
               slp::RealMatrix<T>{{T(21)}, {T(22)}, {T(23)}});
+}
+
+TEMPLATE_TEST_CASE("RealMatrix - Deduction", "[RealMatrix]", SCALAR_TYPES) {
+  using T = TestType;
+
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::Matrix2<T>{}}),
+                             slp::RealMatrix<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::Matrix2<T>::Zero()}),
+                             slp::RealMatrix<T>>);
+  static_assert(
+      std::same_as<decltype(slp::Matrix{Eigen::Vector2<T>{}.asDiagonal()}),
+                   slp::RealMatrix<T>>);
 }

@@ -168,7 +168,7 @@ std::pair<Matrix, Matrix> exp_pade(const Matrix& A) {
 ///
 /// @tparam Scalar Scalar type.
 template <typename Scalar>
-using RealMatrix = Matrix<Real<Scalar>>;
+using RealMatrix = Matrix<Real<Scalar>, Dynamic, Dynamic>;
 
 /// A column vector of real-valued autodiff expressions.
 ///
@@ -186,7 +186,7 @@ using RealRowVector = Matrix<Real<Scalar>, 1, Dynamic>;
 ///
 /// @tparam Scalar Scalar type.
 template <std::floating_point Scalar>
-using ComplexMatrix = Matrix<Complex<Scalar>>;
+using ComplexMatrix = Matrix<Complex<Scalar>, Dynamic, Dynamic>;
 
 /// A column vector of complex-valued autodiff expressions.
 ///
@@ -456,7 +456,7 @@ class Matrix : public SleipnirBase {
   /// @param variable Element.
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(const Element& variable)
-    requires(!MatrixLike<Element>)
+    requires(!MatrixLike<Element_>)
       : m_rows{1}, m_cols{1} {
     m_storage.emplace_back(variable);
   }
@@ -466,7 +466,7 @@ class Matrix : public SleipnirBase {
   /// @param variable Element.
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(Element&& variable)
-    requires(!MatrixLike<Element>)
+    requires(!MatrixLike<Element_>)
       : m_rows{1}, m_cols{1} {
     m_storage.emplace_back(std::move(variable));
   }
@@ -1318,25 +1318,20 @@ class Matrix : public SleipnirBase {
   int m_cols = Cols == 1 ? 1 : 0;
 };
 
+// The Eigen guides take their argument by value so they tie with the
+// implicit guides of the element constructors on conversions and win as
+// user-defined guides.
 template <typename Derived>
-  requires(!ComplexLike<typename Derived::Scalar>)
-Matrix(const Eigen::MatrixBase<Derived>&)
-    -> Matrix<Real<typename Derived::Scalar>>;
+  requires(std::derived_from<Derived, Eigen::MatrixBase<Derived>> ||
+           std::derived_from<Derived, Eigen::DiagonalBase<Derived>>) &&
+          (!ComplexLike<typename Derived::Scalar>)
+Matrix(Derived) -> Matrix<Real<typename Derived::Scalar>>;
 
 template <typename Derived>
-  requires(!ComplexLike<typename Derived::Scalar>)
-Matrix(const Eigen::DiagonalBase<Derived>&)
-    -> Matrix<Real<typename Derived::Scalar>>;
-
-template <typename Derived>
-  requires ComplexLike<typename Derived::Scalar>
-Matrix(const Eigen::MatrixBase<Derived>&)
-    -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
-
-template <typename Derived>
-  requires ComplexLike<typename Derived::Scalar>
-Matrix(const Eigen::DiagonalBase<Derived>&)
-    -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
+  requires(std::derived_from<Derived, Eigen::MatrixBase<Derived>> ||
+           std::derived_from<Derived, Eigen::DiagonalBase<Derived>>) &&
+          ComplexLike<typename Derived::Scalar>
+Matrix(Derived) -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
 
 template <typename Scalar>
 Matrix(const RealMatrix<Scalar>&, const RealMatrix<Scalar>&)
