@@ -1600,7 +1600,8 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
 /// @return Result of division.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
-  requires SleipnirMatrixLike<LHS, Scalar> && SleipnirMatrixLike<RHS, Scalar>
+  requires SleipnirRealMatrixLike<LHS, Scalar> &&
+           SleipnirRealMatrixLike<RHS, Scalar>
 Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
     const LHS& lhs, const RHS& rhs) {
   return lhs / static_cast<Real<Scalar>>(rhs);

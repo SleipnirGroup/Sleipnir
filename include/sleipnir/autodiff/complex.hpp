@@ -81,7 +81,7 @@ class Complex : public SleipnirBase {
   ///
   /// @param value The value of the Complex.
   /// @return This variable.
-  Complex& operator=(ScalarLike auto value) {
+  Complex& operator=(RealScalarLike auto value) {
     m_real = value;
     m_imag = Scalar(0);
 
@@ -190,7 +190,7 @@ class Complex : public SleipnirBase {
   /// @return Result of division.
   template <detail::ComplexOperand<Scalar> RHS>
   friend Complex operator/(const Complex& lhs, const RHS& rhs) {
-    if constexpr (ScalarLike<RHS>) {
+    if constexpr (RealScalarLike<RHS>) {
       const Real<Scalar>& r = rhs;
       return Complex{lhs.m_real / r, lhs.m_imag / r};
     } else if constexpr (detail::StdComplex<RHS, Scalar>) {

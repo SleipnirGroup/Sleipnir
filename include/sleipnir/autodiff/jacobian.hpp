@@ -42,7 +42,7 @@ class Jacobian {
   /// @param expression Expression of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
-  Jacobian(Real<Scalar> expression, SleipnirMatrixLike<Scalar> auto wrt)
+  Jacobian(Real<Scalar> expression, SleipnirRealMatrixLike<Scalar> auto wrt)
       : Jacobian{RealVector<Scalar>{std::move(expression)}, std::move(wrt)} {}
 
   /// Constructs a Jacobian object.
@@ -50,8 +50,8 @@ class Jacobian {
   /// @param expressions Vector of expressions of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
-  Jacobian(SleipnirMatrixLike<Scalar> auto expressions,
-           SleipnirMatrixLike<Scalar> auto wrt)
+  Jacobian(SleipnirRealMatrixLike<Scalar> auto expressions,
+           SleipnirRealMatrixLike<Scalar> auto wrt)
       : m_expressions{std::move(expressions)}, m_wrt{std::move(wrt)} {
     slp_assert(m_expressions.cols() == 1);
     slp_assert(m_wrt.cols() == 1);

@@ -166,13 +166,13 @@ class OCP : public Problem<Scalar> {
   ///
   /// @param initial_state the initial state to constrain to.
   template <typename T>
-    requires ScalarLike<T> || MatrixLike<T>
+    requires RealScalarLike<T> || RealMatrixLike<T>
   void constrain_initial_state(const T& initial_state) {
     auto x_0 = this->initial_state();
 
     // Broadcast scalars to the initial state's shape
     RealMatrix<Scalar> x_0_value;
-    if constexpr (ScalarLike<T>) {
+    if constexpr (RealScalarLike<T>) {
       x_0_value = RealMatrix<Scalar>{detail::empty, x_0.rows(), x_0.cols()};
       for (auto& elem : x_0_value) {
         elem = initial_state;
@@ -198,7 +198,7 @@ class OCP : public Problem<Scalar> {
   ///
   /// @param final_state the final state to constrain to.
   template <typename T>
-    requires ScalarLike<T> || MatrixLike<T>
+    requires RealScalarLike<T> || RealMatrixLike<T>
   void constrain_final_state(const T& final_state) {
     this->subject_to(this->final_state() == final_state);
   }
@@ -246,7 +246,7 @@ class OCP : public Problem<Scalar> {
   /// @param lower_bound The lower bound that inputs must always be above. Must
   ///     be shaped (num_inputs)x1.
   template <typename T>
-    requires ScalarLike<T> || MatrixLike<T>
+    requires RealScalarLike<T> || RealMatrixLike<T>
   void set_lower_input_bound(const T& lower_bound) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       this->subject_to(U().col(i) >= lower_bound);
@@ -258,7 +258,7 @@ class OCP : public Problem<Scalar> {
   /// @param upper_bound The upper bound that inputs must always be below. Must
   ///     be shaped (num_inputs)x1.
   template <typename T>
-    requires ScalarLike<T> || MatrixLike<T>
+    requires RealScalarLike<T> || RealMatrixLike<T>
   void set_upper_input_bound(const T& upper_bound) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       this->subject_to(U().col(i) <= upper_bound);

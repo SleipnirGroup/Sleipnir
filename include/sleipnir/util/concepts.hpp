@@ -80,23 +80,28 @@ concept ComplexLike = detail::is_complex<std::decay_t<T>>;
 template <typename T>
 concept SleipnirType = std::derived_from<std::decay_t<T>, SleipnirBase>;
 
-/// Whether T is a real matrix: a non-complex type with rows() and cols()
-/// member functions.
+/// Whether T is a matrix: a type with rows() and cols() member functions.
 ///
 /// @tparam T The type.
 template <typename T>
-concept MatrixLike = !ComplexLike<T> && requires(std::decay_t<T> t) {
+concept MatrixLike = requires(std::decay_t<T> t) {
   t.rows();
   t.cols();
 };
+
+/// Whether T is a real matrix: a non-complex matrix.
+///
+/// @tparam T The type.
+template <typename T>
+concept RealMatrixLike = MatrixLike<T> && !ComplexLike<T>;
 
 /// Whether T is a real scalar: a non-matrix, non-complex type constructible
 /// from an int.
 ///
 /// @tparam T The type.
 template <typename T>
-concept ScalarLike = !MatrixLike<T> && !ComplexLike<T> &&
-                     std::constructible_from<std::decay_t<T>, int>;
+concept RealScalarLike = !MatrixLike<T> && !ComplexLike<T> &&
+                         std::constructible_from<std::decay_t<T>, int>;
 
 /// Whether T is an Eigen dense matrix.
 ///
@@ -106,22 +111,30 @@ concept EigenMatrixLike =
     std::derived_from<std::decay_t<T>, Eigen::MatrixBase<std::decay_t<T>>> &&
     MatrixLike<T>;
 
-/// Whether T is a matrix of autodiff expressions with the given scalar type.
+/// Whether T is a real Eigen dense matrix.
+///
+/// @tparam T The type.
+template <typename T>
+concept EigenRealMatrixLike = EigenMatrixLike<T> && RealMatrixLike<T>;
+
+/// Whether T is a matrix of real autodiff expressions with the given scalar
+/// type.
 ///
 /// @tparam T The type.
 /// @tparam Scalar Scalar type.
 template <typename T, typename Scalar>
-concept SleipnirMatrixLike =
-    SleipnirType<T> && MatrixLike<T> &&
+concept SleipnirRealMatrixLike =
+    SleipnirType<T> && RealMatrixLike<T> &&
     std::same_as<typename std::decay_t<T>::Scalar, Scalar>;
 
-/// Whether T is a scalar autodiff expression with the given scalar type.
+/// Whether T is a real scalar autodiff expression with the given scalar
+/// type.
 ///
 /// @tparam T The type.
 /// @tparam Scalar Scalar type.
 template <typename T, typename Scalar>
-concept SleipnirScalarLike =
-    SleipnirType<T> && ScalarLike<T> &&
+concept SleipnirRealScalarLike =
+    SleipnirType<T> && RealScalarLike<T> &&
     std::same_as<typename std::decay_t<T>::Scalar, Scalar>;
 
 namespace detail {
@@ -155,8 +168,8 @@ concept EigenSparseMatrixOf =
 /// @tparam T The operand type.
 /// @tparam Scalar Scalar type.
 template <typename T, typename Scalar>
-concept RealOperand =
-    ScalarLike<T> && (!SleipnirType<T> || SleipnirScalarLike<T, Scalar>);
+concept RealOperand = RealScalarLike<T> &&
+                      (!SleipnirType<T> || SleipnirRealScalarLike<T, Scalar>);
 
 /// Whether T is a dense matrix operand of real matrix arithmetic with the given
 /// scalar type: a matrix of autodiff expressions, or an Eigen matrix of
@@ -166,8 +179,8 @@ concept RealOperand =
 /// @tparam Scalar Scalar type.
 template <typename T, typename Scalar>
 concept RealMatrixOperand =
-    SleipnirMatrixLike<T, Scalar> ||
-    (EigenMatrixLike<T> &&
+    SleipnirRealMatrixLike<T, Scalar> ||
+    (EigenRealMatrixLike<T> &&
      (std::same_as<typename std::decay_t<T>::Scalar, Scalar> ||
       std::same_as<typename std::decay_t<T>::Scalar, Real<Scalar>>));
 
@@ -201,8 +214,8 @@ concept RealMatrixOperands =
 template <typename LHS, typename RHS, typename Scalar>
 concept RealMatrixProductOperands =
     RealMatrixOperands<LHS, RHS, Scalar> ||
-    (EigenSparseMatrixOf<LHS, Scalar> && SleipnirMatrixLike<RHS, Scalar>) ||
-    (SleipnirMatrixLike<LHS, Scalar> && EigenSparseMatrixOf<RHS, Scalar>);
+    (EigenSparseMatrixOf<LHS, Scalar> && SleipnirRealMatrixLike<RHS, Scalar>) ||
+    (SleipnirRealMatrixLike<LHS, Scalar> && EigenSparseMatrixOf<RHS, Scalar>);
 
 /// Whether a matrix operand and a scalar operand combine into a RealMatrix.
 /// They're either a matrix of autodiff expressions and a scalar operand, or an
@@ -213,8 +226,8 @@ concept RealMatrixProductOperands =
 /// @tparam Scalar Scalar type.
 template <typename M, typename S, typename Scalar>
 concept RealMatrixScalarOperands =
-    (SleipnirMatrixLike<M, Scalar> && RealOperand<S, Scalar>) ||
-    (EigenMatrixLike<M> &&
+    (SleipnirRealMatrixLike<M, Scalar> && RealOperand<S, Scalar>) ||
+    (EigenRealMatrixLike<M> &&
      std::same_as<typename std::decay_t<M>::Scalar, Scalar> &&
      std::same_as<std::decay_t<S>, Real<Scalar>>);
 
@@ -304,13 +317,8 @@ using complex_matrix_scalar_t =
 /// @tparam Scalar Scalar type.
 template <typename T, typename Scalar>
 concept ComplexMatrixOperand =
-    (SleipnirType<T> ||
-     std::derived_from<std::decay_t<T>, Eigen::MatrixBase<std::decay_t<T>>> ||
-     EigenSparseMatrix<T>) &&
-    requires(std::decay_t<T> t) {
-      t.rows();
-      t.cols();
-    } && std::same_as<complex_matrix_scalar_t<T>, Scalar>;
+    (SleipnirType<T> || EigenMatrixLike<T> || EigenSparseMatrix<T>) &&
+    MatrixLike<T> && std::same_as<complex_matrix_scalar_t<T>, Scalar>;
 
 /// Whether two matrix operands combine into a ComplexMatrix with the given
 /// scalar type.
