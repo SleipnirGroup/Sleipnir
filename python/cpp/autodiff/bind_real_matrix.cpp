@@ -261,7 +261,7 @@ void bind_real_matrix(nb::module_& autodiff,
             "__add__",
             [](const RealMatrix<double>& lhs, T&& rhs) {
               if constexpr (!MatrixLike<T>) {
-                return Real<double>{lhs} + unwrap_scalar(rhs);
+                return Real{lhs} + unwrap_scalar(rhs);
               } else {
                 return lhs + rhs;
               }
@@ -271,7 +271,7 @@ void bind_real_matrix(nb::module_& autodiff,
             "__radd__",
             [](const RealMatrix<double>& rhs, T&& lhs) {
               if constexpr (!MatrixLike<T>) {
-                return unwrap_scalar(lhs) + Real<double>{rhs};
+                return unwrap_scalar(lhs) + Real{rhs};
               } else {
                 return lhs + rhs;
               }
@@ -281,7 +281,7 @@ void bind_real_matrix(nb::module_& autodiff,
             "__sub__",
             [](const RealMatrix<double>& lhs, T&& rhs) {
               if constexpr (!MatrixLike<T>) {
-                return Real<double>{lhs} - unwrap_scalar(rhs);
+                return Real{lhs} - unwrap_scalar(rhs);
               } else {
                 return lhs - rhs;
               }
@@ -291,7 +291,7 @@ void bind_real_matrix(nb::module_& autodiff,
             "__rsub__",
             [](const RealMatrix<double>& rhs, T&& lhs) {
               if constexpr (!MatrixLike<T>) {
-                return unwrap_scalar(lhs) - Real<double>{rhs};
+                return unwrap_scalar(lhs) - Real{rhs};
               } else {
                 return lhs - rhs;
               }

@@ -1,9 +1,11 @@
 // Copyright (c) Sleipnir contributors
 
 #include <complex>
+#include <concepts>
 #include <limits>
 #include <numbers>
 
+#include <Eigen/Core>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -11,6 +13,7 @@
 #include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/gradient.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 
 #include "catch_matchers.hpp"
@@ -43,17 +46,17 @@ TEMPLATE_TEST_CASE("Complex - Constant constructor", "[Complex]",
   CHECK(b.type() == slp::ExpressionType::CONSTANT);
 
   // std::complex
-  slp::Complex<T> c{C{T(1), T(2)}};
+  slp::Complex c{C{T(1), T(2)}};
   CHECK(c.value() == C{T(1), T(2)});
   CHECK(c.type() == slp::ExpressionType::CONSTANT);
 
   // Real part only
-  slp::Complex<T> d{slp::Real<T>{T(3)}};
+  slp::Complex d{slp::Real<T>{T(3)}};
   CHECK(d.value() == C{T(3), T(0)});
   CHECK(d.type() == slp::ExpressionType::CONSTANT);
 
   // Real and imaginary parts
-  slp::Complex<T> e{slp::Real<T>{T(4)}, slp::Real<T>{T(5)}};
+  slp::Complex e{slp::Real<T>{T(4)}, slp::Real<T>{T(5)}};
   CHECK(e.value() == C{T(4), T(5)});
   CHECK(e.type() == slp::ExpressionType::CONSTANT);
 }
@@ -207,7 +210,7 @@ TEMPLATE_TEST_CASE("Complex - Math functions", "[Complex]",
     CHECK_THAT(slp::log10(z).value(), WithinRel(std::log10(value), tolerance));
     CHECK_THAT(slp::polar(slp::abs(z), slp::arg(z)).value(),
                WithinRel(value, tolerance));
-    CHECK_THAT(slp::pow(z, slp::Complex<T>{w}).value(),
+    CHECK_THAT(slp::pow(z, slp::Complex{w}).value(),
                WithinRel(std::pow(value, w), tolerance));
     CHECK_THAT(slp::pow(z, w).value(),
                WithinRel(std::pow(value, w), tolerance));
@@ -271,7 +274,7 @@ TEMPLATE_TEST_CASE("Complex - Expression type", "[Complex]",
   slp::Complex<T> z;
   const C w{T(3), T(-1)};
 
-  CHECK(slp::Complex<T>{w}.type() == CONSTANT);
+  CHECK(slp::Complex{w}.type() == CONSTANT);
   CHECK(z.type() == LINEAR);
   CHECK((z * w).type() == LINEAR);
   CHECK((z / w).type() == LINEAR);
@@ -284,6 +287,22 @@ TEMPLATE_TEST_CASE("Complex - Expression type", "[Complex]",
   CHECK(slp::abs(z).type() == NONLINEAR);
 
   // Mixed parts take the higher-order type
-  CHECK(slp::Complex<T>{z.real(), slp::Real<T>{T(1)}}.type() == LINEAR);
-  CHECK(slp::Complex<T>{z.real(), z.imag() * z.imag()}.type() == QUADRATIC);
+  CHECK(slp::Complex{z.real(), slp::Real<T>{T(1)}}.type() == LINEAR);
+  CHECK(slp::Complex{z.real(), z.imag() * z.imag()}.type() == QUADRATIC);
+}
+
+TEMPLATE_TEST_CASE("Complex - Deduction", "[Complex]",
+                   FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::ComplexMatrix<T> mat{Eigen::Matrix<std::complex<T>, 1, 1>{}};
+  static_assert(std::same_as<decltype(slp::Complex{mat}), slp::Complex<T>>);
+
+  static_assert(std::same_as<decltype(slp::Complex{T(1)}), slp::Complex<T>>);
+  static_assert(
+      std::same_as<decltype(slp::Complex{std::complex<T>{}}), slp::Complex<T>>);
+
+  slp::Real<T> x;
+  static_assert(std::same_as<decltype(slp::Complex{x}), slp::Complex<T>>);
+  static_assert(std::same_as<decltype(slp::Complex{x, x}), slp::Complex<T>>);
 }

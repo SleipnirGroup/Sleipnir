@@ -109,10 +109,6 @@ constexpr char mkd_doc_slp_11[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_12[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_13[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_14[] = R"doc()doc";
-
 constexpr char mkd_doc_slp_Complex[] =
 R"doc(A complex-valued autodiff expression.
 

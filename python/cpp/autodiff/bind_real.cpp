@@ -163,7 +163,7 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   cls.def(
       "__init__",
       [](Real<double>* self, RealScalar value) {
-        new (self) Real<double>{value.value};
+        new (self) Real{value.value};
       },
       "value"_a, DOC(slp, Real, Real, 3));
   nb::implicitly_convertible<RealScalar, Real<double>>();
@@ -195,26 +195,26 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   cls.def(
       "__add__",
       [](const Real<double>& lhs, const RealMatrix<double>& rhs) {
-        return lhs + Real<double>{rhs};
+        return lhs + Real{rhs};
       },
       nb::is_operator(), "rhs"_a);
   cls.def(
       "__sub__",
       [](const Real<double>& lhs, const RealMatrix<double>& rhs) {
-        return lhs - Real<double>{rhs};
+        return lhs - Real{rhs};
       },
       nb::is_operator(), "rhs"_a);
   cls.def(
       "__iadd__",
       [](Real<double>& lhs, const RealMatrix<double>& rhs) -> Real<double>& {
-        return lhs += Real<double>{rhs};
+        return lhs += Real{rhs};
       },
       nb::is_operator(), nb::rv_policy::move, "rhs"_a,
       DOC(slp, Real, operator, iadd));
   cls.def(
       "__isub__",
       [](Real<double>& lhs, const RealMatrix<double>& rhs) -> Real<double>& {
-        return lhs -= Real<double>{rhs};
+        return lhs -= Real{rhs};
       },
       nb::is_operator(), nb::rv_policy::move, "rhs"_a,
       DOC(slp, Real, operator, isub));

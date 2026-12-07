@@ -39,7 +39,7 @@ class Hessian {
   /// @param expression Expression of which to compute the Hessian.
   /// @param wrt Variable with respect to which to compute the Hessian.
   Hessian(Real<Scalar> expression, Real<Scalar> wrt)
-      : Hessian{std::move(expression), RealVector<Scalar>{std::move(wrt)}} {}
+      : Hessian{std::move(expression), RealVector{std::move(wrt)}} {}
 
   /// Constructs a Hessian object.
   ///

@@ -48,7 +48,7 @@ discretize_ab(const Eigen::Matrix<T, States, States>& A_c,
   // ϕ = eᴹᵀ = [A_d  B_d]
   //           [ 0    I ]
   Eigen::Matrix<T, States + Inputs, States + Inputs> ϕ =
-      slp::RealMatrix<T>{M * dt}.exp().value();
+      slp::RealMatrix{M * dt}.exp().value();
 
   return {ϕ.template block<States, States>(0, 0),
           ϕ.template block<States, Inputs>(0, States)};

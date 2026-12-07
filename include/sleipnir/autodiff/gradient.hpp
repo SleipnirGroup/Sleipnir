@@ -38,7 +38,7 @@ class Gradient {
   /// @param wrt Vector of variables with respect to which to compute the
   ///     gradient.
   Gradient(Real<Scalar> expression, SleipnirRealMatrixLike<Scalar> auto wrt)
-      : m_jacobian{RealMatrix<Scalar>{std::move(expression)}, std::move(wrt)} {}
+      : m_jacobian{RealMatrix{std::move(expression)}, std::move(wrt)} {}
 
   /// Returns the gradient as a RealVector.
   ///
