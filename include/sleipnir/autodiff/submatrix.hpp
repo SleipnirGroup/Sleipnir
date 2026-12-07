@@ -78,6 +78,7 @@ class Submatrix : public SleipnirBase {
   /// Assigns a Submatrix to the block.
   ///
   /// @param values Submatrix of values.
+  /// @pre values has the same dimensions as the submatrix.
   /// @return This submatrix.
   Submatrix& operator=(const Submatrix& values) {
     if (this == &values) {
@@ -109,6 +110,7 @@ class Submatrix : public SleipnirBase {
   /// Assigns a Submatrix to the block.
   ///
   /// @param values Submatrix of values.
+  /// @pre values has the same dimensions as the submatrix.
   /// @return This submatrix.
   Submatrix& operator=(Submatrix&& values) {
     if (this == &values) {
@@ -174,9 +176,8 @@ class Submatrix : public SleipnirBase {
 
   /// Assigns a scalar to the block.
   ///
-  /// This only works for blocks with one row and one column.
-  ///
   /// @param value Value to assign.
+  /// @pre The submatrix is 1x1.
   /// @return This submatrix.
   Submatrix& operator=(const detail::ElementOperand<Element> auto& value) {
     slp_assert(rows() == 1 && cols() == 1);
@@ -188,9 +189,8 @@ class Submatrix : public SleipnirBase {
 
   /// Assigns a scalar to the block.
   ///
-  /// This only works for blocks with one row and one column.
-  ///
   /// @param value Value to assign.
+  /// @pre The submatrix is 1x1.
   void set_value(ElementValue value) {
     slp_assert(rows() == 1 && cols() == 1);
 
@@ -201,6 +201,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values to assign.
+  /// @pre values has the same dimensions as the submatrix.
   /// @return This submatrix.
   template <typename Derived>
     requires std::constructible_from<std::remove_cv_t<Mat>, const Derived&>
@@ -220,6 +221,7 @@ class Submatrix : public SleipnirBase {
   ///
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
+  /// @pre values has the same dimensions as the submatrix.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar> ||
              std::same_as<typename Derived::Scalar, ElementValue>
@@ -236,6 +238,7 @@ class Submatrix : public SleipnirBase {
   /// Assigns a matrix to the block.
   ///
   /// @param values Matrix of values.
+  /// @pre values has the same dimensions as the submatrix.
   /// @return This submatrix.
   Submatrix& operator=(const Mat& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
@@ -251,6 +254,7 @@ class Submatrix : public SleipnirBase {
   /// Assigns a matrix to the block.
   ///
   /// @param values Matrix of values.
+  /// @pre values has the same dimensions as the submatrix.
   /// @return This submatrix.
   Submatrix& operator=(Mat&& values) {
     slp_assert(rows() == values.rows() && cols() == values.cols());
@@ -267,6 +271,8 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param row The row.
   /// @param col The column.
+  /// @pre 0 ≤ row < rows().
+  /// @pre 0 ≤ col < cols().
   /// @return The element at the given row and column.
   Element& operator[](int row, int col)
     requires(!std::is_const_v<Mat>)
@@ -281,6 +287,8 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param row The row.
   /// @param col The column.
+  /// @pre 0 ≤ row < rows().
+  /// @pre 0 ≤ col < cols().
   /// @return The element at the given row and column.
   const Element& operator[](int row, int col) const {
     slp_assert(row >= 0 && row < rows());
@@ -292,6 +300,7 @@ class Submatrix : public SleipnirBase {
   /// Returns the element at the given index.
   ///
   /// @param index The index.
+  /// @pre 0 ≤ index < rows() · cols().
   /// @return The element at the given index.
   Element& operator[](int index)
     requires(!std::is_const_v<Mat>)
@@ -303,6 +312,7 @@ class Submatrix : public SleipnirBase {
   /// Returns the element at the given index.
   ///
   /// @param index The index.
+  /// @pre 0 ≤ index < rows() · cols().
   /// @return The element at the given index.
   const Element& operator[](int index) const {
     slp_assert(index >= 0 && index < rows() * cols());
@@ -315,6 +325,10 @@ class Submatrix : public SleipnirBase {
   /// @param col_offset The column offset of the block selection.
   /// @param block_rows The number of rows in the block selection.
   /// @param block_cols The number of columns in the block selection.
+  /// @pre 0 ≤ row_offset ≤ rows().
+  /// @pre 0 ≤ col_offset ≤ cols().
+  /// @pre 0 ≤ block_rows ≤ rows() − row_offset.
+  /// @pre 0 ≤ block_cols ≤ cols() − col_offset.
   /// @return A block of the submatrix.
   Submatrix<Mat> block(int row_offset, int col_offset, int block_rows,
                        int block_cols) {
@@ -332,6 +346,10 @@ class Submatrix : public SleipnirBase {
   /// @param col_offset The column offset of the block selection.
   /// @param block_rows The number of rows in the block selection.
   /// @param block_cols The number of columns in the block selection.
+  /// @pre 0 ≤ row_offset ≤ rows().
+  /// @pre 0 ≤ col_offset ≤ cols().
+  /// @pre 0 ≤ block_rows ≤ rows() − row_offset.
+  /// @pre 0 ≤ block_cols ≤ cols() − col_offset.
   /// @return A block of the submatrix.
   const Submatrix<const Mat> block(int row_offset, int col_offset,
                                    int block_rows, int block_cols) const {
@@ -404,6 +422,9 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
+  /// @pre The submatrix is a column vector.
+  /// @pre 0 ≤ offset < rows().
+  /// @pre 0 ≤ length ≤ rows() − offset.
   /// @return A segment of the submatrix.
   Submatrix<Mat, Dynamic, 1> segment(int offset, int length) {
     slp_assert(cols() == 1);
@@ -416,6 +437,9 @@ class Submatrix : public SleipnirBase {
   ///
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
+  /// @pre The submatrix is a column vector.
+  /// @pre 0 ≤ offset < rows().
+  /// @pre 0 ≤ length ≤ rows() − offset.
   /// @return A segment of the submatrix.
   const Submatrix<const Mat, Dynamic, 1> segment(int offset, int length) const {
     slp_assert(cols() == 1);
@@ -427,6 +451,7 @@ class Submatrix : public SleipnirBase {
   /// Returns a row slice of the submatrix.
   ///
   /// @param row The row to slice.
+  /// @pre 0 ≤ row < rows().
   /// @return A row slice of the submatrix.
   Submatrix<Mat, 1, Cols> row(int row) {
     slp_assert(row >= 0 && row < rows());
@@ -436,6 +461,7 @@ class Submatrix : public SleipnirBase {
   /// Returns a row slice of the submatrix.
   ///
   /// @param row The row to slice.
+  /// @pre 0 ≤ row < rows().
   /// @return A row slice of the submatrix.
   Submatrix<const Mat, 1, Cols> row(int row) const {
     slp_assert(row >= 0 && row < rows());
@@ -445,6 +471,7 @@ class Submatrix : public SleipnirBase {
   /// Returns a column slice of the submatrix.
   ///
   /// @param col The column to slice.
+  /// @pre 0 ≤ col < cols().
   /// @return A column slice of the submatrix.
   Submatrix<Mat, Rows, 1> col(int col) {
     slp_assert(col >= 0 && col < cols());
@@ -454,6 +481,7 @@ class Submatrix : public SleipnirBase {
   /// Returns a column slice of the submatrix.
   ///
   /// @param col The column to slice.
+  /// @pre 0 ≤ col < cols().
   /// @return A column slice of the submatrix.
   Submatrix<const Mat, Rows, 1> col(int col) const {
     slp_assert(col >= 0 && col < cols());
@@ -463,6 +491,7 @@ class Submatrix : public SleipnirBase {
   /// Compound matrix multiplication-assignment operator.
   ///
   /// @param rhs Operand to multiply.
+  /// @pre rhs is square with as many rows as the submatrix has columns.
   /// @return Result of multiplication.
   Submatrix& operator*=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
@@ -512,6 +541,7 @@ class Submatrix : public SleipnirBase {
   /// Compound addition-assignment operator.
   ///
   /// @param rhs Operand to add.
+  /// @pre rhs has the same dimensions as the submatrix.
   /// @return Result of addition.
   Submatrix& operator+=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
@@ -528,6 +558,7 @@ class Submatrix : public SleipnirBase {
   /// Compound addition-assignment operator.
   ///
   /// @param rhs Operand to add.
+  /// @pre The submatrix is 1x1.
   /// @return Result of addition.
   Submatrix& operator+=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
@@ -544,6 +575,7 @@ class Submatrix : public SleipnirBase {
   /// Compound subtraction-assignment operator.
   ///
   /// @param rhs Operand to subtract.
+  /// @pre rhs has the same dimensions as the submatrix.
   /// @return Result of subtraction.
   Submatrix& operator-=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
@@ -560,6 +592,7 @@ class Submatrix : public SleipnirBase {
   /// Compound subtraction-assignment operator.
   ///
   /// @param rhs Operand to subtract.
+  /// @pre The submatrix is 1x1.
   /// @return Result of subtraction.
   Submatrix& operator-=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
@@ -583,6 +616,8 @@ class Submatrix : public SleipnirBase {
   }
 
   /// Explicit conversion operator from a 1x1 submatrix to its element.
+  ///
+  /// @pre The submatrix is 1x1.
   explicit operator Element() const
     requires(Rows != 1 || Cols != 1)
   {
@@ -607,6 +642,7 @@ class Submatrix : public SleipnirBase {
 
   /// Returns the trace of the submatrix, the sum of its diagonal.
   ///
+  /// @pre The submatrix is square.
   /// @return The trace of the submatrix.
   Element trace() const {
     slp_assert(rows() == cols());
@@ -676,6 +712,7 @@ class Submatrix : public SleipnirBase {
   /// Returns an element of the submatrix.
   ///
   /// @param index The index of the element to return.
+  /// @pre 0 ≤ index < rows() · cols().
   /// @return An element of the submatrix.
   ElementValue value(int index) {
     slp_assert(index >= 0 && index < rows() * cols());

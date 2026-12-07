@@ -348,6 +348,8 @@ class OCP : public Problem<Scalar> {
   }
 
   /// Applies direct collocation dynamics constraints.
+  ///
+  /// @pre The dynamics type is explicit ODE.
   void constrain_direct_collocation() {
     slp_assert(m_dynamics_type == DynamicsType::EXPLICIT_ODE);
 

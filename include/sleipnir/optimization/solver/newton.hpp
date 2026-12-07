@@ -49,6 +49,7 @@ namespace slp {
 /// @param[in] options Solver options.
 /// @param[in,out] x The initial guess and output location for the decision
 ///     variables.
+/// @pre The matrix callbacks return matrices with the documented dimensions.
 /// @return The exit status.
 template <typename Scalar>
 ExitStatus newton(

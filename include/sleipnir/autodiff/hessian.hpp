@@ -46,6 +46,7 @@ class Hessian {
   /// @param expression Expression of which to compute the Hessian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Hessian.
+  /// @pre wrt is a column vector.
   Hessian(Real<Scalar> expression, SleipnirRealMatrixLike<Scalar> auto wrt)
       : m_expressions{detail::gradient_tree<Scalar>(
             detail::topological_sort(expression.expr), wrt)},

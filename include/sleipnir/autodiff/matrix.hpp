@@ -234,6 +234,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
+  /// @pre The dimensions match the compile-time shape.
   Matrix(int rows, int cols) : m_rows{rows}, m_cols{cols} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
@@ -248,6 +249,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
+  /// @pre The dimensions match the compile-time shape.
   Matrix(detail::empty_t, int rows, int cols) : m_rows{rows}, m_cols{cols} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
@@ -261,6 +263,8 @@ class Matrix : public SleipnirBase {
   /// Constructs a Matrix from a nested list of elements.
   ///
   /// @param list The nested list of elements.
+  /// @pre Every row has the same number of elements.
+  /// @pre The dimensions match the compile-time shape.
   Matrix(std::initializer_list<std::initializer_list<Element>> list) {
     // Get row and column counts for destination matrix
     m_rows = list.size();
@@ -288,6 +292,8 @@ class Matrix : public SleipnirBase {
   /// This overload is for Python bindings only.
   ///
   /// @param list The nested list of element values.
+  /// @pre Every row has the same number of elements.
+  /// @pre The dimensions match the compile-time shape.
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(const std::vector<std::vector<ElementValue>>& list) {
     // Get row and column counts for destination matrix
@@ -316,6 +322,8 @@ class Matrix : public SleipnirBase {
   /// This overload is for Python bindings only.
   ///
   /// @param list The nested list of elements.
+  /// @pre Every row has the same number of elements.
+  /// @pre The dimensions match the compile-time shape.
   // NOLINTNEXTLINE (google-explicit-constructor)
   Matrix(const std::vector<std::vector<Element>>& list) {
     // Get row and column counts for destination matrix
@@ -343,6 +351,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
+  /// @pre The dimensions match the compile-time shape.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Element> ||
                  (!detail::is_complex<Element> &&
@@ -366,6 +375,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @tparam Derived Eigen diagonal matrix type.
   /// @param values Diagonal matrix of values.
+  /// @pre The dimensions match the compile-time shape.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar> ||
                  std::same_as<typename Derived::Scalar, Element> ||
@@ -393,6 +403,8 @@ class Matrix : public SleipnirBase {
   ///
   /// @param real The real part.
   /// @param imag The imaginary part.
+  /// @pre The dimensions match the compile-time shape.
+  /// @pre real and imag have the same dimensions.
   Matrix(const RealMatrix<Scalar>& real, const RealMatrix<Scalar>& imag)
     requires detail::is_complex<Element>
       : m_rows{real.rows()}, m_cols{real.cols()} {
@@ -412,6 +424,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @tparam T Eigen dense or sparse matrix type.
   /// @param values The matrix.
+  /// @pre The dimensions match the compile-time shape.
   template <typename T>
     requires detail::is_complex<Element> && (!SleipnirType<T>) &&
                  ComplexLike<T> && detail::ComplexMatrixOperand<T, Scalar>
@@ -434,6 +447,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @tparam T Matrix operand type.
   /// @param values The matrix.
+  /// @pre The dimensions match the compile-time shape.
   template <typename T>
     requires detail::is_complex<Element> && (!ComplexLike<T>) &&
                  detail::ComplexMatrixOperand<T, Scalar>
@@ -477,6 +491,7 @@ class Matrix : public SleipnirBase {
   /// @tparam R Number of Submatrix rows at compile time.
   /// @tparam C Number of Submatrix columns at compile time.
   /// @param values Submatrix of values.
+  /// @pre The dimensions match the compile-time shape.
   template <typename Mat, int R, int C>
     requires std::same_as<typename Mat::Element, Element>
   // NOLINTNEXTLINE (google-explicit-constructor)
@@ -498,6 +513,7 @@ class Matrix : public SleipnirBase {
   /// @tparam R Number of rows of the other Matrix at compile time.
   /// @tparam C Number of columns of the other Matrix at compile time.
   /// @param values Matrix of values.
+  /// @pre The dimensions match the compile-time shape.
   template <int R, int C>
     requires(R != Rows || C != Cols)
   // NOLINTNEXTLINE (google-explicit-constructor)
@@ -515,6 +531,7 @@ class Matrix : public SleipnirBase {
   /// Constructs a column vector from an element array.
   ///
   /// @param values Element array of values.
+  /// @pre The dimensions match the compile-time shape.
   explicit Matrix(std::span<const Element> values)
     requires(Cols == 1)
       : m_rows{static_cast<int>(values.size())}, m_cols{1} {
@@ -534,6 +551,8 @@ class Matrix : public SleipnirBase {
   /// @param values Element array of values.
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
+  /// @pre The dimensions match the compile-time shape.
+  /// @pre values.size() = rows · cols.
   Matrix(std::span<const Element> values, int rows, int cols)
       : m_rows{rows}, m_cols{cols} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
@@ -552,6 +571,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
+  /// @pre values has the same dimensions as the matrix.
   /// @return This matrix.
   template <typename Derived>
     requires std::constructible_from<Matrix, const Derived&>
@@ -569,9 +589,8 @@ class Matrix : public SleipnirBase {
 
   /// Assigns a scalar to the matrix.
   ///
-  /// This only works for matrices with one row and one column.
-  ///
   /// @param value Value to assign.
+  /// @pre The matrix is 1x1.
   /// @return This matrix.
   Matrix& operator=(const detail::ElementOperand<Element> auto& value) {
     slp_assert(rows() == 1 && cols() == 1);
@@ -585,6 +604,7 @@ class Matrix : public SleipnirBase {
   ///
   /// @tparam Derived Eigen matrix type.
   /// @param values Eigen matrix of values.
+  /// @pre values has the same dimensions as the matrix.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar> ||
              std::same_as<typename Derived::Scalar, ElementValue>
@@ -602,6 +622,8 @@ class Matrix : public SleipnirBase {
   ///
   /// @param row The row.
   /// @param col The column.
+  /// @pre 0 ≤ row < rows().
+  /// @pre 0 ≤ col < cols().
   /// @return The element at the given row and column.
   Element& operator[](int row, int col) {
     slp_assert(row >= 0 && row < rows());
@@ -613,6 +635,8 @@ class Matrix : public SleipnirBase {
   ///
   /// @param row The row.
   /// @param col The column.
+  /// @pre 0 ≤ row < rows().
+  /// @pre 0 ≤ col < cols().
   /// @return The element at the given row and column.
   const Element& operator[](int row, int col) const {
     slp_assert(row >= 0 && row < rows());
@@ -623,6 +647,7 @@ class Matrix : public SleipnirBase {
   /// Returns the element at the given index.
   ///
   /// @param index The index.
+  /// @pre 0 ≤ index < rows() · cols().
   /// @return The element at the given index.
   Element& operator[](int index) {
     slp_assert(index >= 0 && index < rows() * cols());
@@ -632,6 +657,7 @@ class Matrix : public SleipnirBase {
   /// Returns the element at the given index.
   ///
   /// @param index The index.
+  /// @pre 0 ≤ index < rows() · cols().
   /// @return The element at the given index.
   const Element& operator[](int index) const {
     slp_assert(index >= 0 && index < rows() * cols());
@@ -644,6 +670,10 @@ class Matrix : public SleipnirBase {
   /// @param col_offset The column offset of the block selection.
   /// @param block_rows The number of rows in the block selection.
   /// @param block_cols The number of columns in the block selection.
+  /// @pre 0 ≤ row_offset ≤ rows().
+  /// @pre 0 ≤ col_offset ≤ cols().
+  /// @pre 0 ≤ block_rows ≤ rows() − row_offset.
+  /// @pre 0 ≤ block_cols ≤ cols() − col_offset.
   /// @return A block of the matrix.
   Submatrix<Matrix> block(int row_offset, int col_offset, int block_rows,
                           int block_cols) {
@@ -660,6 +690,10 @@ class Matrix : public SleipnirBase {
   /// @param col_offset The column offset of the block selection.
   /// @param block_rows The number of rows in the block selection.
   /// @param block_cols The number of columns in the block selection.
+  /// @pre 0 ≤ row_offset ≤ rows().
+  /// @pre 0 ≤ col_offset ≤ cols().
+  /// @pre 0 ≤ block_rows ≤ rows() − row_offset.
+  /// @pre 0 ≤ block_cols ≤ cols() − col_offset.
   /// @return A block of the matrix.
   const Submatrix<const Matrix> block(int row_offset, int col_offset,
                                       int block_rows, int block_cols) const {
@@ -733,6 +767,9 @@ class Matrix : public SleipnirBase {
   ///
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
+  /// @pre The matrix is a column vector.
+  /// @pre 0 ≤ offset < rows().
+  /// @pre 0 ≤ length ≤ rows() − offset.
   /// @return A segment of the vector.
   Submatrix<Matrix, Dynamic, 1> segment(int offset, int length) {
     slp_assert(cols() == 1);
@@ -745,6 +782,9 @@ class Matrix : public SleipnirBase {
   ///
   /// @param offset The offset of the segment.
   /// @param length The length of the segment.
+  /// @pre The matrix is a column vector.
+  /// @pre 0 ≤ offset < rows().
+  /// @pre 0 ≤ length ≤ rows() − offset.
   /// @return A segment of the vector.
   const Submatrix<const Matrix, Dynamic, 1> segment(int offset,
                                                     int length) const {
@@ -757,6 +797,7 @@ class Matrix : public SleipnirBase {
   /// Returns a row slice of the matrix.
   ///
   /// @param row The row to slice.
+  /// @pre 0 ≤ row < rows().
   /// @return A row slice of the matrix.
   Submatrix<Matrix, 1, Cols> row(int row) {
     slp_assert(row >= 0 && row < rows());
@@ -766,6 +807,7 @@ class Matrix : public SleipnirBase {
   /// Returns a row slice of the matrix.
   ///
   /// @param row The row to slice.
+  /// @pre 0 ≤ row < rows().
   /// @return A row slice of the matrix.
   const Submatrix<const Matrix, 1, Cols> row(int row) const {
     slp_assert(row >= 0 && row < rows());
@@ -775,6 +817,7 @@ class Matrix : public SleipnirBase {
   /// Returns a column slice of the matrix.
   ///
   /// @param col The column to slice.
+  /// @pre 0 ≤ col < cols().
   /// @return A column slice of the matrix.
   Submatrix<Matrix, Rows, 1> col(int col) {
     slp_assert(col >= 0 && col < cols());
@@ -784,6 +827,7 @@ class Matrix : public SleipnirBase {
   /// Returns a column slice of the matrix.
   ///
   /// @param col The column to slice.
+  /// @pre 0 ≤ col < cols().
   /// @return A column slice of the matrix.
   const Submatrix<const Matrix, Rows, 1> col(int col) const {
     slp_assert(col >= 0 && col < cols());
@@ -793,6 +837,7 @@ class Matrix : public SleipnirBase {
   /// Compound matrix multiplication-assignment operator.
   ///
   /// @param rhs Operand to multiply.
+  /// @pre rhs is square with as many rows as the matrix has columns.
   /// @return Result of multiplication.
   Matrix& operator*=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(cols() == rhs.rows() && cols() == rhs.cols());
@@ -842,6 +887,7 @@ class Matrix : public SleipnirBase {
   /// Compound addition-assignment operator.
   ///
   /// @param rhs Operand to add.
+  /// @pre rhs has the same dimensions as the matrix.
   /// @return Result of addition.
   Matrix& operator+=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
@@ -858,6 +904,7 @@ class Matrix : public SleipnirBase {
   /// Compound addition-assignment operator.
   ///
   /// @param rhs Operand to add.
+  /// @pre The matrix is 1x1.
   /// @return Result of addition.
   Matrix& operator+=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
@@ -874,6 +921,7 @@ class Matrix : public SleipnirBase {
   /// Compound subtraction-assignment operator.
   ///
   /// @param rhs Operand to subtract.
+  /// @pre rhs has the same dimensions as the matrix.
   /// @return Result of subtraction.
   Matrix& operator-=(const detail::MatrixOperand<Element> auto& rhs) {
     slp_assert(rows() == rhs.rows() && cols() == rhs.cols());
@@ -890,6 +938,7 @@ class Matrix : public SleipnirBase {
   /// Compound subtraction-assignment operator.
   ///
   /// @param rhs Operand to subtract.
+  /// @pre The matrix is 1x1.
   /// @return Result of subtraction.
   Matrix& operator-=(const detail::ElementOperand<Element> auto& rhs) {
     slp_assert(rows() == 1 && cols() == 1);
@@ -913,6 +962,8 @@ class Matrix : public SleipnirBase {
   }
 
   /// Explicit conversion operator from a 1x1 Matrix to its element.
+  ///
+  /// @pre The matrix is 1x1.
   explicit operator Element() const
     requires(Rows != 1 || Cols != 1)
   {
@@ -937,6 +988,7 @@ class Matrix : public SleipnirBase {
 
   /// Returns the trace of the matrix, the sum of its diagonal.
   ///
+  /// @pre The matrix is square.
   /// @return The trace of the matrix.
   Element trace() const {
     slp_assert(rows() == cols());
@@ -1068,6 +1120,7 @@ class Matrix : public SleipnirBase {
 
   /// Returns the matrix exponential.
   ///
+  /// @pre The matrix is square.
   /// @return The matrix exponential.
   Matrix exp() const {
     slp_assert(rows() == cols());
@@ -1344,6 +1397,7 @@ Matrix(const RealMatrix<Scalar>&, const RealMatrix<Scalar>&)
 /// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @pre lhs.cols() = rhs.rows().
 /// @return Result of multiplication.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
@@ -1411,6 +1465,7 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
 /// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @pre lhs.cols() = rhs.rows().
 /// @return Result of multiplication.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<LHS>>
@@ -1689,6 +1744,7 @@ operator-(const Mat& lhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @pre lhs and rhs have the same dimensions.
 /// @return Result of addition.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
@@ -1719,6 +1775,7 @@ auto operator+(const LHS& lhs, const RHS& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @pre lhs and rhs have the same dimensions.
 /// @return Result of addition.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<LHS>>
@@ -1751,6 +1808,7 @@ auto operator+(const LHS& lhs, const RHS& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @pre lhs and rhs have the same dimensions.
 /// @return Result of subtraction.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
@@ -1781,6 +1839,7 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Operator left-hand side.
 /// @param rhs Operator right-hand side.
+/// @pre lhs and rhs have the same dimensions.
 /// @return Result of subtraction.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<LHS>>
@@ -1814,6 +1873,7 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @pre lhs and rhs have the same dimensions.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<LHS>>
   requires detail::ComplexMatrixOperands<LHS, RHS, Scalar>
@@ -1869,6 +1929,7 @@ EqualityConstraints<Scalar> operator==(const LHS& lhs, const RHS& rhs) {
 /// @param lhs The left-hand side of the binary operator.
 /// @param rhs The right-hand side of the binary operator.
 /// @param binary_op The binary operator to use for the transform operation.
+/// @pre lhs and rhs have the same dimensions.
 /// @return Result of the binary operator. Its element type is the operator's
 ///     return type.
 template <typename LHS, typename RHS, typename F>
@@ -1904,6 +1965,10 @@ namespace detail {
 /// @tparam Matrix Matrix type.
 /// @tparam List Nested list type.
 /// @param list The nested list of blocks.
+/// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
+///     A.rows() = B.rows().
+/// @pre Every block row has the same number of columns. In [[A, B], [C]],
+///     [A, B].cols() = C.cols().
 /// @return The assembled matrix.
 template <typename Matrix, typename List>
 Matrix assemble_blocks(const List& list) {
@@ -1954,13 +2019,12 @@ Matrix assemble_blocks(const List& list) {
 
 /// Assembles a RealMatrix from a nested list of blocks.
 ///
-/// Each row's blocks must have the same height, and the assembled block rows
-/// must have the same width. For example, for the block matrix [[A, B], [C]] to
-/// be constructible, the number of rows in A and B must match, and the number
-/// of columns in [A, B] and [C] must match.
-///
 /// @tparam Scalar Scalar type.
 /// @param list The nested list of blocks.
+/// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
+///     A.rows() = B.rows().
+/// @pre Every block row has the same number of columns. In [[A, B], [C]],
+///     [A, B].cols() = C.cols().
 template <typename Scalar>
 RealMatrix<Scalar> block(
     std::initializer_list<std::initializer_list<RealMatrix<Scalar>>> list) {
@@ -1969,15 +2033,14 @@ RealMatrix<Scalar> block(
 
 /// Assembles a RealMatrix from a nested list of blocks.
 ///
-/// Each row's blocks must have the same height, and the assembled block rows
-/// must have the same width. For example, for the block matrix [[A, B], [C]] to
-/// be constructible, the number of rows in A and B must match, and the number
-/// of columns in [A, B] and [C] must match.
-///
 /// This overload is for Python bindings only.
 ///
 /// @tparam Scalar Scalar type.
 /// @param list The nested list of blocks.
+/// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
+///     A.rows() = B.rows().
+/// @pre Every block row has the same number of columns. In [[A, B], [C]],
+///     [A, B].cols() = C.cols().
 template <typename Scalar>
 RealMatrix<Scalar> block(
     const std::vector<std::vector<RealMatrix<Scalar>>>& list) {
@@ -1986,13 +2049,12 @@ RealMatrix<Scalar> block(
 
 /// Assembles a ComplexMatrix from a nested list of blocks.
 ///
-/// Each row's blocks must have the same height, and the assembled block rows
-/// must have the same width. For example, for the block matrix [[A, B], [C]] to
-/// be constructible, the number of rows in A and B must match, and the number
-/// of columns in [A, B] and [C] must match.
-///
 /// @tparam Scalar Scalar type.
 /// @param list The nested list of blocks.
+/// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
+///     A.rows() = B.rows().
+/// @pre Every block row has the same number of columns. In [[A, B], [C]],
+///     [A, B].cols() = C.cols().
 template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
     std::initializer_list<std::initializer_list<ComplexMatrix<Scalar>>> list) {
@@ -2001,15 +2063,14 @@ ComplexMatrix<Scalar> block(
 
 /// Assembles a ComplexMatrix from a nested list of blocks.
 ///
-/// Each row's blocks must have the same height, and the assembled block rows
-/// must have the same width. For example, for the block matrix [[A, B], [C]] to
-/// be constructible, the number of rows in A and B must match, and the number
-/// of columns in [A, B] and [C] must match.
-///
 /// This overload is for Python bindings only.
 ///
 /// @tparam Scalar Scalar type.
 /// @param list The nested list of blocks.
+/// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
+///     A.rows() = B.rows().
+/// @pre Every block row has the same number of columns. In [[A, B], [C]],
+///     [A, B].cols() = C.cols().
 template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
     const std::vector<std::vector<ComplexMatrix<Scalar>>>& list) {
@@ -2020,12 +2081,11 @@ namespace detail {
 
 /// Solves the matrix equation AX = B for X with a closed-form inverse of A.
 ///
-/// A must be square with 1 to 4 rows.
-///
 /// @tparam MatA Type of A.
 /// @tparam MatB Type of B.
 /// @param A The left-hand side.
 /// @param B The right-hand side.
+/// @pre A is square with 1 to 4 rows.
 /// @return The solution X.
 template <typename MatA, typename MatB>
 MatB solve_closed_form(const MatA& A, const MatB& B) {
@@ -2252,6 +2312,7 @@ MatB solve_closed_form(const MatA& A, const MatB& B) {
 /// @tparam RHS Type of B.
 /// @param A The left-hand side.
 /// @param B The right-hand side.
+/// @pre A.rows() = B.rows().
 /// @return The solution X.
 template <typename Element, typename RHS>
 Matrix<Element, Dynamic, cols_v<RHS>> solve(const Matrix<Element>& A,
@@ -2313,6 +2374,7 @@ namespace detail {
 /// @tparam Scalar Scalar type.
 /// @param top_list Topologically sorted graph from parent to child.
 /// @param wrt Variables with respect to which to compute the gradient.
+/// @pre wrt is a column vector.
 /// @return The variable's gradient tree.
 template <typename Scalar>
 RealVector<Scalar> gradient_tree(const ExpressionGraph<Scalar>& top_list,

@@ -73,6 +73,7 @@ class SLEIPNIR_DLLEXPORT Slice {
   /// @param start Slice start index (inclusive).
   /// @param stop Slice stop index (exclusive).
   /// @param step Slice step.
+  /// @pre step ≠ 0.
   template <typename Start, typename Stop, typename Step>
     requires(std::same_as<Start, slicing::none_t> ||
              std::convertible_to<Start, int>) &&
@@ -129,6 +130,7 @@ class SLEIPNIR_DLLEXPORT Slice {
   /// length.
   ///
   /// @param length The sequence length.
+  /// @pre step ≠ 0.
   /// @return The slice length.
   constexpr int adjust(int length) {
     slp_assert(step != 0);
