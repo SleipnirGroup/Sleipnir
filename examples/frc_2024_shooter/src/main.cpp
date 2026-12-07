@@ -39,8 +39,8 @@ constexpr Vector6d target_wrt_field{
     {0.0}};
 constexpr Eigen::Vector3d g{{0.0}, {0.0}, {9.806}};  // m/s²
 
-slp::RealMatrix<double> cross(const slp::MatrixLike auto& a,
-                              const slp::MatrixLike auto& b) {
+slp::RealMatrix<double> cross(const slp::RealMatrixLike auto& a,
+                              const slp::RealMatrixLike auto& b) {
   return {{a[1, 0] * b[2, 0] - a[2, 0] * b[1, 0]},
           {a[2, 0] * b[0, 0] - a[0, 0] * b[2, 0]},
           {a[0, 0] * b[1, 0] - a[1, 0] * b[0, 0]}};

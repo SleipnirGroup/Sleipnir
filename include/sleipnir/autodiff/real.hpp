@@ -112,7 +112,7 @@ class Real : public SleipnirBase {
   ///
   /// @param value The value of the Real.
   /// @return This variable.
-  Real<Scalar>& operator=(ScalarLike auto value) {
+  Real<Scalar>& operator=(RealScalarLike auto value) {
     expr =
         detail::make_expression_ptr<detail::ConstantExpression<Scalar>>(value);
     m_graph_initialized = false;
@@ -342,9 +342,11 @@ class Real : public SleipnirBase {
   template <typename Scalar>
   friend Real<Scalar> atan(const Real<Scalar>& x);
   template <typename Scalar>
-  friend Real<Scalar> atan2(const ScalarLike auto& y, const Real<Scalar>& x);
+  friend Real<Scalar> atan2(const RealScalarLike auto& y,
+                            const Real<Scalar>& x);
   template <typename Scalar>
-  friend Real<Scalar> atan2(const Real<Scalar>& y, const ScalarLike auto& x);
+  friend Real<Scalar> atan2(const Real<Scalar>& y,
+                            const RealScalarLike auto& x);
   template <typename Scalar>
   friend Real<Scalar> atan2(const Real<Scalar>& y, const Real<Scalar>& x);
   template <typename Scalar>
@@ -358,9 +360,11 @@ class Real : public SleipnirBase {
   template <typename Scalar>
   friend Real<Scalar> exp(const Real<Scalar>& x);
   template <typename Scalar>
-  friend Real<Scalar> hypot(const ScalarLike auto& x, const Real<Scalar>& y);
+  friend Real<Scalar> hypot(const RealScalarLike auto& x,
+                            const Real<Scalar>& y);
   template <typename Scalar>
-  friend Real<Scalar> hypot(const Real<Scalar>& x, const ScalarLike auto& y);
+  friend Real<Scalar> hypot(const Real<Scalar>& x,
+                            const RealScalarLike auto& y);
   template <typename Scalar>
   friend Real<Scalar> hypot(const Real<Scalar>& x, const Real<Scalar>& y);
   template <typename Scalar>
@@ -376,23 +380,23 @@ class Real : public SleipnirBase {
   template <typename Scalar>
   friend Real<Scalar> log10(const Real<Scalar>& x);
   template <typename Scalar>
-  friend Real<Scalar> max(const ScalarLike auto& a, const Real<Scalar>& b);
+  friend Real<Scalar> max(const RealScalarLike auto& a, const Real<Scalar>& b);
   template <typename Scalar>
-  friend Real<Scalar> max(const Real<Scalar>& a, const ScalarLike auto& b);
+  friend Real<Scalar> max(const Real<Scalar>& a, const RealScalarLike auto& b);
   template <typename Scalar>
   friend Real<Scalar> max(const Real<Scalar>& a, const Real<Scalar>& b);
   template <typename Scalar>
-  friend Real<Scalar> min(const ScalarLike auto& a, const Real<Scalar>& b);
+  friend Real<Scalar> min(const RealScalarLike auto& a, const Real<Scalar>& b);
   template <typename Scalar>
-  friend Real<Scalar> min(const Real<Scalar>& a, const ScalarLike auto& b);
+  friend Real<Scalar> min(const Real<Scalar>& a, const RealScalarLike auto& b);
   template <typename Scalar>
   friend Real<Scalar> min(const Real<Scalar>& a, const Real<Scalar>& b);
   template <typename Scalar>
-  friend Real<Scalar> pow(const ScalarLike auto& base,
+  friend Real<Scalar> pow(const RealScalarLike auto& base,
                           const Real<Scalar>& power);
   template <typename Scalar>
   friend Real<Scalar> pow(const Real<Scalar>& base,
-                          const ScalarLike auto& power);
+                          const RealScalarLike auto& power);
   template <typename Scalar>
   friend Real<Scalar> pow(const Real<Scalar>& base, const Real<Scalar>& power);
   template <typename Scalar>
@@ -475,7 +479,7 @@ Real<Scalar> atan(const Real<Scalar>& x) {
 /// @param y The y argument.
 /// @param x The x argument.
 template <typename Scalar>
-Real<Scalar> atan2(const ScalarLike auto& y, const Real<Scalar>& x) {
+Real<Scalar> atan2(const RealScalarLike auto& y, const Real<Scalar>& x) {
   return Real{detail::atan2(Real<Scalar>(y).expr, x.expr)};
 }
 
@@ -485,7 +489,7 @@ Real<Scalar> atan2(const ScalarLike auto& y, const Real<Scalar>& x) {
 /// @param y The y argument.
 /// @param x The x argument.
 template <typename Scalar>
-Real<Scalar> atan2(const Real<Scalar>& y, const ScalarLike auto& x) {
+Real<Scalar> atan2(const Real<Scalar>& y, const RealScalarLike auto& x) {
   return Real{detail::atan2(y.expr, Real<Scalar>(x).expr)};
 }
 
@@ -550,7 +554,7 @@ Real<Scalar> exp(const Real<Scalar>& x) {
 /// @param x The x argument.
 /// @param y The y argument.
 template <typename Scalar>
-Real<Scalar> hypot(const ScalarLike auto& x, const Real<Scalar>& y) {
+Real<Scalar> hypot(const RealScalarLike auto& x, const Real<Scalar>& y) {
   return Real{detail::hypot(Real<Scalar>(x).expr, y.expr)};
 }
 
@@ -560,7 +564,7 @@ Real<Scalar> hypot(const ScalarLike auto& x, const Real<Scalar>& y) {
 /// @param x The x argument.
 /// @param y The y argument.
 template <typename Scalar>
-Real<Scalar> hypot(const Real<Scalar>& x, const ScalarLike auto& y) {
+Real<Scalar> hypot(const Real<Scalar>& x, const RealScalarLike auto& y) {
   return Real{detail::hypot(x.expr, Real<Scalar>(y).expr)};
 }
 
@@ -600,7 +604,7 @@ Real<Scalar> log10(const Real<Scalar>& x) {
 /// @param a The a argument.
 /// @param b The b argument.
 template <typename Scalar>
-Real<Scalar> max(const ScalarLike auto& a, const Real<Scalar>& b) {
+Real<Scalar> max(const RealScalarLike auto& a, const Real<Scalar>& b) {
   return Real{detail::max(Real<Scalar>(a).expr, b.expr)};
 }
 
@@ -612,7 +616,7 @@ Real<Scalar> max(const ScalarLike auto& a, const Real<Scalar>& b) {
 /// @param a The a argument.
 /// @param b The b argument.
 template <typename Scalar>
-Real<Scalar> max(const Real<Scalar>& a, const ScalarLike auto& b) {
+Real<Scalar> max(const Real<Scalar>& a, const RealScalarLike auto& b) {
   return Real{detail::max(a.expr, Real<Scalar>(b).expr)};
 }
 
@@ -636,7 +640,7 @@ Real<Scalar> max(const Real<Scalar>& a, const Real<Scalar>& b) {
 /// @param a The a argument.
 /// @param b The b argument.
 template <typename Scalar>
-Real<Scalar> min(const ScalarLike auto& a, const Real<Scalar>& b) {
+Real<Scalar> min(const RealScalarLike auto& a, const Real<Scalar>& b) {
   return Real{detail::min(Real<Scalar>(a).expr, b.expr)};
 }
 
@@ -648,7 +652,7 @@ Real<Scalar> min(const ScalarLike auto& a, const Real<Scalar>& b) {
 /// @param a The a argument.
 /// @param b The b argument.
 template <typename Scalar>
-Real<Scalar> min(const Real<Scalar>& a, const ScalarLike auto& b) {
+Real<Scalar> min(const Real<Scalar>& a, const RealScalarLike auto& b) {
   return Real{detail::min(a.expr, Real<Scalar>(b).expr)};
 }
 
@@ -670,7 +674,7 @@ Real<Scalar> min(const Real<Scalar>& a, const Real<Scalar>& b) {
 /// @param base The base.
 /// @param power The power.
 template <typename Scalar>
-Real<Scalar> pow(const ScalarLike auto& base, const Real<Scalar>& power) {
+Real<Scalar> pow(const RealScalarLike auto& base, const Real<Scalar>& power) {
   return Real{detail::pow(Real<Scalar>(base).expr, power.expr)};
 }
 
@@ -680,7 +684,7 @@ Real<Scalar> pow(const ScalarLike auto& base, const Real<Scalar>& power) {
 /// @param base The base.
 /// @param power The power.
 template <typename Scalar>
-Real<Scalar> pow(const Real<Scalar>& base, const ScalarLike auto& power) {
+Real<Scalar> pow(const Real<Scalar>& base, const RealScalarLike auto& power) {
   return Real{detail::pow(base.expr, Real<Scalar>(power).expr)};
 }
 
@@ -767,8 +771,9 @@ Real<Scalar> hypot(const Real<Scalar>& x, const Real<Scalar>& y,
 // of the form lhs = rhs or lhs ≥ rhs and converts them to lhs - rhs = 0 or
 // lhs - rhs ≥ 0.
 
-template <typename Scalar, ScalarLike LHS, ScalarLike RHS>
-  requires SleipnirScalarLike<LHS, Scalar> || SleipnirScalarLike<RHS, Scalar>
+template <typename Scalar, RealScalarLike LHS, RealScalarLike RHS>
+  requires SleipnirRealScalarLike<LHS, Scalar> ||
+           SleipnirRealScalarLike<RHS, Scalar>
 auto make_constraints(LHS&& lhs, RHS&& rhs) {
   gch::small_vector<Real<Scalar>> constraints;
   constraints.emplace_back(lhs - rhs);
@@ -776,8 +781,9 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
   return constraints;
 }
 
-template <typename Scalar, ScalarLike LHS, MatrixLike RHS>
-  requires SleipnirScalarLike<LHS, Scalar> || SleipnirMatrixLike<RHS, Scalar>
+template <typename Scalar, RealScalarLike LHS, RealMatrixLike RHS>
+  requires SleipnirRealScalarLike<LHS, Scalar> ||
+           SleipnirRealMatrixLike<RHS, Scalar>
 auto make_constraints(LHS&& lhs, RHS&& rhs) {
   gch::small_vector<Real<Scalar>> constraints;
   constraints.reserve(rhs.rows() * rhs.cols());
@@ -792,8 +798,9 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
   return constraints;
 }
 
-template <typename Scalar, MatrixLike LHS, ScalarLike RHS>
-  requires SleipnirMatrixLike<LHS, Scalar> || SleipnirScalarLike<RHS, Scalar>
+template <typename Scalar, RealMatrixLike LHS, RealScalarLike RHS>
+  requires SleipnirRealMatrixLike<LHS, Scalar> ||
+           SleipnirRealScalarLike<RHS, Scalar>
 auto make_constraints(LHS&& lhs, RHS&& rhs) {
   gch::small_vector<Real<Scalar>> constraints;
   constraints.reserve(lhs.rows() * lhs.cols());
@@ -808,8 +815,9 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
   return constraints;
 }
 
-template <typename Scalar, MatrixLike LHS, MatrixLike RHS>
-  requires SleipnirMatrixLike<LHS, Scalar> || SleipnirMatrixLike<RHS, Scalar>
+template <typename Scalar, RealMatrixLike LHS, RealMatrixLike RHS>
+  requires SleipnirRealMatrixLike<LHS, Scalar> ||
+           SleipnirRealMatrixLike<RHS, Scalar>
 auto make_constraints(LHS&& lhs, RHS&& rhs) {
   slp_assert(lhs.rows() == rhs.rows() && lhs.cols() == rhs.cols());
 
