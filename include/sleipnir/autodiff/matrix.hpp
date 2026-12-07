@@ -455,7 +455,9 @@ class Matrix : public SleipnirBase {
   ///
   /// @param variable Element.
   // NOLINTNEXTLINE (google-explicit-constructor)
-  Matrix(const Element& variable) : m_rows{1}, m_cols{1} {
+  Matrix(const Element& variable)
+    requires(!MatrixLike<Element>)
+      : m_rows{1}, m_cols{1} {
     m_storage.emplace_back(variable);
   }
 
@@ -463,7 +465,9 @@ class Matrix : public SleipnirBase {
   ///
   /// @param variable Element.
   // NOLINTNEXTLINE (google-explicit-constructor)
-  Matrix(Element&& variable) : m_rows{1}, m_cols{1} {
+  Matrix(Element&& variable)
+    requires(!MatrixLike<Element>)
+      : m_rows{1}, m_cols{1} {
     m_storage.emplace_back(std::move(variable));
   }
 
