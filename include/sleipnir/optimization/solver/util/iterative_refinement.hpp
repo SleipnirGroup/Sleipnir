@@ -2,11 +2,12 @@
 
 #pragma once
 
-#include <cmath>
 #include <limits>
 #include <utility>
 
 #include <Eigen/Core>
+
+#include "sleipnir/util/consteval_math.hpp"
 
 namespace slp {
 
@@ -29,7 +30,6 @@ typename Matrix::Scalar iterative_refinement(
     Eigen::VectorX<typename Matrix::Scalar>& x,
     const Eigen::VectorX<typename Matrix::Scalar>& b) {
   using Scalar = typename Matrix::Scalar;
-  using std::pow;
 
   constexpr int max_refinement_steps = 3;
 
@@ -37,7 +37,8 @@ typename Matrix::Scalar iterative_refinement(
   // a log scale) between the solver's default tolerance of √ε and the
   // factorization's rounding error floor of a small multiple of ε
   const Scalar max_residual_norm =
-      pow(std::numeric_limits<Scalar>::epsilon(), Scalar(0.75)) * b.norm();
+      consteval_pow(std::numeric_limits<Scalar>::epsilon(), Scalar(0.75)) *
+      b.norm();
 
   Eigen::VectorX<Scalar> r = b - A * x;
   Scalar r_norm = r.norm();

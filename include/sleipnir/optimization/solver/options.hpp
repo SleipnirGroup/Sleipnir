@@ -3,8 +3,9 @@
 #pragma once
 
 #include <chrono>
-#include <cmath>
 #include <limits>
+
+#include "sleipnir/util/consteval_math.hpp"
 
 namespace slp {
 
@@ -16,10 +17,7 @@ struct Options {
   /// The solver will stop once the error is below this tolerance.
   ///
   /// Defaults to the square root of the scalar type's machine epsilon.
-  Scalar tolerance = [] {
-    using std::sqrt;
-    return sqrt(std::numeric_limits<Scalar>::epsilon());
-  }();
+  Scalar tolerance = consteval_sqrt(std::numeric_limits<Scalar>::epsilon());
 
   /// The maximum number of solver iterations before returning a solution.
   int max_iterations = 5000;

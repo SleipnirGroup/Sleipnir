@@ -11,6 +11,7 @@
 
 #include "sleipnir/optimization/solver/util/constraint_violation.hpp"
 #include "sleipnir/optimization/solver/util/function_values.hpp"
+#include "sleipnir/util/consteval_math.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
 
@@ -143,7 +144,6 @@ class Filter {
     using std::isfinite;
     using std::max;
     using std::pow;
-    using std::sqrt;
 
     // Reject steps with nonfinite cost or constraint violation above maximum
     if (!isfinite(trial_entry.cost) ||
@@ -157,7 +157,8 @@ class Filter {
         α * pow(-D_ϕ, s_ϕ) > pow(current_entry.constraint_violation, s_θ);
 
     // Armijo condition
-    const Scalar η_ϕ = sqrt(std::numeric_limits<Scalar>::epsilon());
+    constexpr Scalar η_ϕ =
+        consteval_sqrt(std::numeric_limits<Scalar>::epsilon());
     bool armijo_condition =
         trial_entry.cost <= current_entry.cost + η_ϕ * α * D_ϕ;
 
@@ -271,10 +272,8 @@ class Filter {
   }
 
  private:
-  static inline const Scalar γ_cost = [] {
-    using std::sqrt;
-    return sqrt(std::numeric_limits<Scalar>::epsilon());
-  }();
+  static constexpr Scalar γ_cost =
+      consteval_sqrt(std::numeric_limits<Scalar>::epsilon());
 
   static constexpr Scalar γ_constraint{1e-5};
 
