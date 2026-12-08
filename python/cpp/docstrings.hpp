@@ -3403,6 +3403,24 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_clamp[] =
+R"doc(clamp() for Reals.
+
+Returns lo if x < lo, hi if x > hi, and x otherwise.
+
+Args:
+    x: The argument.
+    lo: The lower bound.
+    hi: The upper bound.
+
+Template Args:
+    Scalar: Scalar type.
+
+Precondition:
+    lo ≤ hi.
+
+)doc";
+
 constexpr char mkd_doc_slp_conj[] =
 R"doc(conj() for Complexes.
 

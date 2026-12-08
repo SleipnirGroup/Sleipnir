@@ -8,12 +8,14 @@
 #include <array>
 #include <cmath>
 #include <concepts>
+#include <cstddef>
 #include <numbers>
 #include <string_view>
 #include <utility>
 
 #include "sleipnir/autodiff/expression.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
+#include "sleipnir/util/assert.hpp"
 
 namespace slp::detail {
 /// Derived expression type for abs().
@@ -737,6 +739,77 @@ template <typename Scalar>
 ExpressionPtr<Scalar> min(const ExpressionPtr<Scalar>& a,
                           const ExpressionPtr<Scalar>& b) {
   return fold_or_make<MinExpression, Scalar>(a, b);
+}
+
+/// Derived expression type for clamp().
+///
+/// Returns lo if x < lo, hi if x > hi, and x otherwise.
+///
+/// @tparam Scalar Scalar type.
+/// @tparam Type Expression type.
+template <typename Scalar, ExpressionType Type>
+struct ClampExpression final
+    : NonLeafExpression<ClampExpression, Scalar, Type, 3> {
+  using ClampExpression::NonLeafExpression::NonLeafExpression;
+
+  /// The expression's name.
+  static constexpr std::string_view NAME = "clamp";
+
+  static Scalar eval(Scalar x, Scalar lo, Scalar hi) {
+    slp_assert(lo <= hi);
+    return std::clamp(x, lo, hi);
+  }
+
+  template <typename Value>
+  static void eval_grad(std::array<Value, 3>& g,
+                        [[maybe_unused]] const Value& val, const Value& x,
+                        const Value& lo, const Value& hi) {
+    // The partial derivative is 1 for the argument eval() returns and 0 for
+    // the others
+    if constexpr (std::same_as<Value, Scalar>) {
+      if (x < lo) {
+        g = {Scalar(0), Scalar(1), Scalar(0)};
+      } else if (hi < x) {
+        g = {Scalar(0), Scalar(0), Scalar(1)};
+      } else {
+        g = {Scalar(1), Scalar(0), Scalar(0)};
+      }
+    } else {
+      auto zero = constant_ptr(Scalar(0));
+      auto one = constant_ptr(Scalar(1));
+
+      // Partial derivatives for each case
+      std::array<Value, 3> g_below{zero, one, zero};
+      std::array<Value, 3> g_above{zero, zero, one};
+      std::array<Value, 3> g_inside{one, zero, zero};
+
+      // Positive if x < lo
+      auto lo_minus_x = lo - x;
+
+      // Positive if x > hi
+      auto x_minus_hi = x - hi;
+
+      for (size_t i = 0; i < 3; ++i) {
+        using enum IfElseCondition;
+        g[i] = if_else(POSITIVE, lo_minus_x, g_below[i],
+                       if_else(POSITIVE, x_minus_hi, g_above[i], g_inside[i]));
+      }
+    }
+  }
+};
+
+/// clamp() for Expressions.
+///
+/// @tparam Scalar Scalar type.
+/// @param x The argument.
+/// @param lo The lower bound.
+/// @param hi The upper bound.
+/// @pre lo ≤ hi.
+template <typename Scalar>
+ExpressionPtr<Scalar> clamp(const ExpressionPtr<Scalar>& x,
+                            const ExpressionPtr<Scalar>& lo,
+                            const ExpressionPtr<Scalar>& hi) {
+  return fold_or_make<ClampExpression, Scalar>(x, lo, hi);
 }
 
 template <typename Scalar>

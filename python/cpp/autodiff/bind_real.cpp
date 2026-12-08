@@ -349,6 +349,8 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   def_binary_math(autodiff, "atan2", &atan2<double>, "y"_a, "x"_a,
                   DOC(slp, atan2));
   def_unary_math(autodiff, "cbrt", &cbrt<double>, "x"_a, DOC(slp, cbrt));
+  def_ternary_math(autodiff, "clamp", &clamp<double>, "x"_a, "lo"_a, "hi"_a,
+                   DOC(slp, clamp));
   def_unary_math(autodiff, "cos", &cos<double>, "x"_a, DOC(slp, cos, 2));
   def_unary_math(autodiff, "cosh", &cosh<double>, "x"_a, DOC(slp, cosh, 2));
   def_unary_math(autodiff, "erf", &erf<double>, "x"_a, DOC(slp, erf));
