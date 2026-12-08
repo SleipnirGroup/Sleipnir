@@ -26,7 +26,7 @@ problem.solve(diagnostics=True)
 First, Sleipnir prints the user-configured exit conditions.
 ```
 User-configured exit conditions:
-  ↳ error below 1e-08
+  ↳ error below 1.4901161193847656e-08
   ↳ iteration callback requested stop
   ↳ executed 5000 iterations
 ```
@@ -51,6 +51,8 @@ Problem structure:
 Then, Sleipnir prints the solver selected based on that information:
 ```
 Invoking SQP solver
+
+See https://sleipnirgroup.github.io/Sleipnir/md_usage.html#output for diagnostic output description.
 ```
 
 Available solvers include:
@@ -67,12 +69,12 @@ Then, Sleipnir prints a time trace of its autodiff setup.
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃     time trace           percentage     duration ┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│setup                 100.00%▕█████████▏     0.011│
-│↳ ∇f(x)                 0.00%▕         ▏     0.000│
-│↳ ∇²ₓₓL                81.82%▕███████▎ ▏     0.009│
-│  ↳ ∇²ₓₓL_f            36.36%▕███▎     ▏     0.004│
-│  ↳ ∇²ₓₓL_c            36.36%▕███▎     ▏     0.004│
-│↳ ∂cₑ/∂x                9.09%▕▊        ▏     0.001│
+│setup                 100.00%▕█████████▏     0.023│
+│↳ ∇f(x)                13.04%▕█▏       ▏     0.003│
+│↳ ∇²ₓₓL                73.91%▕██████▋  ▏     0.017│
+│  ↳ ∇²ₓₓL_f            26.09%▕██▎      ▏     0.006│
+│  ↳ ∇²ₓₓL_c            47.83%▕████▎    ▏     0.011│
+│↳ ∂cₑ/∂x                8.70%▕▊        ▏     0.002│
 └──────────────────────────────────────────────────┘
 ```
 
@@ -104,9 +106,7 @@ The solver prints a row of iterate diagnostics before taking any steps and after
 ┃iter   duration    error       cost      infeas.   complem.    μ       δ     γ    |p_pr|   |p_du|     α       α_z    ↩ ┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
 │init             3.6000e+01 -0.0000e+00 3.6000e+01 0.00e+00 0.00e+00                                                   │
-│   0       0.016 1.7998e-03 -1.0800e+02 6.0167e-10 0.00e+00 0.00e+00 10⁻⁴  10⁻¹⁰ 1.80e+01 6.00e+00 1.00e+00 1.00e+00  0│
-│   1       0.003 1.1997e-07 -1.0800e+02 9.9476e-14 0.00e+00 0.00e+00 10⁻⁴  10⁻¹⁰ 2.40e-03 1.00e-03 1.00e+00 1.00e+00  0│
-│   2       0.002 4.9987e-12 -1.0800e+02 0.0000e+00 0.00e+00 0.00e+00 10⁻⁴  10⁻¹⁰ 2.00e-07 5.33e-08 1.00e+00 1.00e+00  0│
+│   0       0.022 0.0000e+00 -1.0800e+02 0.0000e+00 0.00e+00 0.00e+00  0     0    1.80e+01 6.00e+00 1.00e+00 1.00e+00  0│
 └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -187,22 +187,22 @@ At the end of the solve, the solver prints a time trace of itself.
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃     time trace           percentage       total      each    runs┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│solver                100.00%▕█████████▏      0.055     0.055    1│
-│↳ setup                 9.09%▕▊        ▏      0.005     0.005    1│
-│↳ iteration            38.18%▕███▍     ▏      0.021     0.007    3│
-│  ↳ callbacks           0.00%▕         ▏      0.000     0.000    3│
-│  ↳ KKT matrix build    3.64%▕▎        ▏      0.002     0.000    3│
-│  ↳ KKT matrix factor   7.27%▕▋        ▏      0.004     0.001    3│
-│  ↳ KKT system solve    1.82%▕▏        ▏      0.001     0.000    3│
-│  ↳ line search        14.55%▕█▎       ▏      0.008     0.002    3│
+│solver                100.00%▕█████████▏      0.054     0.054    1│
+│↳ setup                20.37%▕█▊       ▏      0.011     0.011    1│
+│↳ iteration            40.74%▕███▋     ▏      0.022     0.022    1│
+│  ↳ callbacks           0.00%▕         ▏      0.000     0.000    1│
+│  ↳ KKT matrix build    1.85%▕▏        ▏      0.001     0.001    1│
+│  ↳ KKT matrix factor  20.37%▕█▊       ▏      0.011     0.011    1│
+│  ↳ KKT system solve    5.56%▕▌        ▏      0.003     0.003    1│
+│  ↳ line search         1.85%▕▏        ▏      0.001     0.001    1│
 │    ↳ SOC               0.00%▕         ▏      0.000     0.000    0│
 │  ↳ feas. restoration   0.00%▕         ▏      0.000     0.000    0│
-│  ↳ f(x)                0.00%▕         ▏      0.000     0.000    4│
-│  ↳ ∇f(x)               5.45%▕▍        ▏      0.003     0.000    4│
-│  ↳ ∇²ₓₓL               1.82%▕▏        ▏      0.001     0.000    4│
+│  ↳ f(x)                0.00%▕         ▏      0.000     0.000    2│
+│  ↳ ∇f(x)               1.85%▕▏        ▏      0.001     0.000    2│
+│  ↳ ∇²ₓₓL               1.85%▕▏        ▏      0.001     0.000    2│
 │  ↳ ∇²ₓₓL_c             0.00%▕         ▏      0.000     0.000    0│
-│  ↳ cₑ(x)               1.82%▕▏        ▏      0.001     0.000    4│
-│  ↳ ∂cₑ/∂x              0.00%▕         ▏      0.000     0.000    4│
+│  ↳ cₑ(x)               1.85%▕▏        ▏      0.001     0.000    2│
+│  ↳ ∂cₑ/∂x              0.00%▕         ▏      0.000     0.000    2│
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -323,28 +323,33 @@ Possible exit statuses include:
     <td>The linear system factorization failed.</td>
   </tr>
   <tr>
-    <td>FEASIBILITY_RESTORATION_FAILED</td>
+    <td>LINE_SEARCH_FAILED</td>
     <td>-5</td>
+    <td>The backtracking line search failed, and the problem isn't locally infeasible.</td>
+  </tr>
+  <tr>
+    <td>FEASIBILITY_RESTORATION_FAILED</td>
+    <td>-6</td>
     <td>The solver failed to reach the desired tolerance, and feasibility restoration failed to converge.</td>
   </tr>
   <tr>
     <td>NONFINITE_INITIAL_GUESS</td>
-    <td>-6</td>
+    <td>-7</td>
     <td>The solver encountered nonfinite initial cost, constraints, or derivatives and gave up.</td>
   </tr>
   <tr>
     <td>DIVERGING_ITERATES</td>
-    <td>-7</td>
+    <td>-8</td>
     <td>The solver encountered diverging primal iterates xₖ and/or sₖ and gave up.</td>
   </tr>
   <tr>
     <td>MAX_ITERATIONS_EXCEEDED</td>
-    <td>-8</td>
+    <td>-9</td>
     <td>The solver returned its solution so far after exceeding the maximum number of iterations.</td>
   </tr>
   <tr>
     <td>TIMEOUT</td>
-    <td>-9</td>
+    <td>-10</td>
     <td>The solver returned its solution so far after exceeding the maximum elapsed wall clock time.</td>
   </tr>
 </table>
