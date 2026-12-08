@@ -71,7 +71,7 @@ def main() -> None:
     # ends are
     #
     #   [I_from,k]   [y + jb/2     −y   ] [V_f]
-    #   [I_to,k  ] = [  −y      y + jb/2] [V_t]
+    #   [I_to,k  ] = [   −y     y + jb/2] [V_t]
     #
     # C_from and C_to select each branch's from and to bus voltages. The current
     # into the branch at each end is I_from = Y_from V and I_to = Y_to V, and the

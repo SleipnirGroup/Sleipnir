@@ -357,7 +357,7 @@ int main() {
   constexpr Eigen::Matrix3d S{
       {0.0, -ω_3, ω_2}, {ω_3, 0.0, -ω_1}, {-ω_2, ω_1, 0.0}};
 
-  //     [  0        I  ]
+  //     [  0       I   ]
   // A = [-S(ω)²  -2S(ω)]
   Eigen::Matrix<double, 6, 6> A;
   A.block<3, 3>(0, 0).setZero();
