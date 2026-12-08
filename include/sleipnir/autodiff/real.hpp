@@ -1143,6 +1143,7 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 /// @param cond A scalar equality constraint.
 /// @param t Value selected when cond is satisfied.
 /// @param f Value selected when cond is violated.
+/// @pre cond is a single constraint.
 template <typename Scalar>
 Real<Scalar> if_else(const EqualityConstraints<Scalar>& cond,
                      const std::type_identity_t<Real<Scalar>>& t,
@@ -1167,6 +1168,7 @@ Real<Scalar> if_else(const EqualityConstraints<Scalar>& cond,
 /// @param cond A scalar inequality constraint.
 /// @param t Value selected when cond is satisfied.
 /// @param f Value selected when cond is violated.
+/// @pre cond is a single constraint.
 template <typename Scalar>
 Real<Scalar> if_else(const InequalityConstraints<Scalar>& cond,
                      const std::type_identity_t<Real<Scalar>>& t,

@@ -520,6 +520,9 @@ Args:
     wrt: Vector of variables with respect to which to compute the
          Hessian.
 
+Precondition:
+    wrt is a column vector.
+
 )doc";
 
 constexpr char mkd_doc_slp_Hessian_get[] =
@@ -674,6 +677,9 @@ Args:
     wrt: Vector of variables with respect to which to compute the
          Jacobian.
 
+Precondition:
+    wrt is a column vector.
+
 )doc";
 
 constexpr char mkd_doc_slp_Jacobian_Jacobian_3[] =
@@ -684,6 +690,12 @@ Args:
                  Jacobian.
     wrt: Vector of variables with respect to which to compute the
          Jacobian.
+
+Precondition:
+    expressions is a column vector.
+
+Precondition:
+    wrt is a column vector.
 
 )doc";
 
@@ -776,6 +788,9 @@ Args:
     rows: The number of matrix rows.
     cols: The number of matrix columns.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_4[] =
@@ -785,6 +800,9 @@ Args:
     rows: The number of matrix rows.
     cols: The number of matrix columns.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_5[] =
@@ -792,6 +810,12 @@ R"doc(Constructs a Matrix from a nested list of elements.
 
 Args:
     list: The nested list of elements.
+
+Precondition:
+    Every row has the same number of elements.
+
+Precondition:
+    The dimensions match the compile-time shape.
 
 )doc";
 
@@ -803,6 +827,12 @@ This overload is for Python bindings only.
 Args:
     list: The nested list of element values.
 
+Precondition:
+    Every row has the same number of elements.
+
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_7[] =
@@ -812,6 +842,12 @@ This overload is for Python bindings only.
 
 Args:
     list: The nested list of elements.
+
+Precondition:
+    Every row has the same number of elements.
+
+Precondition:
+    The dimensions match the compile-time shape.
 
 )doc";
 
@@ -824,6 +860,9 @@ Args:
 Template Args:
     Derived: Eigen matrix type.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_9[] =
@@ -835,6 +874,9 @@ Args:
 Template Args:
     Derived: Eigen diagonal matrix type.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_10[] =
@@ -843,6 +885,12 @@ R"doc(Constructs a complex Matrix from its real and imaginary parts.
 Args:
     real: The real part.
     imag: The imaginary part.
+
+Precondition:
+    The dimensions match the compile-time shape.
+
+Precondition:
+    real and imag have the same dimensions.
 
 )doc";
 
@@ -855,6 +903,9 @@ Args:
 Template Args:
     T: Eigen dense or sparse matrix type.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_12[] =
@@ -865,6 +916,9 @@ Args:
 
 Template Args:
     T: Matrix operand type.
+
+Precondition:
+    The dimensions match the compile-time shape.
 
 )doc";
 
@@ -895,6 +949,9 @@ Template Args:
     R: Number of Submatrix rows at compile time.
     C: Number of Submatrix columns at compile time.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_16[] =
@@ -907,6 +964,9 @@ Template Args:
     R: Number of rows of the other Matrix at compile time.
     C: Number of columns of the other Matrix at compile time.
 
+Precondition:
+    The dimensions match the compile-time shape.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_17[] =
@@ -914,6 +974,9 @@ R"doc(Constructs a column vector from an element array.
 
 Args:
     values: Element array of values.
+
+Precondition:
+    The dimensions match the compile-time shape.
 
 )doc";
 
@@ -924,6 +987,12 @@ Args:
     values: Element array of values.
     rows: The number of matrix rows.
     cols: The number of matrix columns.
+
+Precondition:
+    The dimensions match the compile-time shape.
+
+Precondition:
+    values.size() = rows · cols.
 
 )doc";
 
@@ -963,6 +1032,18 @@ Args:
 Returns:
     A block of the matrix.
 
+Precondition:
+    0 ≤ row_offset ≤ rows().
+
+Precondition:
+    0 ≤ col_offset ≤ cols().
+
+Precondition:
+    0 ≤ block_rows ≤ rows() − row_offset.
+
+Precondition:
+    0 ≤ block_cols ≤ cols() − col_offset.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_block_2[] =
@@ -976,6 +1057,18 @@ Args:
 
 Returns:
     A block of the matrix.
+
+Precondition:
+    0 ≤ row_offset ≤ rows().
+
+Precondition:
+    0 ≤ col_offset ≤ cols().
+
+Precondition:
+    0 ≤ block_rows ≤ rows() − row_offset.
+
+Precondition:
+    0 ≤ block_cols ≤ cols() − col_offset.
 
 )doc";
 
@@ -1004,6 +1097,9 @@ Args:
 Returns:
     A column slice of the matrix.
 
+Precondition:
+    0 ≤ col < cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_col_2[] =
@@ -1014,6 +1110,9 @@ Args:
 
 Returns:
     A column slice of the matrix.
+
+Precondition:
+    0 ≤ col < cols().
 
 )doc";
 
@@ -1119,6 +1218,9 @@ R"doc(Returns the matrix exponential.
 Returns:
     The matrix exponential.
 
+Precondition:
+    The matrix is square.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_identity[] =
@@ -1184,7 +1286,13 @@ element.
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_operator_T0_2[] = R"doc(Explicit conversion operator from a 1x1 Matrix to its element.)doc";
+constexpr char mkd_doc_slp_Matrix_operator_T0_2[] =
+R"doc(Explicit conversion operator from a 1x1 Matrix to its element.
+
+Precondition:
+    The matrix is 1x1.
+
+)doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_array[] =
 R"doc(Returns the element at the given row and column.
@@ -1195,6 +1303,12 @@ Args:
 
 Returns:
     The element at the given row and column.
+
+Precondition:
+    0 ≤ row < rows().
+
+Precondition:
+    0 ≤ col < cols().
 
 )doc";
 
@@ -1208,6 +1322,12 @@ Args:
 Returns:
     The element at the given row and column.
 
+Precondition:
+    0 ≤ row < rows().
+
+Precondition:
+    0 ≤ col < cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_array_3[] =
@@ -1219,6 +1339,9 @@ Args:
 Returns:
     The element at the given index.
 
+Precondition:
+    0 ≤ index < rows() · cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_array_4[] =
@@ -1229,6 +1352,9 @@ Args:
 
 Returns:
     The element at the given index.
+
+Precondition:
+    0 ≤ index < rows() · cols().
 
 )doc";
 
@@ -1302,18 +1428,22 @@ Template Args:
 Returns:
     This matrix.
 
+Precondition:
+    values has the same dimensions as the matrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_assign_2[] =
 R"doc(Assigns a scalar to the matrix.
-
-This only works for matrices with one row and one column.
 
 Args:
     value: Value to assign.
 
 Returns:
     This matrix.
+
+Precondition:
+    The matrix is 1x1.
 
 )doc";
 
@@ -1326,6 +1456,9 @@ Args:
 Returns:
     Result of addition.
 
+Precondition:
+    rhs has the same dimensions as the matrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_iadd_2[] =
@@ -1336,6 +1469,9 @@ Args:
 
 Returns:
     Result of addition.
+
+Precondition:
+    The matrix is 1x1.
 
 )doc";
 
@@ -1359,6 +1495,9 @@ Args:
 Returns:
     Result of multiplication.
 
+Precondition:
+    rhs is square with as many rows as the matrix has columns.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_imul_2[] =
@@ -1381,6 +1520,9 @@ Args:
 Returns:
     Result of subtraction.
 
+Precondition:
+    rhs has the same dimensions as the matrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_isub_2[] =
@@ -1391,6 +1533,9 @@ Args:
 
 Returns:
     Result of subtraction.
+
+Precondition:
+    The matrix is 1x1.
 
 )doc";
 
@@ -1443,6 +1588,9 @@ Args:
 Returns:
     A row slice of the matrix.
 
+Precondition:
+    0 ≤ row < rows().
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_row_2[] =
@@ -1453,6 +1601,9 @@ Args:
 
 Returns:
     A row slice of the matrix.
+
+Precondition:
+    0 ≤ row < rows().
 
 )doc";
 
@@ -1474,6 +1625,15 @@ Args:
 Returns:
     A segment of the vector.
 
+Precondition:
+    The matrix is a column vector.
+
+Precondition:
+    0 ≤ offset < rows().
+
+Precondition:
+    0 ≤ length ≤ rows() − offset.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_segment_2[] =
@@ -1486,6 +1646,15 @@ Args:
 Returns:
     A segment of the vector.
 
+Precondition:
+    The matrix is a column vector.
+
+Precondition:
+    0 ≤ offset < rows().
+
+Precondition:
+    0 ≤ length ≤ rows() − offset.
+
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_set_value[] =
@@ -1496,6 +1665,9 @@ Args:
 
 Template Args:
     Derived: Eigen matrix type.
+
+Precondition:
+    values has the same dimensions as the matrix.
 
 )doc";
 
@@ -1520,6 +1692,9 @@ R"doc(Returns the trace of the matrix, the sum of its diagonal.
 
 Returns:
     The trace of the matrix.
+
+Precondition:
+    The matrix is square.
 
 )doc";
 
@@ -1679,7 +1854,13 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_OCP_constrain_direct_collocation[] = R"doc(Applies direct collocation dynamics constraints.)doc";
+constexpr char mkd_doc_slp_OCP_constrain_direct_collocation[] =
+R"doc(Applies direct collocation dynamics constraints.
+
+Precondition:
+    The dynamics type is explicit ODE.
+
+)doc";
 
 constexpr char mkd_doc_slp_OCP_constrain_direct_transcription[] = R"doc(Applies direct transcription dynamics constraints.)doc";
 
@@ -2497,6 +2678,18 @@ Args:
 Returns:
     A block of the submatrix.
 
+Precondition:
+    0 ≤ row_offset ≤ rows().
+
+Precondition:
+    0 ≤ col_offset ≤ cols().
+
+Precondition:
+    0 ≤ block_rows ≤ rows() − row_offset.
+
+Precondition:
+    0 ≤ block_cols ≤ cols() − col_offset.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_block_2[] =
@@ -2510,6 +2703,18 @@ Args:
 
 Returns:
     A block of the submatrix.
+
+Precondition:
+    0 ≤ row_offset ≤ rows().
+
+Precondition:
+    0 ≤ col_offset ≤ cols().
+
+Precondition:
+    0 ≤ block_rows ≤ rows() − row_offset.
+
+Precondition:
+    0 ≤ block_cols ≤ cols() − col_offset.
 
 )doc";
 
@@ -2538,6 +2743,9 @@ Args:
 Returns:
     A column slice of the submatrix.
 
+Precondition:
+    0 ≤ col < cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_col_2[] =
@@ -2548,6 +2756,9 @@ Args:
 
 Returns:
     A column slice of the submatrix.
+
+Precondition:
+    0 ≤ col < cols().
 
 )doc";
 
@@ -2690,7 +2901,13 @@ element.
 
 )doc";
 
-constexpr char mkd_doc_slp_Submatrix_operator_T0_Element_2[] = R"doc(Explicit conversion operator from a 1x1 submatrix to its element.)doc";
+constexpr char mkd_doc_slp_Submatrix_operator_T0_Element_2[] =
+R"doc(Explicit conversion operator from a 1x1 submatrix to its element.
+
+Precondition:
+    The submatrix is 1x1.
+
+)doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_array[] =
 R"doc(Returns the element at the given row and column.
@@ -2701,6 +2918,12 @@ Args:
 
 Returns:
     The element at the given row and column.
+
+Precondition:
+    0 ≤ row < rows().
+
+Precondition:
+    0 ≤ col < cols().
 
 )doc";
 
@@ -2714,6 +2937,12 @@ Args:
 Returns:
     The element at the given row and column.
 
+Precondition:
+    0 ≤ row < rows().
+
+Precondition:
+    0 ≤ col < cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_array_3[] =
@@ -2725,6 +2954,9 @@ Args:
 Returns:
     The element at the given index.
 
+Precondition:
+    0 ≤ index < rows() · cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_array_4[] =
@@ -2735,6 +2967,9 @@ Args:
 
 Returns:
     The element at the given index.
+
+Precondition:
+    0 ≤ index < rows() · cols().
 
 )doc";
 
@@ -2805,6 +3040,9 @@ Args:
 Returns:
     This submatrix.
 
+Precondition:
+    values has the same dimensions as the submatrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_assign_2[] =
@@ -2816,18 +3054,22 @@ Args:
 Returns:
     This submatrix.
 
+Precondition:
+    values has the same dimensions as the submatrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_assign_3[] =
 R"doc(Assigns a scalar to the block.
-
-This only works for blocks with one row and one column.
 
 Args:
     value: Value to assign.
 
 Returns:
     This submatrix.
+
+Precondition:
+    The submatrix is 1x1.
 
 )doc";
 
@@ -2843,6 +3085,9 @@ Template Args:
 Returns:
     This submatrix.
 
+Precondition:
+    values has the same dimensions as the submatrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_assign_5[] =
@@ -2853,6 +3098,9 @@ Args:
 
 Returns:
     This submatrix.
+
+Precondition:
+    values has the same dimensions as the submatrix.
 
 )doc";
 
@@ -2865,6 +3113,9 @@ Args:
 Returns:
     This submatrix.
 
+Precondition:
+    values has the same dimensions as the submatrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_iadd[] =
@@ -2876,6 +3127,9 @@ Args:
 Returns:
     Result of addition.
 
+Precondition:
+    rhs has the same dimensions as the submatrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_iadd_2[] =
@@ -2886,6 +3140,9 @@ Args:
 
 Returns:
     Result of addition.
+
+Precondition:
+    The submatrix is 1x1.
 
 )doc";
 
@@ -2909,6 +3166,9 @@ Args:
 Returns:
     Result of multiplication.
 
+Precondition:
+    rhs is square with as many rows as the submatrix has columns.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_imul_2[] =
@@ -2931,6 +3191,9 @@ Args:
 Returns:
     Result of subtraction.
 
+Precondition:
+    rhs has the same dimensions as the submatrix.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_isub_2[] =
@@ -2941,6 +3204,9 @@ Args:
 
 Returns:
     Result of subtraction.
+
+Precondition:
+    The submatrix is 1x1.
 
 )doc";
 
@@ -2993,6 +3259,9 @@ Args:
 Returns:
     A row slice of the submatrix.
 
+Precondition:
+    0 ≤ row < rows().
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_row_2[] =
@@ -3003,6 +3272,9 @@ Args:
 
 Returns:
     A row slice of the submatrix.
+
+Precondition:
+    0 ≤ row < rows().
 
 )doc";
 
@@ -3024,6 +3296,15 @@ Args:
 Returns:
     A segment of the submatrix.
 
+Precondition:
+    The submatrix is a column vector.
+
+Precondition:
+    0 ≤ offset < rows().
+
+Precondition:
+    0 ≤ length ≤ rows() − offset.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_segment_2[] =
@@ -3036,15 +3317,25 @@ Args:
 Returns:
     A segment of the submatrix.
 
+Precondition:
+    The submatrix is a column vector.
+
+Precondition:
+    0 ≤ offset < rows().
+
+Precondition:
+    0 ≤ length ≤ rows() − offset.
+
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_set_value[] =
 R"doc(Assigns a scalar to the block.
 
-This only works for blocks with one row and one column.
-
 Args:
     value: Value to assign.
+
+Precondition:
+    The submatrix is 1x1.
 
 )doc";
 
@@ -3056,6 +3347,9 @@ Args:
 
 Template Args:
     Derived: Eigen matrix type.
+
+Precondition:
+    values has the same dimensions as the submatrix.
 
 )doc";
 
@@ -3072,6 +3366,9 @@ R"doc(Returns the trace of the submatrix, the sum of its diagonal.
 
 Returns:
     The trace of the submatrix.
+
+Precondition:
+    The submatrix is square.
 
 )doc";
 
@@ -3095,6 +3392,9 @@ Args:
 
 Returns:
     An element of the submatrix.
+
+Precondition:
+    0 ≤ index < rows() · cols().
 
 )doc";
 
@@ -3311,27 +3611,25 @@ Template Args:
 constexpr char mkd_doc_slp_block[] =
 R"doc(Assembles a RealMatrix from a nested list of blocks.
 
-Each row's blocks must have the same height, and the assembled block
-rows must have the same width. For example, for the block matrix [[A,
-B], [C]] to be constructible, the number of rows in A and B must
-match, and the number of columns in [A, B] and [C] must match.
-
 Args:
     list: The nested list of blocks.
 
 Template Args:
     Scalar: Scalar type.
+
+Precondition:
+    Blocks in the same row have the same number of rows. In [[A, B],
+    [C]], A.rows() = B.rows().
+
+Precondition:
+    Every block row has the same number of columns. In [[A, B], [C]],
+    [A, B].cols() = C.cols().
 
 )doc";
 
 constexpr char mkd_doc_slp_block_2[] =
 R"doc(Assembles a RealMatrix from a nested list of blocks.
 
-Each row's blocks must have the same height, and the assembled block
-rows must have the same width. For example, for the block matrix [[A,
-B], [C]] to be constructible, the number of rows in A and B must
-match, and the number of columns in [A, B] and [C] must match.
-
 This overload is for Python bindings only.
 
 Args:
@@ -3339,32 +3637,38 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Precondition:
+    Blocks in the same row have the same number of rows. In [[A, B],
+    [C]], A.rows() = B.rows().
+
+Precondition:
+    Every block row has the same number of columns. In [[A, B], [C]],
+    [A, B].cols() = C.cols().
 
 )doc";
 
 constexpr char mkd_doc_slp_block_3[] =
 R"doc(Assembles a ComplexMatrix from a nested list of blocks.
 
-Each row's blocks must have the same height, and the assembled block
-rows must have the same width. For example, for the block matrix [[A,
-B], [C]] to be constructible, the number of rows in A and B must
-match, and the number of columns in [A, B] and [C] must match.
-
 Args:
     list: The nested list of blocks.
 
 Template Args:
     Scalar: Scalar type.
 
+Precondition:
+    Blocks in the same row have the same number of rows. In [[A, B],
+    [C]], A.rows() = B.rows().
+
+Precondition:
+    Every block row has the same number of columns. In [[A, B], [C]],
+    [A, B].cols() = C.cols().
+
 )doc";
 
 constexpr char mkd_doc_slp_block_4[] =
 R"doc(Assembles a ComplexMatrix from a nested list of blocks.
-
-Each row's blocks must have the same height, and the assembled block
-rows must have the same width. For example, for the block matrix [[A,
-B], [C]] to be constructible, the number of rows in A and B must
-match, and the number of columns in [A, B] and [C] must match.
 
 This overload is for Python bindings only.
 
@@ -3373,6 +3677,14 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Precondition:
+    Blocks in the same row have the same number of rows. In [[A, B],
+    [C]], A.rows() = B.rows().
+
+Precondition:
+    Every block row has the same number of columns. In [[A, B], [C]],
+    [A, B].cols() = C.cols().
 
 )doc";
 
@@ -3496,6 +3808,9 @@ Returns:
     Result of the binary operator. Its element type is the operator's
     return type.
 
+Precondition:
+    lhs and rhs have the same dimensions.
+
 )doc";
 
 constexpr char mkd_doc_slp_detail_assemble_blocks[] =
@@ -3510,6 +3825,14 @@ Template Args:
 
 Returns:
     The assembled matrix.
+
+Precondition:
+    Blocks in the same row have the same number of rows. In [[A, B],
+    [C]], A.rows() = B.rows().
+
+Precondition:
+    Every block row has the same number of columns. In [[A, B], [C]],
+    [A, B].cols() = C.cols().
 
 )doc";
 
@@ -3563,6 +3886,9 @@ Template Args:
 Returns:
     The variable's gradient tree.
 
+Precondition:
+    wrt is a column vector.
+
 )doc";
 
 constexpr char mkd_doc_slp_detail_gradient_tree_2[] = R"doc()doc";
@@ -3581,13 +3907,14 @@ Template Args:
 Returns:
     The solution X.
 
+Precondition:
+    A.rows() = B.rows().
+
 )doc";
 
 constexpr char mkd_doc_slp_detail_solve_closed_form[] =
 R"doc(Solves the matrix equation AX = B for X with a closed-form inverse of
 A.
-
-A must be square with 1 to 4 rows.
 
 Args:
     A: The left-hand side.
@@ -3599,6 +3926,9 @@ Template Args:
 
 Returns:
     The solution X.
+
+Precondition:
+    A is square with 1 to 4 rows.
 
 )doc";
 
@@ -3732,6 +4062,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Precondition:
+    cond is a single constraint.
+
 )doc";
 
 constexpr char mkd_doc_slp_if_else_4[] =
@@ -3753,6 +4086,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Precondition:
+    cond is a single constraint.
 
 )doc";
 
@@ -3968,6 +4304,9 @@ Template Args:
 Returns:
     Result of addition.
 
+Precondition:
+    lhs and rhs have the same dimensions.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_add_5[] =
@@ -3984,6 +4323,9 @@ Template Args:
 
 Returns:
     Result of addition.
+
+Precondition:
+    lhs and rhs have the same dimensions.
 
 )doc";
 
@@ -4164,6 +4506,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Precondition:
+    lhs and rhs have the same dimensions.
 
 )doc";
 
@@ -4374,6 +4719,9 @@ Template Args:
 Returns:
     Result of multiplication.
 
+Precondition:
+    lhs.cols() = rhs.rows().
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_4[] =
@@ -4390,6 +4738,9 @@ Template Args:
 
 Returns:
     Result of multiplication.
+
+Precondition:
+    lhs.cols() = rhs.rows().
 
 )doc";
 
@@ -4520,6 +4871,9 @@ Template Args:
 Returns:
     Result of subtraction.
 
+Precondition:
+    lhs and rhs have the same dimensions.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_sub_5[] =
@@ -4536,6 +4890,9 @@ Template Args:
 
 Returns:
     Result of subtraction.
+
+Precondition:
+    lhs and rhs have the same dimensions.
 
 )doc";
 

@@ -67,6 +67,7 @@ namespace slp {
 /// @param[in] options Solver options.
 /// @param[in,out] x The initial guess and output location for the decision
 ///     variables.
+/// @pre The matrix callbacks return matrices with the documented dimensions.
 /// @return The exit status.
 template <typename Scalar>
 ExitStatus ipm(
@@ -129,6 +130,7 @@ ExitStatus ipm(
 /// @param[in,out] μ The initial guess and output location for the barrier
 ///     parameter.
 /// @param[in,out] iterations The iteration counter.
+/// @pre The matrix callbacks return matrices with the documented dimensions.
 /// @return The exit status.
 template <typename Scalar>
 ExitStatus ipm(

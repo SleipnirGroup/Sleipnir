@@ -50,6 +50,8 @@ struct Bounds {
 ///     cᵢ(decision_variables) ≥ 0.
 /// @param A_i The Jacobian of inequality_constraints wrt decision_variables,
 ///     evaluated anywhere.
+/// @pre decision_variables.size() = A_i.cols().
+/// @pre inequality_constraints.size() = A_i.rows().
 template <typename Scalar>
 Bounds<Scalar> get_bounds(std::span<Real<Scalar>> decision_variables,
                           std::span<Real<Scalar>> inequality_constraints,
@@ -201,6 +203,8 @@ Bounds<Scalar> get_bounds(std::span<Real<Scalar>> decision_variables,
 /// @param κ_2 A constant controlling distance from the lower or upper bound
 ///     when the difference between the upper and lower bound is large
 ///     (including when one of the bounds is ±∞).
+/// @pre κ_1 > 0 and 0 < κ_2 < 0.5.
+/// @pre Each lower bound ≤ its upper bound.
 template <typename Derived>
   requires(static_cast<bool>(Eigen::DenseBase<Derived>::IsVectorAtCompileTime))
 void project_onto_bounds(

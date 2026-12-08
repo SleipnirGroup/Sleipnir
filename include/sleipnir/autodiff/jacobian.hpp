@@ -42,6 +42,7 @@ class Jacobian {
   /// @param expression Expression of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
+  /// @pre wrt is a column vector.
   Jacobian(Real<Scalar> expression, SleipnirRealMatrixLike<Scalar> auto wrt)
       : Jacobian{RealVector{std::move(expression)}, std::move(wrt)} {}
 
@@ -50,6 +51,8 @@ class Jacobian {
   /// @param expressions Vector of expressions of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
+  /// @pre expressions is a column vector.
+  /// @pre wrt is a column vector.
   Jacobian(SleipnirRealMatrixLike<Scalar> auto expressions,
            SleipnirRealMatrixLike<Scalar> auto wrt)
       : m_expressions{std::move(expressions)}, m_wrt{std::move(wrt)} {
