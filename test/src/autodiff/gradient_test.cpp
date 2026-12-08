@@ -770,6 +770,44 @@ TEMPLATE_TEST_CASE("Gradient - min()", "[Gradient]", SCALAR_TYPES) {
   CHECK(g.value().coeff(0) == T(1));
 }
 
+TEMPLATE_TEST_CASE("Gradient - clamp()", "[Gradient]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::scope_exit exit{
+      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+
+  // [x, lo, hi]
+  slp::RealMatrix<T> input{3};
+  input[1].set_value(T(1));
+  input[2].set_value(T(3));
+
+  auto y = slp::clamp(input[0], input[1], input[2]);
+  auto g = slp::Gradient(y, input);
+  auto symbolic_g = g.get();
+
+  auto check = [&](T x, T expected_y, const Eigen::Vector3<T>& expected_g) {
+    input[0].set_value(x);
+    CHECK(y.value() == expected_y);
+    CHECK(symbolic_g.value() == expected_g);
+    CHECK(g.value().toDense() == expected_g);
+  };
+
+  // x < lo
+  check(T(0), T(1), {T(0), T(1), T(0)});
+
+  // x == lo
+  check(T(1), T(1), {T(1), T(0), T(0)});
+
+  // lo < x < hi
+  check(T(2), T(2), {T(1), T(0), T(0)});
+
+  // x == hi
+  check(T(3), T(3), {T(1), T(0), T(0)});
+
+  // x > hi
+  check(T(4), T(3), {T(0), T(0), T(1)});
+}
+
 TEMPLATE_TEST_CASE("Gradient - Miscellaneous", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
   using std::abs;

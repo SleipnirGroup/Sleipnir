@@ -352,6 +352,10 @@ class Real : public SleipnirBase {
   template <typename Scalar>
   friend Real<Scalar> cbrt(const Real<Scalar>& x);
   template <typename Scalar>
+  friend Real<Scalar> clamp(const Real<Scalar>& x,
+                            const std::type_identity_t<Real<Scalar>>& lo,
+                            const std::type_identity_t<Real<Scalar>>& hi);
+  template <typename Scalar>
   friend Real<Scalar> cos(const Real<Scalar>& x);
   template <typename Scalar>
   friend Real<Scalar> cosh(const Real<Scalar>& x);
@@ -510,6 +514,22 @@ Real<Scalar> atan2(const Real<Scalar>& y, const Real<Scalar>& x) {
 template <typename Scalar>
 Real<Scalar> cbrt(const Real<Scalar>& x) {
   return Real{detail::cbrt(x.expr)};
+}
+
+/// clamp() for Reals.
+///
+/// Returns lo if x < lo, hi if x > hi, and x otherwise.
+///
+/// @tparam Scalar Scalar type.
+/// @param x The argument.
+/// @param lo The lower bound.
+/// @param hi The upper bound.
+/// @pre lo ≤ hi.
+template <typename Scalar>
+Real<Scalar> clamp(const Real<Scalar>& x,
+                   const std::type_identity_t<Real<Scalar>>& lo,
+                   const std::type_identity_t<Real<Scalar>>& hi) {
+  return Real{detail::clamp(x.expr, lo.expr, hi.expr)};
 }
 
 /// cos() for Reals.

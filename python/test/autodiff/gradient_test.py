@@ -624,6 +624,47 @@ def test_min() -> None:
     assert g.value()[0, 0] == 1
 
 
+def test_clamp() -> None:
+    # [x, lo, hi]
+    input = RealMatrix(3)
+    input[1].set_value(1)
+    input[2].set_value(3)
+
+    y = autodiff.clamp(input[0], input[1], input[2])
+    g = Gradient(y, input)
+    symbolic_g = g.get()
+
+    def check(x: float, expected_y: float, expected_g: list[float]) -> None:
+        input[0].set_value(x)
+        assert y.value() == expected_y
+        np.testing.assert_array_equal(
+            symbolic_g.value(), np.array(expected_g).reshape(3, 1)
+        )
+        np.testing.assert_array_equal(
+            g.value().todense(), np.array(expected_g).reshape(3, 1)
+        )
+
+    # x < lo
+    check(0, 1, [0, 1, 0])
+
+    # x == lo
+    check(1, 1, [1, 0, 0])
+
+    # lo < x < hi
+    check(2, 2, [1, 0, 0])
+
+    # x == hi
+    check(3, 3, [1, 0, 0])
+
+    # x > hi
+    check(4, 3, [0, 0, 1])
+
+    # lo > hi
+    input[1].set_value(4)
+    with pytest.raises(ValueError):
+        y.value()
+
+
 def test_miscellaneous() -> None:
     x = Real()
 
