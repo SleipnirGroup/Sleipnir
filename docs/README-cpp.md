@@ -32,7 +32,7 @@ constexpr int N = TOTAL_TIME / dt;
 
 constexpr double r = 2.0;  // m
 
-slp::Problem problem;
+slp::Problem<double> problem;
 ```
 
 ## Creating decision variables
@@ -57,11 +57,11 @@ Now, we need to apply dynamics constraints between timesteps.
 // Kinematics constraint assuming constant acceleration between timesteps
 for (int k = 0; k < N; ++k) {
   constexpr double t = std::chrono::duration<double>(dt).count();
-  auto p_k1 = X(0, k + 1);
-  auto v_k1 = X(1, k + 1);
-  auto p_k = X(0, k);
-  auto v_k = X(1, k);
-  auto a_k = U(0, k);
+  auto p_k1 = X[0, k + 1];
+  auto v_k1 = X[1, k + 1];
+  auto p_k = X[0, k];
+  auto v_k = X[1, k];
+  auto a_k = U[0, k];
 
   // pₖ₊₁ = pₖ + vₖt + 1/2aₖt²
   problem.subject_to(p_k1 == p_k + v_k * t + 0.5 * a_k * t * t);
@@ -75,8 +75,8 @@ Next, we'll apply the state and input constraints.
 
 ```cpp
 // Start and end at rest
-problem.subject_to(X.Col(0) == Eigen::Vector2d{{0.0}, {0.0}});
-problem.subject_to(X.Col(N) == Eigen::Vector2d{{r}, {0.0}});
+problem.subject_to(X.col(0) == Eigen::Vector2d{{0.0}, {0.0}});
+problem.subject_to(X.col(N) == Eigen::Vector2d{{r}, {0.0}});
 
 // Limit velocity
 problem.subject_to(-1 <= X.row(1));
@@ -95,7 +95,7 @@ Next, we'll create a cost function for minimizing position error.
 // Cost function - minimize position error
 slp::Real J = 0.0;
 for (int k = 0; k < N + 1; ++k) {
-  J += slp::pow(r - X(0, k), 2);
+  J += slp::pow(r - X[0, k], 2);
 }
 problem.minimize(J);
 ```
