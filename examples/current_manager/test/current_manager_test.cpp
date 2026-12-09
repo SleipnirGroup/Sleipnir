@@ -28,7 +28,7 @@ TEST_CASE("CurrentManager - Not enough current", "[CurrentManager]") {
 
   // Expected values are from the following program:
   //
-  // ```python
+  // ```py
   // #!/usr/bin/env python
   //
   // from scipy.optimize import minimize
