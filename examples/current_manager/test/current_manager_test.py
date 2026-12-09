@@ -20,7 +20,7 @@ def test_current_manager_not_enough_current() -> None:
 
     # Expected values are from the following program:
     #
-    # ```python
+    # ```py
     # #!/usr/bin/env python
     #
     # from scipy.optimize import minimize

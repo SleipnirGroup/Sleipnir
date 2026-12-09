@@ -8,7 +8,7 @@ This section documents Sleipnir's diagnostic output when the `diagnostics` optio
        x,y
 subject to x + 3y = 36
 ```
-```python
+```py
 from sleipnir.optimization import Problem
 
 problem = Problem()
@@ -403,7 +403,7 @@ Sleipnir aggressively simplifies constant expressions in the expression graph. T
 * math functions evaluating constants
 
 Use a parameter for constants that need to change between solves.
-```python
+```py
 problem = Problem()
 a = problem.parameter()
 ```
@@ -420,7 +420,7 @@ Store common subexpressions in intermediate variables and reuse them instead of 
 
 The obvious problem formulation for minimum-time problems uses one dt shared across all timesteps.
 
-```python
+```py
 import sleipnir as slp
 
 N = 100
@@ -447,7 +447,7 @@ The nonzero initial value for dt avoids a degenerate case, and the upper bound p
 
 This formulation can have feasibility issues though per section 15.3 "Elimination of variables" of "Numerical Optimization, 2nd Ed.". Instead, we recommend using a separate dt for each timestep, with them all equality-constrained.
 
-```python
+```py
 import sleipnir as slp
 
 N = 100

@@ -53,7 +53,7 @@ def test_rosenbrock_with_cubic_and_line_constraint() -> None:
             # polynomial whose smallest stationary point is the local minimum.
             # The constants below were generated with:
             #
-            # ```python
+            # ```py
             # #!/usr/bin/env python
             #
             # import sympy as sp

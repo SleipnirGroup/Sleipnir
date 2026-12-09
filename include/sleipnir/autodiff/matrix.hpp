@@ -85,7 +85,7 @@ std::pair<Matrix, Matrix> exp_pade(const Matrix& A) {
   // Coefficients for (13, 13) Padé approximant of exp(A) are from the
   // following program:
   //
-  // ```python
+  // ```py
   // #!/usr/bin/env python
   //
   // import mpmath as mp

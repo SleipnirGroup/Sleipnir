@@ -31,7 +31,7 @@ int main() {
 }
 ```
 
-```python
+```py
 #!/usr/bin/env python
 
 from sleipnir.optimization import Problem

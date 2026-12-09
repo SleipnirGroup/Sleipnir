@@ -68,7 +68,7 @@ TEMPLATE_TEST_CASE("Problem - Rosenbrock with cubic and line constraint",
       // smallest stationary point is the local minimum. The constants below
       // were generated with:
       //
-      // ```python
+      // ```py
       // #!/usr/bin/env python
       //
       // import sympy as sp

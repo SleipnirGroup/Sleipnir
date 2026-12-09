@@ -107,7 +107,7 @@ TEMPLATE_TEST_CASE("Problem - Equality-constrained", "[Problem]",
   //
   // Solve with:
   //
-  // ```python
+  // ```py
   //   np.linalg.solve(
   //     np.array([[0,1,-1],
   //               [1,0,-3],
