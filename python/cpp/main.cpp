@@ -34,8 +34,8 @@ NB_MODULE(_sleipnir, m) {
   using namespace nb::literals;
 
   m.doc() =
-      "A linearity-exploiting reverse mode autodiff library and nonlinear "
-      "program solver DSL.";
+      "Reverse mode autodiff library, interior-point method, and NLP solver "
+      "DSL.";
 
   nb::module_ autodiff = m.def_submodule("autodiff");
   nb::module_ optimization = m.def_submodule("optimization");
