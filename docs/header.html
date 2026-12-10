@@ -67,6 +67,24 @@ $extrastylesheet
   <!--END SEARCHENGINE-->
  </tbody>
 </table>
+<input type="radio" class="lang-radio" name="lang" id="lang-cpp" checked="checked"/>
+<input type="radio" class="lang-radio" name="lang" id="lang-py"/>
+<script>
+  // Put C++/Python tabs above each C++/Python content pair
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const content of document.querySelectorAll(".lang-cpp")) {
+      // Doxygen splits each lang-cpp div into three sibling lang-cpp divs
+      // (empty, code block, empty), so skip all but the first of each group
+      if (content.previousElementSibling?.matches(".lang-cpp")) {
+        continue;
+      }
+      const tabs = document.createElement("div");
+      tabs.className = "lang-toggle";
+      tabs.innerHTML = '<label for="lang-cpp">C++</label><label for="lang-py">Python</label>';
+      content.before(tabs);
+    }
+  });
+</script>
 </div>
 <!--END TITLEAREA-->
 <!-- end header part -->

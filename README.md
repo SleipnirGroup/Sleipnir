@@ -10,6 +10,8 @@
 
 Sleipnir is a reverse mode autodiff library, interior-point method, and NLP solver DSL for C++23 and Python. The DSL automatically chooses the best solver based on the problem structure.
 
+<div class="lang-cpp">
+
 ```cpp
 #include <print>
 
@@ -30,6 +32,9 @@ int main() {
   std::println("x = {}, y = {}", x.value(), y.value());
 }
 ```
+
+</div>
+<div class="lang-py">
 
 ```py
 #!/usr/bin/env python
@@ -54,6 +59,8 @@ def main():
 if __name__ == "__main__":
     main()
 ```
+
+</div>
 
 Sleipnir supports easy cross-compilation via CMake toolchain files, provides good performance by default, and contains clean [reference implementations](https://github.com/SleipnirGroup/Sleipnir/tree/main/include/sleipnir/optimization/solver) of various solvers with links to explanatory material.
 
