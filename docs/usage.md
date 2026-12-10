@@ -8,6 +8,25 @@ This section documents Sleipnir's diagnostic output when the `diagnostics` optio
        x,y
 subject to x + 3y = 36
 ```
+<div class="lang-cpp">
+
+```cpp
+#include <sleipnir/optimization/problem.hpp>
+
+slp::Problem<double> problem;
+
+auto x = problem.real_decision_variable();
+auto y = problem.real_decision_variable();
+
+problem.maximize(x * y);
+problem.subject_to(x + 3 * y == 36);
+
+problem.solve({.diagnostics = true});
+```
+
+</div>
+<div class="lang-py">
+
 ```py
 from sleipnir.optimization import Problem
 
@@ -20,6 +39,8 @@ problem.subject_to(x + 3 * y == 36)
 
 problem.solve(diagnostics=True)
 ```
+
+</div>
 
 ### Exit conditions
 
@@ -403,14 +424,26 @@ Sleipnir aggressively simplifies constant expressions in the expression graph. T
 * math functions evaluating constants
 
 Use a parameter for constants that need to change between solves.
+<div class="lang-cpp">
+
+```cpp
+slp::Problem<double> problem;
+auto a = problem.parameter();
+```
+
+</div>
+<div class="lang-py">
+
 ```py
 problem = Problem()
 a = problem.parameter()
 ```
 
+</div>
+
 ### Avoiding numerical issues
 
-Instead of using distance (2-norm) for the cost function, use sum-of-squares. The distance calculation's square root is nonlinear and has a limited domain, whereas sum-of-squares has the same minimum, is quadratic, and has no domain restriction. In other words, use `minimize(x ** 2 + y ** 2 + z ** 2)` instead of `minimize(hypot(x, y, z))`.
+Instead of using distance (2-norm) for the cost function, use sum-of-squares. The distance calculation's square root is nonlinear and has a limited domain, whereas sum-of-squares has the same minimum, is quadratic, and has no domain restriction. In other words, minimize x² + y² + z² instead of `hypot(x, y, z)`.
 
 ### Deduplicating autodiff work
 
@@ -420,13 +453,41 @@ Store common subexpressions in intermediate variables and reuse them instead of 
 
 The obvious problem formulation for minimum-time problems uses one dt shared across all timesteps.
 
+<div class="lang-cpp">
+
+```cpp
+constexpr int N = 100;
+constexpr double T_max = 5.0;
+
+slp::Problem<double> problem;
+
+auto x = problem.real_decision_variable(N + 1);
+auto v = problem.real_decision_variable(N);
+
+auto dt = problem.real_decision_variable();
+dt.set_value(T_max / N);
+problem.subject_to(dt > 0);
+problem.subject_to(dt < T_max / N);
+
+for (int k = 0; k < N; ++k) {
+  problem.subject_to(x[k + 1] == x[k] + v[k] * dt);
+}
+
+problem.minimize(dt);
+
+problem.solve();
+```
+
+</div>
+<div class="lang-py">
+
 ```py
-import sleipnir as slp
+from sleipnir.optimization import Problem
 
 N = 100
 T_max = 5.0
 
-problem = slp.optimization.Problem()
+problem = Problem()
 
 x = problem.real_decision_variable(N + 1)
 v = problem.real_decision_variable(N)
@@ -443,17 +504,52 @@ problem.minimize(dt)
 
 problem.solve()
 ```
+
+</div>
 The nonzero initial value for dt avoids a degenerate case, and the upper bound prevents the solver exploiting discretization artifacts.
 
 This formulation can have feasibility issues though per section 15.3 "Elimination of variables" of "Numerical Optimization, 2nd Ed.". Instead, we recommend using a separate dt for each timestep, with them all equality-constrained.
 
+<div class="lang-cpp">
+
+```cpp
+constexpr int N = 100;
+constexpr double T_max = 5.0;
+
+slp::Problem<double> problem;
+
+auto x = problem.real_decision_variable(N + 1);
+auto v = problem.real_decision_variable(N);
+
+auto dt = problem.real_decision_variable(N);
+problem.subject_to(dt > 0);
+problem.subject_to(dt < T_max / N);
+for (int k = 0; k < N - 1; ++k) {
+  problem.subject_to(dt[k] == dt[k + 1]);
+}
+
+slp::Real<double> T = 0.0;
+for (int k = 0; k < N; ++k) {
+  dt[k].set_value(T_max / N);
+  problem.subject_to(x[k + 1] == x[k] + v[k] * dt[k]);
+  T += dt[k];
+}
+
+problem.minimize(T);
+
+problem.solve();
+```
+
+</div>
+<div class="lang-py">
+
 ```py
-import sleipnir as slp
+from sleipnir.optimization import Problem
 
 N = 100
 T_max = 5.0
 
-problem = slp.optimization.Problem()
+problem = Problem()
 
 x = problem.real_decision_variable(N + 1)
 v = problem.real_decision_variable(N)
@@ -472,3 +568,5 @@ problem.minimize(sum(dt))
 
 problem.solve()
 ```
+
+</div>

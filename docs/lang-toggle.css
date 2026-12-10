@@ -1,0 +1,68 @@
+/* Shows code for the language selected by the C++/Python tabs. Pages wrap
+ * language-specific content in elements with class lang-cpp or lang-py.
+ */
+body:has(#lang-cpp:checked) .lang-py,
+body:has(#lang-py:checked) .lang-cpp {
+  display: none;
+}
+
+.lang-radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tabs sit on top of the code block they control */
+.lang-toggle {
+  display: flex;
+  margin-top: var(--spacing-medium);
+}
+
+.lang-toggle label {
+  position: relative;
+  z-index: 1;
+  padding: var(--spacing-small) var(--spacing-medium);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--border-radius-medium) var(--border-radius-medium) 0 0;
+  cursor: pointer;
+  color: var(--page-secondary-foreground-color);
+}
+
+.lang-toggle label:hover {
+  color: var(--page-foreground-color);
+}
+
+body:has(#lang-cpp:checked) .lang-toggle label[for="lang-cpp"],
+body:has(#lang-py:checked) .lang-toggle label[for="lang-py"] {
+  border-color: var(--separator-color);
+  background: var(--fragment-background);
+  color: var(--page-foreground-color);
+}
+
+/* Covers the code block's top border under the selected tab. A strip that
+ * overshoots into the code block is invisible, unlike tab borders that would
+ * overshoot under fractional display scaling.
+ */
+body:has(#lang-cpp:checked) .lang-toggle label[for="lang-cpp"]::after,
+body:has(#lang-py:checked) .lang-toggle label[for="lang-py"]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--fragment-background);
+}
+
+body:has(#lang-cpp:focus-visible) .lang-toggle label[for="lang-cpp"],
+body:has(#lang-py:focus-visible) .lang-toggle label[for="lang-py"] {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.lang-cpp > div.fragment:first-child,
+.lang-py > div.fragment:first-child {
+  margin-top: 0;
+  border-top-left-radius: 0;
+}
