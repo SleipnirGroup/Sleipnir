@@ -20,7 +20,12 @@ def multistart[T](
         solve: A user-provided function that takes a decision variable initial
             guess and returns a MultistartResult.
         initial_guesses: A list of decision variable initial guesses to try.
+
+    Precondition:
+        initial_guesses is non-empty.
     """
+    assert initial_guesses, "initial_guesses must be non-empty"
+
     with concurrent.futures.ThreadPoolExecutor(
         max_workers=len(initial_guesses)
     ) as executor:
