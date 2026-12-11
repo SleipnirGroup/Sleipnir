@@ -10,6 +10,7 @@
 #include <gch/small_vector.hpp>
 
 #include "sleipnir/optimization/solver/exit_status.hpp"
+#include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/function_ref.hpp"
 
 namespace slp {
@@ -42,12 +43,15 @@ struct MultistartResult {
 /// @param solve A user-provided function that takes a decision variable initial
 ///     guess and returns a MultistartResult.
 /// @param initial_guesses A list of decision variable initial guesses to try.
+/// @pre initial_guesses is non-empty.
 template <typename Scalar, typename DecisionVariables>
 MultistartResult<Scalar, DecisionVariables> multistart(
     function_ref<MultistartResult<Scalar, DecisionVariables>(
         const DecisionVariables& initial_guess)>
         solve,
     std::span<const DecisionVariables> initial_guesses) {
+  slp_assert(!initial_guesses.empty());
+
   gch::small_vector<std::future<MultistartResult<Scalar, DecisionVariables>>>
       futures;
   futures.reserve(initial_guesses.size());
