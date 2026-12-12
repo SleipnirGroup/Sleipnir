@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 CurrentManager::CurrentManager(std::span<const double> current_tolerances,
                                double max_current)
@@ -46,7 +47,9 @@ std::vector<double> CurrentManager::calculate(
     m_desired_currents[i].set_value(desired_currents[i]);
   }
 
-  m_problem.solve();
+  if (m_problem.solve() != slp::ExitStatus::SUCCESS) {
+    throw std::runtime_error("Solver failed.");
+  }
 
   std::vector<double> result;
   for (size_t i = 0; i < desired_currents.size(); ++i) {

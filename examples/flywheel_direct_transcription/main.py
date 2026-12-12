@@ -1,9 +1,10 @@
 #!/usr/bin/env python
 
 import math
+import sys
 
 import numpy as np
-from sleipnir.optimization import Problem, bounds
+from sleipnir.optimization import ExitStatus, Problem, bounds
 
 
 def main() -> None:
@@ -37,7 +38,8 @@ def main() -> None:
         sum((r - X[:, k : k + 1]).T @ (r - X[:, k : k + 1]) for k in range(N + 1))
     )
 
-    problem.solve()
+    if problem.solve() != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     # The first state
     print(f"x₀ = {X.value(0, 0)}")

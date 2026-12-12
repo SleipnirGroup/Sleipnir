@@ -29,7 +29,8 @@ class CurrentManager {
   ///
   /// @param desired_currents The desired current for each subsystem.
   /// @throws std::runtime_error if the number of desired currents doesn't equal
-  ///     the number of tolerances passed in the constructor.
+  ///     the number of tolerances passed in the constructor or the solver
+  ///     failed.
   std::vector<double> calculate(std::span<const double> desired_currents);
 
  private:

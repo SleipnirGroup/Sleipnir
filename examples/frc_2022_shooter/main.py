@@ -12,6 +12,7 @@ dynamics, including air resistance.
 """
 
 import math
+import sys
 from collections.abc import Callable
 
 import matplotlib.pyplot as plt
@@ -21,7 +22,7 @@ from mpl_toolkits.mplot3d import Axes3D
 from numpy.linalg import norm
 from sleipnir import autodiff
 from sleipnir.autodiff import RealMatrix, RealSubmatrix, block, sqrt
-from sleipnir.optimization import Problem
+from sleipnir.optimization import ExitStatus, Problem
 
 field_width = 8.2296  # 27 ft -> m
 field_length = 16.4592  # 54 ft -> m
@@ -239,7 +240,8 @@ def main() -> None:
     # Minimize initial velocity
     problem.minimize(v0_wrt_shooter.T @ v0_wrt_shooter)
 
-    problem.solve(diagnostics=True)
+    if problem.solve(diagnostics=True) != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     # Initial velocity vector with respect to shooter
     v0 = v0_wrt_shooter.value()

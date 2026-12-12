@@ -25,11 +25,12 @@ MATPOWER's runopf('case9') solves the same problem.
 """
 
 import math
+import sys
 
 import numpy as np
 from sleipnir import autodiff
 from sleipnir.autodiff import Real
-from sleipnir.optimization import Problem, bounds
+from sleipnir.optimization import ExitStatus, Problem, bounds
 
 
 def main() -> None:
@@ -140,7 +141,8 @@ def main() -> None:
         for S in (S_from[k], S_to[k]):
             problem.subject_to(S.real() * S.real() + S.imag() * S.imag() <= rating**2)
 
-    problem.solve(diagnostics=True)
+    if problem.solve(diagnostics=True) != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     print(f"cost = {cost.value():.2f} $/h")
     for g in range(n_gen):
