@@ -125,15 +125,38 @@ jobs:
           sudo ./llvm.sh 23 all
           sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-23 200
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-23 200
+          sudo update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-23 200
           echo "CC=clang" >> $GITHUB_ENV
           echo "CXX=clang++" >> $GITHUB_ENV
           echo "CXXFLAGS=-stdlib=libc++" >> $GITHUB_ENV
 
-      - run: pip install --group docstrings wpiformat==2026.76
+      - run: pip install --group docstrings "ctcache @ git+https://github.com/matus-chochlik/ctcache@2cb1c2bdd86f5e56a9044908f7c36a8a04a30ca2"
 
       - name: Create compile_commands.json
         run: cmake -B build -S . -DCMAKE_EXPORT_COMPILE_COMMANDS=YES -DSLEIPNIR_BUILD_EXAMPLES=ON -DSLEIPNIR_BUILD_PYTHON=ON
 
+      # ctcache doesn't hash the clang-tidy version, so the cache key does
+      - name: Get clang-tidy version
+        id: clang-tidy
+        run: echo "version=$(clang-tidy --version | sha256sum | cut -c1-16)" >> $GITHUB_OUTPUT
+
+      - name: Restore ctcache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ctcache
+          key: ctcache-${{ steps.clang-tidy.outputs.version }}-${{ hashFiles('.github/workflows/lint-format.yml') }}-${{ github.sha }}
+          restore-keys: ctcache-${{ steps.clang-tidy.outputs.version }}-${{ hashFiles('.github/workflows/lint-format.yml') }}-
+
       # FIXME: Remove includecstdio after the next nanobind release
       - name: Run clang-tidy
-        run: wpiformat -no-format -tidy-all -compile-commands=build -tidy-extra-args std=c++23,includecstdio
+        run: ./tools/run_clang_tidy.py -p build --extra-arg=-std=c++23 --extra-arg=-includecstdio
+        env:
+          CTCACHE_DIR: ${{ runner.temp }}/ctcache
+
+      # Clean files stay cached even if other files have findings
+      - name: Save ctcache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ctcache
+          key: ctcache-${{ steps.clang-tidy.outputs.version }}-${{ hashFiles('.github/workflows/lint-format.yml') }}-${{ github.sha }}
