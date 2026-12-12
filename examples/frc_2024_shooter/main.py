@@ -12,6 +12,7 @@ dynamics, including air resistance, to allow minimizing z sensitivity.
 """
 
 import math
+import sys
 from collections.abc import Callable
 
 import matplotlib.pyplot as plt
@@ -20,7 +21,7 @@ import numpy.typing as npt
 from mpl_toolkits.mplot3d import Axes3D
 from numpy.linalg import norm
 from sleipnir.autodiff import Gradient, RealMatrix, RealSubmatrix, block, sqrt
-from sleipnir.optimization import Problem
+from sleipnir.optimization import ExitStatus, Problem
 
 field_width = 8.2296  # 27 ft -> m
 field_length = 16.4592  # 54 ft -> m
@@ -222,7 +223,8 @@ def main() -> None:
     # Minimize initial velocity
     # problem.minimize(v0_wrt_shooter.T @ v0_wrt_shooter)
 
-    problem.solve(diagnostics=True)
+    if problem.solve(diagnostics=True) != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     # Initial velocity vector with respect to shooter
     v0 = v0_wrt_shooter.value()

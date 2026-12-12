@@ -13,6 +13,7 @@ The coordinate system is +X up, +Y east, +Z north.
 """
 
 import math
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -57,6 +58,9 @@ def time_horizon_upper_bound(
 
     Returns:
         The time horizon upper bound (s).
+
+    Raises:
+        RuntimeError: The solver failed.
     """
     #        [ 0  −ω₃  ω₂]
     # S(ω) = [ ω₃  0  −ω₁]
@@ -113,7 +117,8 @@ def time_horizon_upper_bound(
 
     problem.maximize(t_f)
     problem.subject_to(Δv_u.T @ Δv_u <= Δv_max**2)
-    problem.solve()
+    if problem.solve() != ExitStatus.SUCCESS:
+        raise RuntimeError("Solver failed.")
 
     return t_f.value()
 
@@ -505,6 +510,8 @@ def main() -> None:
     print(f"Searching N ∈ [{N_min}, {N_max}] for minimum fuel use")
     N, sol = line_search(solve, N_min, N_max)
     print(f"N = {N}: {sol}")
+    if sol.status != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     X_value = sol.X_value
     Z_value = sol.Z_value

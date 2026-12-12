@@ -7,6 +7,7 @@
 #include <Eigen/Core>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 #ifndef RUNNING_TESTS
 int main() {
@@ -43,7 +44,9 @@ int main() {
   }
   problem.minimize(J);
 
-  problem.solve();
+  if (problem.solve() != slp::ExitStatus::SUCCESS) {
+    return 1;
+  }
 
   // The first state
   std::println("x₀ = {}", X.value(0, 0));

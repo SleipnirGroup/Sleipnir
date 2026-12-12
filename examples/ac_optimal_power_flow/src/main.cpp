@@ -34,6 +34,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 struct Bus {
   // Load in MW and MVAr
@@ -186,7 +187,9 @@ int main() {
     }
   }
 
-  problem.solve({.diagnostics = true});
+  if (problem.solve({.diagnostics = true}) != slp::ExitStatus::SUCCESS) {
+    return 1;
+  }
 
   std::println("cost = {:.2f} $/h", cost.value());
   for (int g = 0; g < n_gen; ++g) {

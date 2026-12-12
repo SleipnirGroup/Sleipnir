@@ -6,9 +6,11 @@ Determines a robot pose from the corner pixel locations of several AprilTags.
 The robot pose is constrained to be on the floor (z = 0).
 """
 
+import sys
+
 import numpy as np
 from sleipnir.autodiff import RealMatrix, cos, sin, solve
-from sleipnir.optimization import Problem
+from sleipnir.optimization import ExitStatus, Problem
 
 
 def main() -> None:
@@ -97,7 +99,8 @@ def main() -> None:
 
     problem.minimize(J)
 
-    problem.solve(diagnostics=True)
+    if problem.solve(diagnostics=True) != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     print(f"x = {robot_x.value()} m")
     print(f"y = {robot_y.value()} m")

@@ -1,12 +1,14 @@
 #!/usr/bin/env python
 
 import math
+import sys
 
 import numpy as np
 from sleipnir.autodiff import RealMatrix
 from sleipnir.optimization import (
     OCP,
     DynamicsType,
+    ExitStatus,
     TimestepMethod,
     TranscriptionMethod,
 )
@@ -49,7 +51,8 @@ def main() -> None:
     r_mat = np.full((1, N + 1), r)
     solver.minimize((r_mat - solver.X()) @ (r_mat - solver.X()).T)
 
-    solver.solve()
+    if solver.solve() != ExitStatus.SUCCESS:
+        sys.exit(1)
 
     # The first state
     print(f"x₀ = {solver.X().value(0, 0)}")

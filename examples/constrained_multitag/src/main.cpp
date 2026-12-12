@@ -13,6 +13,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 int main() {
   slp::Problem<double> problem;
@@ -103,7 +104,9 @@ int main() {
 
   problem.minimize(J);
 
-  problem.solve({.diagnostics = true});
+  if (problem.solve({.diagnostics = true}) != slp::ExitStatus::SUCCESS) {
+    return 1;
+  }
 
   std::println("x = {} m", robot_x.value());
   std::println("y = {} m", robot_y.value());

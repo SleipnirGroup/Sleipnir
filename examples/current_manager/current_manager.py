@@ -1,5 +1,5 @@
 from sleipnir.autodiff import Real
-from sleipnir.optimization import Problem
+from sleipnir.optimization import ExitStatus, Problem
 
 
 class CurrentManager:
@@ -52,6 +52,7 @@ class CurrentManager:
         Args:
             desired_currents: The desired current for each subsystem.
         Raises:
+            RuntimeError: The solver failed.
             ValueError: The number of desired currents doesn't equal the number
                 of tolerances passed in the constructor.
         """
@@ -63,7 +64,8 @@ class CurrentManager:
         for i in range(len(desired_currents)):
             self.__desired_currents[i].set_value(desired_currents[i])
 
-        self.__problem.solve()
+        if self.__problem.solve() != ExitStatus.SUCCESS:
+            raise RuntimeError("Solver failed.")
 
         result = []
         for i in range(len(desired_currents)):

@@ -10,6 +10,7 @@
 #include <sleipnir/optimization/ocp/dynamics_type.hpp>
 #include <sleipnir/optimization/ocp/timestep_method.hpp>
 #include <sleipnir/optimization/ocp/transcription_method.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 #ifndef RUNNING_TESTS
 int main() {
@@ -46,7 +47,9 @@ int main() {
       Eigen::Matrix<double, 1, N + 1>::Constant(r);
   solver.minimize((r_mat - solver.X()) * (r_mat - solver.X()).T());
 
-  solver.solve();
+  if (solver.solve() != slp::ExitStatus::SUCCESS) {
+    return 1;
+  }
 
   // The first state
   std::println("x₀ = {}", solver.X().value(0, 0));

@@ -428,6 +428,15 @@ if(SLEIPNIR_BUILD_EXAMPLES)
         )
         target_link_libraries(${example} PUBLIC Sleipnir)
 
+        # Run example as a test
+        if(
+            PROJECT_IS_TOP_LEVEL
+            AND BUILD_TESTING
+            AND (NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+        )
+            add_test(NAME ${example} COMMAND ${example})
+        endif()
+
         # Build example test if files exist for it
         if(
             PROJECT_IS_TOP_LEVEL

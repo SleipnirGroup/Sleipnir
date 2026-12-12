@@ -9,6 +9,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/util/concepts.hpp>
 
 // FRC 2024 shooter trajectory optimization.
@@ -169,7 +170,9 @@ int main() {
   // Minimize initial velocity
   // problem.minimize(v0_wrt_shooter.T() * v0_wrt_shooter);
 
-  problem.solve({.diagnostics = true});
+  if (problem.solve({.diagnostics = true}) != slp::ExitStatus::SUCCESS) {
+    return 1;
+  }
 
   // Initial velocity vector with respect to shooter
   Eigen::Vector3d v0 = v0_wrt_shooter.value();

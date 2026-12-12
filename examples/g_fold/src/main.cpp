@@ -18,6 +18,7 @@
 #include <numbers>
 #include <numeric>
 #include <print>
+#include <stdexcept>
 #include <tuple>
 #include <type_traits>
 
@@ -44,6 +45,7 @@
 /// @param ω Angular velocity of planet (rad/s). Must be nonzero.
 /// @param Δv_max Maximum velocity change the thrust can provide (m/s).
 /// @return The time horizon upper bound (s).
+/// @throws std::runtime_error if the solver failed.
 double time_horizon_upper_bound(const Eigen::Vector3d& q_0,
                                 const Eigen::Vector3d& v_0,
                                 const Eigen::Vector3d& q_f,
@@ -96,7 +98,9 @@ double time_horizon_upper_bound(const Eigen::Vector3d& q_0,
 
   problem.maximize(t_f);
   problem.subject_to(Δv_u.T() * Δv_u <= Δv_max * Δv_max);
-  problem.solve();
+  if (problem.solve() != slp::ExitStatus::SUCCESS) {
+    throw std::runtime_error("Solver failed.");
+  }
 
   return t_f.value();
 }
@@ -559,5 +563,8 @@ int main() {
   std::println("Searching N ∈ [{}, {}] for minimum fuel use", N_min, N_max);
   auto [N, sol] = line_search(solve, N_min, N_max);
   std::println("N = {}: {}", N, sol);
+  if (sol.status != slp::ExitStatus::SUCCESS) {
+    return 1;
+  }
 }
 #endif
