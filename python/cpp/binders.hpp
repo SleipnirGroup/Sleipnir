@@ -12,6 +12,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/submatrix.hpp>
+#include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/ocp.hpp>
@@ -40,6 +41,8 @@ void bind_complex_matrix(nb::module_& autodiff,
                          nb::class_<ComplexMatrix<double>>& cls);
 void bind_complex_submatrix(nb::module_& autodiff,
                             nb::class_<Submatrix<ComplexMatrix<double>>>& cls);
+void bind_unit_vector(nb::module_& autodiff,
+                      nb::class_<UnitVector<double>>& cls);
 
 void bind_gradient(nb::class_<Gradient<double>>& cls);
 void bind_hessian(nb::class_<Hessian<double>>& cls);

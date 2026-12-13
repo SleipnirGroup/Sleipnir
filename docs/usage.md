@@ -523,6 +523,10 @@ A separate dt for each timestep with equality constraints between them also work
 
 Don't use a single dt variable. With cost N·dt, dt is poorly scaled and can fail. With cost dt, the cost shrinks by N, so the solver's absolute tolerance stops it before the optimum.
 
+### Manifold optimization
+
+Use manifold decision variables for unit vectors instead of constraining plain vectors and matrices. See [manifolds.md](manifolds.md) for a tutorial.
+
 ### Custom manifolds
 
 Custom manifolds cover sets the built-in manifolds don't. Like the built-in manifolds, they need no equality constraints and keep every iterate on the manifold.

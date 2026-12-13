@@ -370,6 +370,7 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
         sleipnir_autodiff_test
         "${sleipnir_autodiff_test_src}"
         ${sleipnir_autodiff_explicit_targets}
+        ${sleipnir_optimization_explicit_targets}
     )
 
     # Build Sleipnir optimization tests
@@ -611,6 +612,7 @@ if(SLEIPNIR_BUILD_PYTHON)
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/matrix.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/real.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/submatrix.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/unit_vector.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/manifold/manifold.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/manifold/manifold_point.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/ocp.hpp

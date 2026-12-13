@@ -13,6 +13,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/submatrix.hpp>
+#include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/ocp.hpp>
@@ -56,6 +57,8 @@ NB_MODULE(_sleipnir, m) {
                                                    DOC(slp, Matrix)};
   nb::class_<Submatrix<ComplexMatrix<double>>> complex_submatrix{
       autodiff, "ComplexSubmatrix", DOC(slp, Submatrix)};
+  nb::class_<UnitVector<double>> unit_vector{autodiff, "UnitVector",
+                                             DOC(slp, UnitVector)};
 
   nb::class_<Gradient<double>> gradient{autodiff, "Gradient",
                                         DOC(slp, Gradient)};
@@ -133,12 +136,14 @@ vectors with tangent_size(rows, cols) entries.
   bind_complex(autodiff, complex);
   bind_complex_matrix(autodiff, complex_matrix);
   bind_complex_submatrix(autodiff, complex_submatrix);
+  bind_unit_vector(autodiff, unit_vector);
 
   // Implicit conversions
   real_matrix.def(nb::init_implicit<Submatrix<RealMatrix<double>>>());
   nb::implicitly_convertible<std::complex<double>, Complex<double>>();
   nb::implicitly_convertible<Real<double>, Complex<double>>();
   complex_matrix.def(nb::init_implicit<Submatrix<ComplexMatrix<double>>>());
+  real_matrix.def(nb::init_implicit<UnitVector<double>>());
 
   bind_gradient(gradient);
   bind_hessian(hessian);
