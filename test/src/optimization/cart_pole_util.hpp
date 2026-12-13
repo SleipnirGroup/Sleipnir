@@ -75,7 +75,7 @@ class CartPoleUtil {
     // q̈ = M⁻¹(q)(τ_g(q) − C(q, q̇)q̇ + Bu)
     Eigen::Vector4<Scalar> qddot;
     qddot.segment(0, 2) = qdot;
-    qddot.segment(2, 2) = M.householderQr().solve(tau_g - C * qdot + B * u);
+    qddot.segment(2, 2) = M.lu().solve(tau_g - C * qdot + B * u);
     return qddot;
   }
 
