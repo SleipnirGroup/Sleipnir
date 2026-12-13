@@ -8,7 +8,6 @@
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/tuple.h>
-#include <nanobind/stl/vector.h>
 
 #include <stdint.h>
 
@@ -16,10 +15,10 @@
 #include <format>
 #include <functional>
 #include <tuple>
-#include <vector>
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
+#include <gch/small_vector.hpp>
 #include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
@@ -36,6 +35,7 @@
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
 #include "slice_tuple.hpp"
+#include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
 
 namespace nb = nanobind;
@@ -50,15 +50,15 @@ void bind_real_matrix(nb::module_& autodiff,
   cls.def(nb::init<int>(), "rows"_a, DOC(slp, Matrix, Matrix, 2));
   cls.def(nb::init<int, int>(), "rows"_a, "cols"_a,
           DOC(slp, Matrix, Matrix, 3));
-  cls.def(nb::init<const std::vector<std::vector<Real<double>>>&>(), "list"_a,
-          DOC(slp, Matrix, Matrix, 7));
+  cls.def(nb::init<const gch::small_vector<gch::small_vector<Real<double>>>&>(),
+          "list"_a, DOC(slp, Matrix, Matrix, 7));
   // RealScalar rejects complex NumPy scalars, which double's caster converts by
   // dropping the imaginary part
   cls.def(
       "__init__",
       [](RealMatrix<double>* self,
-         const std::vector<std::vector<RealScalar>>& list) {
-        std::vector<std::vector<double>> values;
+         const gch::small_vector<gch::small_vector<RealScalar>>& list) {
+        gch::small_vector<gch::small_vector<double>> values;
         values.reserve(list.size());
         for (const auto& row : list) {
           auto& values_row = values.emplace_back();
@@ -468,7 +468,8 @@ void bind_real_matrix(nb::module_& autodiff,
 
   autodiff.def(
       "block",
-      nb::overload_cast<const std::vector<std::vector<RealMatrix<double>>>&>(
+      nb::overload_cast<
+          const gch::small_vector<gch::small_vector<RealMatrix<double>>>&>(
           &block<double>),
       "list"_a, DOC(slp, block, 2));
 

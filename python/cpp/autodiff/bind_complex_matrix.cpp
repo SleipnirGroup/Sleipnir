@@ -7,17 +7,16 @@
 #include <nanobind/stl/complex.h>
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/tuple.h>
-#include <nanobind/stl/vector.h>
 
 #include <complex>
 #include <concepts>
 #include <format>
 #include <functional>
 #include <tuple>
-#include <vector>
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
+#include <gch/small_vector.hpp>
 #include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
@@ -33,6 +32,7 @@
 #include "for_each_type.hpp"
 #include "real_scalar.hpp"
 #include "slice_tuple.hpp"
+#include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
 
 namespace nb = nanobind;
@@ -61,10 +61,12 @@ void bind_complex_matrix(nb::module_& autodiff,
   cls.def(nb::init<int>(), "rows"_a, DOC(slp, Matrix, Matrix, 2));
   cls.def(nb::init<int, int>(), "rows"_a, "cols"_a,
           DOC(slp, Matrix, Matrix, 3));
-  cls.def(nb::init<const std::vector<std::vector<C>>&>(), "list"_a,
+  cls.def(nb::init<const gch::small_vector<gch::small_vector<C>>&>(), "list"_a,
           DOC(slp, Matrix, Matrix, 7));
-  cls.def(nb::init<const std::vector<std::vector<std::complex<double>>>&>(),
-          "list"_a, DOC(slp, Matrix, Matrix, 6));
+  cls.def(
+      nb::init<
+          const gch::small_vector<gch::small_vector<std::complex<double>>>&>(),
+      "list"_a, DOC(slp, Matrix, Matrix, 6));
   cls.def(nb::init<DenseReal>(), "values"_a, DOC(slp, Matrix, Matrix, 12));
   cls.def(nb::init<DenseComplex>(), "values"_a, DOC(slp, Matrix, Matrix, 11));
   cls.def(nb::init<const C&>(), "variable"_a, DOC(slp, Matrix, Matrix, 13));
@@ -349,7 +351,8 @@ void bind_complex_matrix(nb::module_& autodiff,
 
   autodiff.def(
       "block",
-      nb::overload_cast<const std::vector<std::vector<M>>&>(&block<double>),
+      nb::overload_cast<const gch::small_vector<gch::small_vector<M>>&>(
+          &block<double>),
       "list"_a, DOC(slp, block, 4));
 
   autodiff.def("solve",
