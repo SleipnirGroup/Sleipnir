@@ -11,7 +11,6 @@
 #include <iterator>
 #include <span>
 #include <utility>
-#include <vector>
 
 #include <Eigen/Core>
 #include <Eigen/LU>  // IWYU pragma: keep
@@ -295,7 +294,7 @@ class Matrix : public SleipnirBase {
   /// @pre Every row has the same number of elements.
   /// @pre The dimensions match the compile-time shape.
   // NOLINTNEXTLINE(google-explicit-constructor)
-  Matrix(const std::vector<std::vector<ElementValue>>& list) {
+  Matrix(const gch::small_vector<gch::small_vector<ElementValue>>& list) {
     // Get row and column counts for destination matrix
     m_rows = list.size();
     m_cols = 0;
@@ -325,7 +324,7 @@ class Matrix : public SleipnirBase {
   /// @pre Every row has the same number of elements.
   /// @pre The dimensions match the compile-time shape.
   // NOLINTNEXTLINE(google-explicit-constructor)
-  Matrix(const std::vector<std::vector<Element>>& list) {
+  Matrix(const gch::small_vector<gch::small_vector<Element>>& list) {
     // Get row and column counts for destination matrix
     m_rows = list.size();
     m_cols = 0;
@@ -2043,7 +2042,7 @@ RealMatrix<Scalar> block(
 ///     [A, B].cols() = C.cols().
 template <typename Scalar>
 RealMatrix<Scalar> block(
-    const std::vector<std::vector<RealMatrix<Scalar>>>& list) {
+    const gch::small_vector<gch::small_vector<RealMatrix<Scalar>>>& list) {
   return detail::assemble_blocks<RealMatrix<Scalar>>(list);
 }
 
@@ -2073,7 +2072,7 @@ ComplexMatrix<Scalar> block(
 ///     [A, B].cols() = C.cols().
 template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
-    const std::vector<std::vector<ComplexMatrix<Scalar>>>& list) {
+    const gch::small_vector<gch::small_vector<ComplexMatrix<Scalar>>>& list) {
   return detail::assemble_blocks<ComplexMatrix<Scalar>>(list);
 }
 

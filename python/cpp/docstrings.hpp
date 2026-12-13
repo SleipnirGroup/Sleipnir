@@ -340,17 +340,6 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_EqualityConstraints_EqualityConstraints_2[] =
-R"doc(Concatenates multiple equality constraints.
-
-This overload is for Python bindings only.
-
-Args:
-    equality_constraints: The list of EqualityConstraints to
-                          concatenate.
-
-)doc";
-
-constexpr char mkd_doc_slp_EqualityConstraints_EqualityConstraints_3[] =
 R"doc(Constructs an equality constraint from a left and right side.
 
 The standard form for equality constraints is c(x) = 0. This function
@@ -582,17 +571,6 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_InequalityConstraints_InequalityConstraints_2[] =
-R"doc(Concatenates multiple inequality constraints.
-
-This overload is for Python bindings only.
-
-Args:
-    inequality_constraints: The list of InequalityConstraints to
-                            concatenate.
-
-)doc";
-
-constexpr char mkd_doc_slp_InequalityConstraints_InequalityConstraints_3[] =
 R"doc(Constructs an inequality constraint from a left and right side.
 
 The standard form for inequality constraints is c(x) ≥ 0. This

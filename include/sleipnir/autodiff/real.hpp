@@ -10,7 +10,6 @@
 #include <source_location>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 #include <Eigen/Core>
 #include <gch/small_vector.hpp>
@@ -874,20 +873,6 @@ struct EqualityConstraints {
     }
   }
 
-  /// Concatenates multiple equality constraints.
-  ///
-  /// This overload is for Python bindings only.
-  ///
-  /// @param equality_constraints The list of EqualityConstraints to
-  ///     concatenate.
-  explicit EqualityConstraints(
-      const std::vector<EqualityConstraints>& equality_constraints) {
-    for (const auto& elem : equality_constraints) {
-      constraints.insert(constraints.end(), elem.constraints.begin(),
-                         elem.constraints.end());
-    }
-  }
-
   /// Constructs an equality constraint from a left and right side.
   ///
   /// The standard form for equality constraints is c(x) = 0. This function
@@ -934,21 +919,6 @@ struct InequalityConstraints {
   ///     concatenate.
   InequalityConstraints(
       std::initializer_list<InequalityConstraints> inequality_constraints) {
-    for (const auto& elem : inequality_constraints) {
-      constraints.insert(constraints.end(), elem.constraints.begin(),
-                         elem.constraints.end());
-      strict.insert(strict.end(), elem.strict.begin(), elem.strict.end());
-    }
-  }
-
-  /// Concatenates multiple inequality constraints.
-  ///
-  /// This overload is for Python bindings only.
-  ///
-  /// @param inequality_constraints The list of InequalityConstraints to
-  ///     concatenate.
-  explicit InequalityConstraints(
-      const std::vector<InequalityConstraints>& inequality_constraints) {
     for (const auto& elem : inequality_constraints) {
       constraints.insert(constraints.end(), elem.constraints.begin(),
                          elem.constraints.end());

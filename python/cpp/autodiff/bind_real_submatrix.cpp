@@ -8,7 +8,6 @@
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/tuple.h>
-#include <nanobind/stl/vector.h>
 
 #include <stdint.h>
 
@@ -36,6 +35,7 @@
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
 #include "slice_tuple.hpp"
+#include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
 
 namespace nb = nanobind;
