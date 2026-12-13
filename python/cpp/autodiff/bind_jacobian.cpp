@@ -8,6 +8,7 @@
 #include <sleipnir/autodiff/real.hpp>
 
 #include "docstrings.hpp"
+#include "real_vector_caster.hpp"
 
 namespace nb = nanobind;
 
@@ -18,9 +19,9 @@ void bind_jacobian(nb::class_<Jacobian<double>>& cls) {
 
   cls.def(nb::init<Real<double>, Real<double>>(), "expression"_a, "wrt"_a,
           DOC(slp, Jacobian, Jacobian));
-  cls.def(nb::init<Real<double>, RealMatrix<double>>(), "expression"_a, "wrt"_a,
+  cls.def(nb::init<Real<double>, RealVector<double>>(), "expression"_a, "wrt"_a,
           DOC(slp, Jacobian, Jacobian));
-  cls.def(nb::init<RealMatrix<double>, RealMatrix<double>>(), "expressions"_a,
+  cls.def(nb::init<RealVector<double>, RealVector<double>>(), "expressions"_a,
           "wrt"_a, DOC(slp, Jacobian, Jacobian));
   cls.def("get", &Jacobian<double>::get, DOC(slp, Jacobian, get));
   cls.def("value", &Jacobian<double>::value, DOC(slp, Jacobian, value));

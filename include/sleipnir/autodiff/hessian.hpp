@@ -13,7 +13,6 @@
 #include "sleipnir/autodiff/expression_graph.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
 #include "sleipnir/util/empty.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
@@ -46,13 +45,10 @@ class Hessian {
   /// @param expression Expression of which to compute the Hessian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Hessian.
-  /// @pre wrt is a column vector.
-  Hessian(Real<Scalar> expression, SleipnirRealMatrixLike<Scalar> auto wrt)
+  Hessian(Real<Scalar> expression, SleipnirRealVectorLike<Scalar> auto wrt)
       : m_expressions{detail::gradient_tree<Scalar>(
             detail::topological_sort(expression.expr), wrt)},
         m_wrt{std::move(wrt)} {
-    slp_assert(m_wrt.cols() == 1);
-
     for (auto& expression : m_expressions) {
       m_top_lists.emplace_back(detail::topological_sort(expression.expr));
     }

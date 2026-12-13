@@ -509,9 +509,6 @@ Args:
     wrt: Vector of variables with respect to which to compute the
          Hessian.
 
-Precondition:
-    wrt is a column vector.
-
 )doc";
 
 constexpr char mkd_doc_slp_Hessian_get[] =
@@ -655,9 +652,6 @@ Args:
     wrt: Vector of variables with respect to which to compute the
          Jacobian.
 
-Precondition:
-    wrt is a column vector.
-
 )doc";
 
 constexpr char mkd_doc_slp_Jacobian_Jacobian_3[] =
@@ -668,12 +662,6 @@ Args:
                  Jacobian.
     wrt: Vector of variables with respect to which to compute the
          Jacobian.
-
-Precondition:
-    expressions is a column vector.
-
-Precondition:
-    wrt is a column vector.
 
 )doc";
 
@@ -760,6 +748,15 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_3[] =
+R"doc(Matrix types without a compile-time dimension of 1 can't be
+constructed from a size.
+
+Args:
+    size: The number of vector elements.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_Matrix_4[] =
 R"doc(Constructs a zero-initialized Matrix with the given dimensions.
 
 Args:
@@ -771,7 +768,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_4[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_5[] =
 R"doc(Constructs an empty Matrix with the given dimensions.
 
 Args:
@@ -783,7 +780,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_5[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_6[] =
 R"doc(Constructs a Matrix from a nested list of elements.
 
 Args:
@@ -797,7 +794,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_6[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_7[] =
 R"doc(Constructs a Matrix from a nested list of element values.
 
 This overload is for Python bindings only.
@@ -813,7 +810,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_7[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_8[] =
 R"doc(Constructs a Matrix from a nested list of elements.
 
 This overload is for Python bindings only.
@@ -829,7 +826,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_8[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_9[] =
 R"doc(Constructs a Matrix from an Eigen matrix.
 
 Args:
@@ -843,7 +840,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_9[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_10[] =
 R"doc(Constructs a Matrix from an Eigen diagonal matrix.
 
 Args:
@@ -857,7 +854,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_10[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_11[] =
 R"doc(Constructs a complex Matrix from its real and imaginary parts.
 
 Args:
@@ -872,7 +869,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_11[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_12[] =
 R"doc(Constructs a complex Matrix from an Eigen matrix of complex constants.
 
 Args:
@@ -886,7 +883,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_12[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_13[] =
 R"doc(Constructs a complex Matrix from a real matrix operand.
 
 Args:
@@ -900,14 +897,6 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_13[] =
-R"doc(Constructs a 1x1 Matrix from an element.
-
-Args:
-    variable: Element.
-
-)doc";
-
 constexpr char mkd_doc_slp_Matrix_Matrix_14[] =
 R"doc(Constructs a 1x1 Matrix from an element.
 
@@ -917,6 +906,14 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_15[] =
+R"doc(Constructs a 1x1 Matrix from an element.
+
+Args:
+    variable: Element.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_Matrix_16[] =
 R"doc(Constructs a Matrix from a Submatrix.
 
 Args:
@@ -932,7 +929,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_16[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_17[] =
 R"doc(Constructs a Matrix from a Matrix with a different compile-time shape.
 
 Args:
@@ -947,7 +944,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_17[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_18[] =
 R"doc(Constructs a column vector from an element array.
 
 Args:
@@ -958,7 +955,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_18[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_19[] =
 R"doc(Constructs a Matrix from an element array.
 
 Args:
@@ -1882,7 +1879,7 @@ Returns:
 
 constexpr char mkd_doc_slp_OCP_for_each_step[] =
 R"doc(Sets the constraint evaluation function. This function is called
-`num_steps+1` times, with the corresponding state and input Matrices.
+`num_steps+1` times, with the corresponding state and input vectors.
 
 Args:
     callback: The callback f(x, u) where x is the state and u is the
@@ -1892,7 +1889,7 @@ Args:
 
 constexpr char mkd_doc_slp_OCP_for_each_step_2[] =
 R"doc(Sets the constraint evaluation function. This function is called
-`num_steps+1` times, with the corresponding state and input Matrices.
+`num_steps+1` times, with the corresponding state and input vectors.
 
 Args:
     callback: The callback f(t, x, u, dt) where t is time, x is the

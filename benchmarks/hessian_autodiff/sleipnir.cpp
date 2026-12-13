@@ -18,7 +18,7 @@ namespace {
 /// Returns the extended Rosenbrock function.
 ///
 /// @param x The input.
-slp::Real<double> rosenbrock(const slp::RealMatrix<double>& x) {
+slp::Real<double> rosenbrock(const slp::RealVector<double>& x) {
   // Hessian sparsity pattern (x entry represents nonzero):
   //
   //        x₀    x₁    x₂    x₃  ⋯ xₙ₋₃  xₙ₋₂  xₙ₋₁
@@ -41,7 +41,7 @@ slp::Real<double> rosenbrock(const slp::RealMatrix<double>& x) {
 
 void register_sleipnir_benchmarks(std::span<const int> nums_variables) {
   register_autodiff_benchmarks("Sleipnir", nums_variables, [](int N) {
-    slp::RealMatrix<double> x{N};
+    slp::RealVector<double> x{N};
     slp::Hessian<double, Eigen::Lower> H{rosenbrock(x), x};
     return SleipnirAutodiffEvaluator{std::move(x), std::move(H)};
   });

@@ -79,8 +79,8 @@ class CartPoleUtil {
     return qddot;
   }
 
-  static slp::RealMatrix<Scalar> dynamics_variable(
-      const slp::RealMatrix<Scalar>& x, const slp::RealMatrix<Scalar>& u) {
+  static slp::RealVector<Scalar> dynamics_variable(
+      const slp::RealVector<Scalar>& x, const slp::RealVector<Scalar>& u) {
     using std::pow;
 
     auto q = x.segment(0, 2);
@@ -100,14 +100,14 @@ class CartPoleUtil {
 
     //          [     0      ]
     // τ_g(q) = [-m_p gl sinθ]
-    slp::RealMatrix<Scalar> tau_g{{Scalar(0)}, {-m_p * g * l * sin(theta)}};
+    slp::RealVector<Scalar> tau_g{{Scalar(0)}, {-m_p * g * l * sin(theta)}};
 
     //     [1]
     // B = [0]
     constexpr Eigen::Matrix<Scalar, 2, 1> B{{Scalar(1)}, {Scalar(0)}};
 
     // q̈ = M⁻¹(q)(τ_g(q) − C(q, q̇)q̇ + Bu)
-    slp::RealMatrix<Scalar> qddot{4};
+    slp::RealVector<Scalar> qddot{4};
     qddot.segment(0, 2) = qdot;
     qddot.segment(2, 2) = solve(M, tau_g - C * qdot + B * u);
     return qddot;

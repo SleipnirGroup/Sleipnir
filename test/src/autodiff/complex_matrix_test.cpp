@@ -87,6 +87,11 @@ static_assert(
     std::same_as<Shape<decltype(lvalue<Matrix>().col(0).segment(0, 1).T())>,
                  RowVector>);
 
+// Only vector types are constructible from a size
+static_assert(std::constructible_from<Vector, int>);
+static_assert(std::constructible_from<RowVector, int>);
+static_assert(!std::constructible_from<Matrix, int>);
+
 // Only matrices whose type is 1x1 convert implicitly to their element
 static_assert(std::convertible_to<Matrix11, Complex>);
 static_assert(!std::convertible_to<Matrix, Complex>);

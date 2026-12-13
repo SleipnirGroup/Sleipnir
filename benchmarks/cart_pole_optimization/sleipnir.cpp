@@ -22,8 +22,8 @@ namespace {
 ///
 /// @param x The state [x, θ, ẋ, θ̇]ᵀ.
 /// @param u The input [f_x].
-slp::RealMatrix<double> cart_pole_dynamics(const slp::RealMatrix<double>& x,
-                                           const slp::RealMatrix<double>& u) {
+slp::RealVector<double> cart_pole_dynamics(const slp::RealVector<double>& x,
+                                           const slp::RealVector<double>& u) {
   // https://underactuated.mit.edu/acrobot.html#cart_pole
   //
   // θ is CCW+ measured from negative y-axis.
@@ -71,14 +71,14 @@ slp::RealMatrix<double> cart_pole_dynamics(const slp::RealMatrix<double>& x,
 
   //          [     0      ]
   // τ_g(q) = [-m_p gl sinθ]
-  slp::RealMatrix<double> tau_g{{0}, {-m_p * g * l * s}};
+  slp::RealVector<double> tau_g{{0}, {-m_p * g * l * s}};
 
   //     [1]
   // B = [0]
   Eigen::Matrix<double, 2, 1> B{{1}, {0}};
 
   // q̈ = M⁻¹(q)(τ_g(q) − C(q, q̇)q̇ + Bu)
-  slp::RealMatrix<double> qddot{4, 1};
+  slp::RealVector<double> qddot{4};
   qddot.segment(0, 2) = qdot;
   qddot.segment(2, 2) = solve(M, tau_g - C * qdot + B * u);
   return qddot;
@@ -128,7 +128,7 @@ slp::Problem<double> cart_pole_sleipnir(std::chrono::duration<double> dt,
   for (int k = 0; k < N; ++k) {
     problem.subject_to(X.col(k + 1) ==
                        rk4<decltype(cart_pole_dynamics),
-                           slp::RealMatrix<double>, slp::RealMatrix<double>>(
+                           slp::RealVector<double>, slp::RealVector<double>>(
                            cart_pole_dynamics, X.col(k), U.col(k), dt));
   }
 

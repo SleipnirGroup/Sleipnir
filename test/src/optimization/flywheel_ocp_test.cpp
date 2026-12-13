@@ -31,8 +31,8 @@
 template <typename T>
 void flywheel_test(
     std::string test_name, T A, T B,
-    const slp::function_ref<slp::RealMatrix<T>(const slp::RealMatrix<T>& x,
-                                               const slp::RealMatrix<T>& u)>& f,
+    const slp::function_ref<slp::RealVector<T>(const slp::RealVector<T>& x,
+                                               const slp::RealVector<T>& u)>& f,
     slp::DynamicsType dynamics_type,
     slp::TranscriptionMethod transcription_method) {
   slp::scope_exit exit{
@@ -142,7 +142,7 @@ TEMPLATE_TEST_CASE("OCP - Flywheel (explicit)", "[OCP]", SCALAR_TYPES) {
   constexpr T A(-1);
   constexpr T B(1);
 
-  auto f_ode = [=](slp::RealMatrix<T> x, slp::RealMatrix<T> u) {
+  auto f_ode = [=](slp::RealVector<T> x, slp::RealVector<T> u) {
     return A * x + B * u;
   };
 
@@ -168,7 +168,7 @@ TEMPLATE_TEST_CASE("OCP - Flywheel (discrete)", "[OCP]", SCALAR_TYPES) {
   T A_discrete = exp(A * T(dt.count()));
   T B_discrete = (T(1) - A_discrete) * B;
 
-  auto f_discrete = [=](slp::RealMatrix<T> x, slp::RealMatrix<T> u) {
+  auto f_discrete = [=](slp::RealVector<T> x, slp::RealVector<T> u) {
     return A_discrete * x + B_discrete * u;
   };
 

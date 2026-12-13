@@ -32,14 +32,14 @@ constexpr double target_radius = 0.61;               // m
 constexpr double cone_angle = std::numbers::pi / 4;  // rad
 constexpr Eigen::Vector3d g{{0.0}, {0.0}, {9.806}};  // m/s²
 
-slp::RealMatrix<double> cross(const slp::RealMatrixLike auto& a,
-                              const slp::RealMatrixLike auto& b) {
-  return {{a[1, 0] * b[2, 0] - a[2, 0] * b[1, 0]},
-          {a[2, 0] * b[0, 0] - a[0, 0] * b[2, 0]},
-          {a[0, 0] * b[1, 0] - a[1, 0] * b[0, 0]}};
+slp::RealVector<double> cross(const slp::RealVectorLike auto& a,
+                              const slp::RealVectorLike auto& b) {
+  return {{a[1] * b[2] - a[2] * b[1]},
+          {a[2] * b[0] - a[0] * b[2]},
+          {a[0] * b[1] - a[1] * b[0]}};
 }
 
-slp::RealMatrix<double> f(const slp::RealMatrix<double>& x) {
+slp::RealVector<double> f(const slp::RealVector<double>& x) {
   // x' = x'
   // y' = y'
   // z' = z'
