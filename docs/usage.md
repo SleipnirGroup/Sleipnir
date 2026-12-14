@@ -428,7 +428,7 @@ Use a parameter for constants that need to change between solves.
 
 ```cpp
 slp::Problem<double> problem;
-auto a = problem.parameter();
+auto a = problem.real_parameter();
 ```
 
 </div>
@@ -436,7 +436,7 @@ auto a = problem.parameter();
 
 ```py
 problem = Problem()
-a = problem.parameter()
+a = problem.real_parameter()
 ```
 
 </div>

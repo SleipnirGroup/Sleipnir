@@ -158,7 +158,7 @@ class OCP : public Problem<Scalar> {
       // depend on the input and previous states. The initial state is a
       // parameter.
       m_X = RealMatrix<Scalar>{detail::empty, num_states, m_num_steps + 1};
-      m_X.col(0) = this->parameter(num_states);
+      m_X.col(0) = this->real_parameter(num_states);
       constrain_single_shooting();
     }
   }

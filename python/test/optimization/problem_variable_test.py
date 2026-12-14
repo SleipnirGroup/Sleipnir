@@ -154,13 +154,13 @@ def test_complex_matrix_init_assign() -> None:
 def test_parameter_init_assign() -> None:
     problem = Problem()
 
-    p = problem.parameter()
+    p = problem.real_parameter()
     assert p.type() == ExpressionType.PARAMETER
     assert p.value() == 0.0
     p.set_value(2.0)
     assert p.value() == 2.0
 
-    P = problem.parameter(2, 3)
+    P = problem.real_parameter(2, 3)
     assert P.shape == (2, 3)
     for elem in P:
         assert elem.type() == ExpressionType.PARAMETER
@@ -187,8 +187,8 @@ def test_parameter_not_folded() -> None:
     problem = Problem()
 
     # Parameters start at zero and one here, which constants would fold
-    p = problem.parameter()
-    q = problem.parameter()
+    p = problem.real_parameter()
+    q = problem.real_parameter()
     q.set_value(1.0)
     x = problem.real_decision_variable()
 
@@ -234,8 +234,8 @@ def test_complex_parameter_not_folded() -> None:
 def test_parameter_resolve_with_new_values() -> None:
     problem = Problem()
 
-    target = problem.parameter()
-    upper_bound = problem.parameter()
+    target = problem.real_parameter()
+    upper_bound = problem.real_parameter()
     x = problem.real_decision_variable()
 
     problem.minimize((x - target) * (x - target))
@@ -262,7 +262,7 @@ def test_complex_parameter_resolve_with_new_values() -> None:
     problem = Problem()
 
     target = problem.complex_parameter()
-    upper_bound = problem.parameter()
+    upper_bound = problem.real_parameter()
     x = problem.complex_decision_variable()
 
     error = x - target

@@ -20,7 +20,7 @@ class CurrentManager:
             max_current: The current budget to allocate between subsystems.
         """
         self.__problem = Problem()
-        self.__desired_currents = self.__problem.parameter(len(current_tolerances))
+        self.__desired_currents = self.__problem.real_parameter(len(current_tolerances))
         self.__allocated_currents = self.__problem.real_decision_variable(
             len(current_tolerances)
         )

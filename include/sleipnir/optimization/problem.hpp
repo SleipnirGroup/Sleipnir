@@ -133,7 +133,7 @@ class Problem {
   ///
   /// @return A parameter in the optimization problem.
   [[nodiscard]]
-  Real<Scalar> parameter() {
+  Real<Scalar> real_parameter() {
     return Real{
         detail::make_expression_ptr<detail::ParameterExpression<Scalar>>()};
   }
@@ -148,8 +148,8 @@ class Problem {
   /// @param rows Number of vector rows.
   /// @return A column vector of parameters in the optimization problem.
   [[nodiscard]]
-  RealVector<Scalar> parameter(int rows) {
-    return parameter(rows, 1);
+  RealVector<Scalar> real_parameter(int rows) {
+    return real_parameter(rows, 1);
   }
 
   /// Creates a matrix of parameters in the optimization problem.
@@ -163,11 +163,11 @@ class Problem {
   /// @param cols Number of matrix columns.
   /// @return A matrix of parameters in the optimization problem.
   [[nodiscard]]
-  RealMatrix<Scalar> parameter(int rows, int cols) {
+  RealMatrix<Scalar> real_parameter(int rows, int cols) {
     RealMatrix<Scalar> params{detail::empty, rows, cols};
 
     for (auto& param : params) {
-      param = parameter();
+      param = real_parameter();
     }
 
     return params;
@@ -239,7 +239,7 @@ class Problem {
   auto complex_parameter()
     requires std::floating_point<Scalar>
   {
-    return Complex{parameter(), parameter()};
+    return Complex{real_parameter(), real_parameter()};
   }
 
   /// Creates a column vector of complex parameters in the optimization

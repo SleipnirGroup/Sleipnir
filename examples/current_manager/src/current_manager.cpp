@@ -13,7 +13,7 @@
 
 CurrentManager::CurrentManager(std::span<const double> current_tolerances,
                                double max_current)
-    : m_desired_currents{m_problem.parameter(current_tolerances.size())},
+    : m_desired_currents{m_problem.real_parameter(current_tolerances.size())},
       m_allocated_currents{
           m_problem.real_decision_variable(current_tolerances.size())} {
   slp::Real J = 0.0;
