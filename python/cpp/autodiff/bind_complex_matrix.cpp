@@ -273,6 +273,20 @@ void bind_complex_matrix(nb::module_& autodiff,
   cls.def("real", &M::real, DOC(slp, Matrix, real));
   cls.def("imag", &M::imag, DOC(slp, Matrix, imag));
   cls.def("trace", &M::trace, DOC(slp, Matrix, trace));
+  cls.def("squared_norm", &M::squared_norm, DOC(slp, Matrix, squared_norm));
+  cls.def("norm", &M::norm, DOC(slp, Matrix, norm));
+  cls.def(
+      "dot",
+      [](const M& self, const M& other) {
+        return ComplexVector<double>{self}.dot(other);
+      },
+      "other"_a, DOC(slp, Matrix, dot));
+  cls.def(
+      "dot",
+      [](const M& self, const Eigen::MatrixXcd& other) {
+        return ComplexVector<double>{self}.dot(M{other});
+      },
+      "other"_a, DOC(slp, Matrix, dot));
   cls.def("rows", &M::rows, DOC(slp, Matrix, rows));
   cls.def("cols", &M::cols, DOC(slp, Matrix, cols));
   cls.def_prop_ro("shape", [](const M& self) {

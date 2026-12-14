@@ -17,11 +17,10 @@ from collections.abc import Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
-import numpy.typing as npt
 from mpl_toolkits.mplot3d import Axes3D
 from numpy.linalg import norm
 from sleipnir import autodiff
-from sleipnir.autodiff import RealMatrix, RealSubmatrix, block, sqrt
+from sleipnir.autodiff import RealMatrix, RealSubmatrix, block, cross
 from sleipnir.optimization import ExitStatus, Problem
 
 field_width = 8.2296  # 27 ft -> m
@@ -36,16 +35,6 @@ g = np.array([[0], [0], [9.806]])  # m/s²
 
 def lerp(a: float, b: float, t: float) -> float:
     return a + t * (b - a)
-
-
-def cross(a: RealMatrix | RealSubmatrix, b: npt.NDArray[np.float64]) -> RealMatrix:
-    return RealMatrix(
-        [
-            [a[1, 0] * b[2, 0] - a[2, 0] * b[1, 0]],
-            [a[2, 0] * b[0, 0] - a[0, 0] * b[2, 0]],
-            [a[0, 0] * b[1, 0] - a[1, 0] * b[0, 0]],
-        ]
-    )
 
 
 def f(x: RealMatrix | RealSubmatrix) -> RealMatrix:
@@ -64,8 +53,8 @@ def f(x: RealMatrix | RealSubmatrix) -> RealMatrix:
     # m is the object mass in kg
     ρ = 1.204  # kg/m³
     v = x[3:6, :]  # m/s
-    v2 = (v.T @ v)[0, 0]
-    v_norm = sqrt(v2)
+    v2 = v.squared_norm()
+    v_norm = v.norm()
     v_hat = v / v_norm
     ω = np.array([[0.0], [-2.0], [0.0]])  # rad/s
     r = 0.15  # m

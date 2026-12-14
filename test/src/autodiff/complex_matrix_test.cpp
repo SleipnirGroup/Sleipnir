@@ -689,6 +689,55 @@ TEMPLATE_TEST_CASE("ComplexMatrix - trace()", "[ComplexMatrix]",
   CHECK(A.block(2, 0, 1, 1).trace().value() == T(7) * u);
 }
 
+TEMPLATE_TEST_CASE("ComplexMatrix - norm() and squared_norm()",
+                   "[ComplexMatrix]", FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  const C u{T(1), T(-1)};
+
+  // Vector
+  slp::ComplexVector<T> v{scaled<T>(Eigen::Vector3<T>{T(2), T(-3), T(6)}, u)};
+  CHECK(v.squared_norm().value() == T(98));
+  CHECK(v.norm().value() == std::sqrt(T(98)));
+
+  // Frobenius norm of a matrix
+  slp::ComplexMatrix A{
+      scaled<T>(Eigen::Matrix2<T>{{T(3), T(4)}, {T(0), T(12)}}, u)};
+  CHECK(A.squared_norm().value() == T(338));
+  CHECK(A.norm().value() == std::sqrt(T(338)));
+
+  // Block
+  CHECK(A.row(0).squared_norm().value() == T(50));
+  CHECK(A.row(0).norm().value() == std::sqrt(T(50)));
+  CHECK(A[slp::all, slp::range(1, 2)].squared_norm().value() == T(320));
+}
+
+TEMPLATE_TEST_CASE("ComplexMatrix - dot()", "[ComplexMatrix]",
+                   FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  const C u{T(1), T(-1)};
+  const C w{T(2), T(1)};
+
+  // conj(u)w = (1 + i)(2 + i) = 1 + 3i
+  slp::ComplexVector<T> a{scaled<T>(Eigen::Vector3<T>{T(2), T(1), T(-1)}, u)};
+  const Eigen::Vector3<C> b =
+      scaled<T>(Eigen::Vector3<T>{T(-1), T(3), T(2)}, w);
+
+  CHECK(a.dot(b).value() == C{T(-1), T(-3)});
+
+  // Conjugating this vector makes a ⋅ a its squared norm
+  CHECK(a.dot(a).value() == C{T(12), T(0)});
+
+  // Row vector
+  CHECK(a.T().dot(b).value() == C{T(-1), T(-3)});
+
+  // Vector slice
+  CHECK(a[slp::first(2)].dot(b.head(2).eval()).value() == C{T(1), T(3)});
+}
+
 TEMPLATE_TEST_CASE("ComplexMatrix - Value", "[ComplexMatrix]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;

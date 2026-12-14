@@ -629,6 +629,37 @@ class Submatrix : public SleipnirBase {
     return result;
   }
 
+  /// Returns the squared norm of the submatrix, the sum of its elements'
+  /// squared magnitudes.
+  ///
+  /// @return The squared norm of the submatrix.
+  Real<Scalar> squared_norm() const {
+    return Matrix<Element, Rows, Cols>{*this}.squared_norm();
+  }
+
+  /// Returns the norm of the submatrix, the square root of squared_norm().
+  ///
+  /// The norm isn't differentiable at zero. For constraints and costs that can
+  /// reach zero norm, use squared_norm().
+  ///
+  /// @return The norm of the submatrix.
+  Real<Scalar> norm() const {
+    return Matrix<Element, Rows, Cols>{*this}.norm();
+  }
+
+  /// Returns the dot product with another vector.
+  ///
+  /// For complex vectors, this vector's elements are conjugated.
+  ///
+  /// @param other The other vector.
+  /// @pre other is a vector with the same number of elements.
+  /// @return The dot product.
+  Element dot(const Matrix<Element, Dynamic, Dynamic>& other) const
+    requires(Rows == 1 || Cols == 1)
+  {
+    return Matrix<Element, Rows, Cols>{*this}.dot(other);
+  }
+
   /// Returns the coefficient-wise complex conjugate of the submatrix.
   ///
   /// @return The coefficient-wise complex conjugate of the submatrix.
