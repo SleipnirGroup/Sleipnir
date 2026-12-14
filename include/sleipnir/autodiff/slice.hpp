@@ -2,174 +2,167 @@
 
 #pragma once
 
-#include <concepts>
 #include <limits>
-#include <utility>
 
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
 
 namespace slp {
 
-namespace slicing {
+namespace detail {
 
-/// Type tag used to designate an omitted argument of the slice.
-struct none_t {};
+/// The indices a slice selects from a sequence of known length.
+///
+/// The selected indices are offset + i * stride for 0 ≤ i < extent.
+struct ResolvedSlice {
+  /// The first selected index.
+  int offset;
 
-/// Designates an omitted argument of the slice.
-static inline constexpr none_t _;
+  /// The number of selected indices.
+  int extent;
 
-}  // namespace slicing
+  /// The signed distance between consecutive selected indices.
+  int stride;
 
-/// Represents a sequence of elements in an iterable object.
+  /// Constructs a ResolvedSlice.
+  ///
+  /// @param offset The first selected index.
+  /// @param extent The number of selected indices.
+  /// @param stride The signed distance between consecutive selected indices.
+  constexpr explicit ResolvedSlice(int offset, int extent, int stride)
+      : offset{offset}, extent{extent}, stride{stride} {}
+
+  /// Returns the indices that a slice of this slice's elements selects from the
+  /// underlying sequence.
+  ///
+  /// @param inner The indices selected from this slice's elements.
+  /// @return The indices selected from the underlying sequence.
+  constexpr ResolvedSlice compose(const ResolvedSlice& inner) const {
+    return ResolvedSlice{offset + inner.offset * stride, inner.extent,
+                         inner.stride * stride};
+  }
+};
+
+}  // namespace detail
+
+/// A selection of elements from a sequence, such as the rows or columns of a
+/// matrix.
+///
+/// Slices are made by all, first(), last(), from(), range(), or an int index,
+/// then optionally strided with stride(). Negative indices count from the end
+/// of the sequence.
 class SLEIPNIR_DLLEXPORT Slice {
  public:
-  /// Start index (inclusive).
-  int start = 0;
-
-  /// Stop index (exclusive).
-  int stop = 0;
-
-  /// Step.
-  int step = 1;
-
-  /// Constructs a Slice.
-  constexpr Slice() = default;
-
-  /// Constructs a slice.
+  /// Constructs a slice of one element.
+  ///
+  /// @param index The element's index.
   // NOLINTNEXTLINE(google-explicit-constructor)
-  constexpr Slice(slicing::none_t)
-      : Slice(0, std::numeric_limits<int>::max(), 1) {}
+  constexpr Slice(int index)
+      : m_start{index},
+        m_stop{index == -1 ? std::numeric_limits<int>::max() : index + 1} {}
 
-  /// Constructs a slice.
+  /// Returns every |stride|th element of this slice, starting from its last
+  /// element if stride < 0.
   ///
-  /// @param start Slice start index (inclusive).
-  // NOLINTNEXTLINE(google-explicit-constructor)
-  constexpr Slice(int start) {
-    this->start = start;
-    this->stop = (start == -1) ? std::numeric_limits<int>::max() : start + 1;
-    this->step = 1;
+  /// @param stride The distance between selected elements.
+  /// @pre stride ≠ 0.
+  /// @return The strided slice.
+  constexpr Slice stride(int stride) const {
+    slp_assert(stride != 0);
+
+    Slice slice = *this;
+
+    // Avoid UB for -stride if stride is INT_MIN. Both strides select one
+    // element.
+    if (stride == std::numeric_limits<int>::min()) {
+      slice.m_stride = -std::numeric_limits<int>::max();
+    } else {
+      slice.m_stride = stride;
+    }
+
+    return slice;
   }
 
-  /// Constructs a slice.
-  ///
-  /// @tparam Start Slice start index type.
-  /// @tparam Stop Slice stop index type.
-  /// @param start Slice start index (inclusive).
-  /// @param stop Slice stop index (exclusive).
-  template <typename Start, typename Stop>
-    requires(std::same_as<Start, slicing::none_t> ||
-             std::convertible_to<Start, int>) &&
-            (std::same_as<Stop, slicing::none_t> ||
-             std::convertible_to<Stop, int>)
-  constexpr Slice(Start start, Stop stop)
-      : Slice(std::move(start), std::move(stop), 1) {}
-
-  /// Constructs a slice.
-  ///
-  /// @tparam Start Slice start index type.
-  /// @tparam Stop Slice stop index type.
-  /// @tparam Step Slice step type.
-  /// @param start Slice start index (inclusive).
-  /// @param stop Slice stop index (exclusive).
-  /// @param step Slice step.
-  /// @pre step ≠ 0.
-  template <typename Start, typename Stop, typename Step>
-    requires(std::same_as<Start, slicing::none_t> ||
-             std::convertible_to<Start, int>) &&
-            (std::same_as<Stop, slicing::none_t> ||
-             std::convertible_to<Stop, int>) &&
-            (std::same_as<Step, slicing::none_t> ||
-             std::convertible_to<Step, int>)
-  constexpr Slice(Start start, Stop stop, Step step) {
-    if constexpr (std::same_as<Step, slicing::none_t>) {
-      this->step = 1;
-    } else {
-      slp_assert(step != 0);
-
-      this->step = step;
-    }
-
-    // Avoid UB for step = -step if step is INT_MIN
-    if (this->step == std::numeric_limits<int>::min()) {
-      this->step = -std::numeric_limits<int>::max();
-    }
-
-    if constexpr (std::same_as<Start, slicing::none_t>) {
-      if (this->step < 0) {
-        this->start = std::numeric_limits<int>::max();
-      } else {
-        this->start = 0;
-      }
-    } else {
-      this->start = start;
-    }
-
-    if constexpr (std::same_as<Stop, slicing::none_t>) {
-      if (this->step < 0) {
-        this->stop = std::numeric_limits<int>::min();
-      } else {
-        this->stop = std::numeric_limits<int>::max();
-      }
-    } else {
-      this->stop = stop;
-    }
-  }
-
-  /// Returns a slice of this slice's elements in the indices of the sequence
-  /// this slice selects from.
-  ///
-  /// @param inner The slice of this slice's elements.
-  /// @return The slice of the sequence.
-  constexpr Slice compose(const Slice& inner) const {
-    return Slice{start + inner.start * step, start + inner.stop * step,
-                 inner.step * step};
-  }
-
-  /// Adjusts start and end slice indices assuming a sequence of the specified
+  /// Returns the indices this slice selects from a sequence of the given
   /// length.
   ///
   /// @param length The sequence length.
-  /// @pre step ≠ 0.
-  /// @return The slice length.
-  constexpr int adjust(int length) {
-    slp_assert(step != 0);
-    slp_assert(step >= -std::numeric_limits<int>::max());
-
-    if (start < 0) {
-      start += length;
-
-      if (start < 0) {
-        start = (step < 0) ? -1 : 0;
-      }
-    } else if (start >= length) {
-      start = (step < 0) ? length - 1 : length;
-    }
-
-    if (stop < 0) {
-      stop += length;
-
-      if (stop < 0) {
-        stop = (step < 0) ? -1 : 0;
-      }
-    } else if (stop >= length) {
-      stop = (step < 0) ? length - 1 : length;
-    }
-
-    if (step < 0) {
-      if (stop < start) {
-        return (start - stop - 1) / -step + 1;
+  /// @return The selected indices.
+  constexpr detail::ResolvedSlice resolve(int length) const {
+    auto clamp = [&](int index) {
+      if (index < 0) {
+        index += length;
+        return index < 0 ? 0 : index;
       } else {
-        return 0;
+        return index > length ? length : index;
       }
-    } else {
-      if (start < stop) {
-        return (stop - start - 1) / step + 1;
-      } else {
-        return 0;
-      }
+    };
+
+    int lower = clamp(m_start);
+    int upper = clamp(m_stop);
+    if (upper <= lower) {
+      return detail::ResolvedSlice{lower, 0, m_stride};
     }
+
+    int step = m_stride < 0 ? -m_stride : m_stride;
+    int extent = (upper - lower - 1) / step + 1;
+    return detail::ResolvedSlice{m_stride < 0 ? upper - 1 : lower, extent,
+                                 m_stride};
   }
+
+  friend constexpr Slice range(int start, int stop);
+
+ private:
+  int m_start = 0;
+  int m_stop = 0;
+  int m_stride = 1;
+
+  constexpr Slice(int start, int stop) : m_start{start}, m_stop{stop} {}
 };
+
+/// Returns the elements from start to stop.
+///
+/// @param start The start index (inclusive).
+/// @param stop The stop index (exclusive).
+/// @return The slice.
+constexpr Slice range(int start, int stop) {
+  return Slice{start, stop};
+}
+
+/// All elements.
+inline constexpr Slice all = range(0, std::numeric_limits<int>::max());
+
+/// Returns the first n elements.
+///
+/// @param n The number of elements.
+/// @pre n ≥ 0.
+/// @return The slice.
+constexpr Slice first(int n) {
+  slp_assert(n >= 0);
+  return range(0, n);
+}
+
+/// Returns the last n elements.
+///
+/// @param n The number of elements.
+/// @pre n ≥ 0.
+/// @return The slice.
+constexpr Slice last(int n) {
+  slp_assert(n >= 0);
+  if (n == 0) {
+    return range(std::numeric_limits<int>::max(),
+                 std::numeric_limits<int>::max());
+  } else {
+    return range(-n, std::numeric_limits<int>::max());
+  }
+}
+
+/// Returns the elements from start to the end.
+///
+/// @param start The start index (inclusive).
+/// @return The slice.
+constexpr Slice from(int start) {
+  return range(start, std::numeric_limits<int>::max());
+}
 
 }  // namespace slp

@@ -740,10 +740,8 @@ class Matrix : public SleipnirBase {
   /// @param col_slice The column slice.
   /// @return A slice of the matrix.
   Submatrix<Matrix> operator[](Slice row_slice, Slice col_slice) {
-    int row_slice_length = row_slice.adjust(rows());
-    int col_slice_length = col_slice.adjust(cols());
-    return Submatrix{*this, std::move(row_slice), row_slice_length,
-                     std::move(col_slice), col_slice_length};
+    return Submatrix{*this, row_slice.resolve(rows()),
+                     col_slice.resolve(cols())};
   }
 
   /// Returns a slice of the matrix.
@@ -753,44 +751,28 @@ class Matrix : public SleipnirBase {
   /// @return A slice of the matrix.
   const Submatrix<const Matrix> operator[](Slice row_slice,
                                            Slice col_slice) const {
-    int row_slice_length = row_slice.adjust(rows());
-    int col_slice_length = col_slice.adjust(cols());
-    return Submatrix{*this, std::move(row_slice), row_slice_length,
-                     std::move(col_slice), col_slice_length};
+    return Submatrix{*this, row_slice.resolve(rows()),
+                     col_slice.resolve(cols())};
   }
 
-  /// Returns a slice of the matrix.
+  /// Returns a slice of the matrix from resolved row and column indices.
   ///
-  /// The given slices aren't adjusted. This overload is for Python bindings
-  /// only.
-  ///
-  /// @param row_slice The row slice.
-  /// @param row_slice_length The row slice length.
-  /// @param col_slice The column slice.
-  /// @param col_slice_length The column slice length.
+  /// @param row_slice The matrix's rows in the slice.
+  /// @param col_slice The matrix's columns in the slice.
   /// @return A slice of the matrix.
-  Submatrix<Matrix> operator[](Slice row_slice, int row_slice_length,
-                               Slice col_slice, int col_slice_length) {
-    return Submatrix{*this, std::move(row_slice), row_slice_length,
-                     std::move(col_slice), col_slice_length};
+  Submatrix<Matrix> operator[](detail::ResolvedSlice row_slice,
+                               detail::ResolvedSlice col_slice) {
+    return Submatrix{*this, row_slice, col_slice};
   }
 
-  /// Returns a slice of the matrix.
+  /// Returns a slice of the matrix from resolved row and column indices.
   ///
-  /// The given slices aren't adjusted. This overload is for Python bindings
-  /// only.
-  ///
-  /// @param row_slice The row slice.
-  /// @param row_slice_length The row slice length.
-  /// @param col_slice The column slice.
-  /// @param col_slice_length The column slice length.
+  /// @param row_slice The matrix's rows in the slice.
+  /// @param col_slice The matrix's columns in the slice.
   /// @return A slice of the matrix.
-  const Submatrix<const Matrix> operator[](Slice row_slice,
-                                           int row_slice_length,
-                                           Slice col_slice,
-                                           int col_slice_length) const {
-    return Submatrix{*this, std::move(row_slice), row_slice_length,
-                     std::move(col_slice), col_slice_length};
+  const Submatrix<const Matrix> operator[](
+      detail::ResolvedSlice row_slice, detail::ResolvedSlice col_slice) const {
+    return Submatrix{*this, row_slice, col_slice};
   }
 
   /// Returns a segment of the vector.
