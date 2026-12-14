@@ -302,13 +302,13 @@ TEMPLATE_TEST_CASE("Problem parameter - Init assign", "[Problem]",
 
   slp::Problem<T> problem;
 
-  auto p = problem.parameter();
+  auto p = problem.real_parameter();
   CHECK(p.type() == slp::ExpressionType::PARAMETER);
   CHECK(p.value() == T(0));
   p.set_value(T(2));
   CHECK(p.value() == T(2));
 
-  auto P = problem.parameter(2, 3);
+  auto P = problem.real_parameter(2, 3);
   CHECK(P.rows() == 2);
   CHECK(P.cols() == 3);
   for (const auto& elem : P) {
@@ -352,7 +352,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Expression types", "[Problem]",
 
   slp::Problem<T> problem;
 
-  auto p = problem.parameter();
+  auto p = problem.real_parameter();
   auto x = problem.real_decision_variable();
 
   CHECK((T(2) * p).type() == PARAMETER);
@@ -421,8 +421,8 @@ TEMPLATE_TEST_CASE("Problem parameter - Not folded", "[Problem]",
   slp::Problem<T> problem;
 
   // Parameters start at zero and one here, which constants would fold
-  auto p = problem.parameter();
-  auto q = problem.parameter();
+  auto p = problem.real_parameter();
+  auto q = problem.real_parameter();
   q.set_value(T(1));
   auto x = problem.real_decision_variable();
 
@@ -480,8 +480,8 @@ TEMPLATE_TEST_CASE("Problem parameter - Resolve with new values", "[Problem]",
 
   slp::Problem<T> problem;
 
-  auto target = problem.parameter();
-  auto upper_bound = problem.parameter();
+  auto target = problem.real_parameter();
+  auto upper_bound = problem.real_parameter();
   auto x = problem.real_decision_variable();
 
   problem.minimize((x - target) * (x - target));
@@ -513,7 +513,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex resolve with new values",
   slp::Problem<T> problem;
 
   auto target = problem.complex_parameter();
-  auto upper_bound = problem.parameter();
+  auto upper_bound = problem.real_parameter();
   auto x = problem.complex_decision_variable();
 
   auto error = x - target;
@@ -544,7 +544,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Jacobian updates", "[Problem]",
 
   slp::Problem<T> problem;
 
-  auto p = problem.parameter();
+  auto p = problem.real_parameter();
   auto x = problem.real_decision_variable(2);
 
   // Both rows are linear, but the first row's coefficients depend on p
@@ -594,7 +594,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Hessian updates", "[Problem]",
 
   slp::Problem<T> problem;
 
-  auto p = problem.parameter();
+  auto p = problem.real_parameter();
   auto x = problem.real_decision_variable(2);
 
   // The cost is quadratic, but its Hessian depends on p

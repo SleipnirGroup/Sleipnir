@@ -153,10 +153,12 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
         return self.complex_decision_variable(rows, cols);
       },
       "rows"_a, "cols"_a = 1, DOC(slp, Problem, complex_decision_variable, 3));
-  cls.def("parameter", nb::overload_cast<>(&Problem<double>::parameter),
-          DOC(slp, Problem, parameter));
-  cls.def("parameter", nb::overload_cast<int, int>(&Problem<double>::parameter),
-          "rows"_a, "cols"_a = 1, DOC(slp, Problem, parameter, 3));
+  cls.def("real_parameter",
+          nb::overload_cast<>(&Problem<double>::real_parameter),
+          DOC(slp, Problem, real_parameter));
+  cls.def("real_parameter",
+          nb::overload_cast<int, int>(&Problem<double>::real_parameter),
+          "rows"_a, "cols"_a = 1, DOC(slp, Problem, real_parameter, 3));
   cls.def(
       "complex_parameter",
       [](Problem<double>& self) { return self.complex_parameter(); },

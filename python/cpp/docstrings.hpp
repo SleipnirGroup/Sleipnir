@@ -2225,55 +2225,6 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Problem_parameter[] =
-R"doc(Creates a parameter in the optimization problem.
-
-A parameter is a constant whose value can be changed between solves
-with set_value(). Unlike constants, parameters aren't folded into
-expressions.
-
-Parameters have an initial value of zero.
-
-Returns:
-    A parameter in the optimization problem.
-
-)doc";
-
-constexpr char mkd_doc_slp_Problem_parameter_2[] =
-R"doc(Creates a column vector of parameters in the optimization problem.
-
-A parameter is a constant whose value can be changed between solves
-with set_value(). Unlike constants, parameters aren't folded into
-expressions.
-
-Parameters have an initial value of zero.
-
-Args:
-    rows: Number of vector rows.
-
-Returns:
-    A column vector of parameters in the optimization problem.
-
-)doc";
-
-constexpr char mkd_doc_slp_Problem_parameter_3[] =
-R"doc(Creates a matrix of parameters in the optimization problem.
-
-A parameter is a constant whose value can be changed between solves
-with set_value(). Unlike constants, parameters aren't folded into
-expressions.
-
-Parameters have an initial value of zero.
-
-Args:
-    rows: Number of matrix rows.
-    cols: Number of matrix columns.
-
-Returns:
-    A matrix of parameters in the optimization problem.
-
-)doc";
-
 constexpr char mkd_doc_slp_Problem_print_exit_conditions[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_print_problem_analysis[] = R"doc()doc";
@@ -2313,6 +2264,55 @@ Args:
 
 Returns:
     A matrix of decision variables in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_real_parameter[] =
+R"doc(Creates a parameter in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Parameters have an initial value of zero.
+
+Returns:
+    A parameter in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_real_parameter_2[] =
+R"doc(Creates a column vector of parameters in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Parameters have an initial value of zero.
+
+Args:
+    rows: Number of vector rows.
+
+Returns:
+    A column vector of parameters in the optimization problem.
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_real_parameter_3[] =
+R"doc(Creates a matrix of parameters in the optimization problem.
+
+A parameter is a constant whose value can be changed between solves
+with set_value(). Unlike constants, parameters aren't folded into
+expressions.
+
+Parameters have an initial value of zero.
+
+Args:
+    rows: Number of matrix rows.
+    cols: Number of matrix columns.
+
+Returns:
+    A matrix of parameters in the optimization problem.
 
 )doc";
 
