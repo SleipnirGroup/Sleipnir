@@ -126,11 +126,10 @@ void bind_real_matrix(nb::module_& autodiff,
               std::format("Expected 2 slices, got {}.", slices.size()).c_str());
         }
 
-        auto [row_slice, row_slice_length] = to_slice(slices[0], self.rows());
-        auto [col_slice, col_slice_length] = to_slice(slices[1], self.cols());
+        auto row_slice = to_slice(slices[0], self.rows());
+        auto col_slice = to_slice(slices[1], self.cols());
 
-        assign(self[row_slice, row_slice_length, col_slice, col_slice_length],
-               value, "RealMatrix");
+        assign(self[row_slice, col_slice], value, "RealMatrix");
       },
       "slices"_a, "value"_a);
   cls.def(
@@ -158,10 +157,10 @@ void bind_real_matrix(nb::module_& autodiff,
               std::format("Expected 2 slices, got {}.", slices.size()).c_str());
         }
 
-        auto [row_slice, row_slice_length] = to_slice(slices[0], self.rows());
-        auto [col_slice, col_slice_length] = to_slice(slices[1], self.cols());
+        auto row_slice = to_slice(slices[0], self.rows());
+        auto col_slice = to_slice(slices[1], self.cols());
 
-        return self[row_slice, row_slice_length, col_slice, col_slice_length];
+        return self[row_slice, col_slice];
       },
       nb::keep_alive<0, 1>(), "slices"_a, DOC(slp, Matrix, operator, array, 7));
   // Python has no row and column vector types, so these return dynamic blocks

@@ -292,8 +292,6 @@ struct std::formatter<Solution> {
 
 #ifndef RUNNING_TESTS
 int main() {
-  using namespace slp::slicing;
-
   // From section IV of [1]:
 
   // Initial lander mass including fuel (kg)
@@ -389,23 +387,23 @@ int main() {
     // σ = Γ/m
     auto σ = problem.real_decision_variable(1, N);
 
-    auto q = X[slp::Slice{_, 3}, _];
-    auto v = X[slp::Slice{3, 6}, _];
+    auto q = X[slp::first(3), slp::all];
+    auto v = X[slp::range(3, 6), slp::all];
 
     // Initial position
-    problem.subject_to(q[_, slp::Slice{_, 1}] == q_0);
+    problem.subject_to(q[slp::all, 0] == q_0);
 
     // Initial velocity
-    problem.subject_to(v[_, slp::Slice{_, 1}] == v_0);
+    problem.subject_to(v[slp::all, 0] == v_0);
 
     // Initial mass
     problem.subject_to(Z[0, 0] == std::log(m_wet));
 
     // Final position
-    problem.subject_to(q[_, N] == q_f);
+    problem.subject_to(q[slp::all, N] == q_f);
 
     // Final velocity
-    problem.subject_to(v[_, N] == v_f);
+    problem.subject_to(v[slp::all, N] == v_f);
 
     // Final mass must be at least dry mass
     problem.subject_to(Z[0, N] >= std::log(m_dry));
@@ -424,10 +422,10 @@ int main() {
     for (int k = 0; k < N + 1; ++k) {
       double t = k * dt;
 
-      auto x_k = X[_, slp::Slice{k, k + 1}];
-      auto q_k = X[slp::Slice{_, 3}, slp::Slice{k, k + 1}];
-      auto v_k = X[slp::Slice{3, 6}, slp::Slice{k, k + 1}];
-      auto z_k = Z[_, slp::Slice{k, k + 1}];
+      auto x_k = X[slp::all, k];
+      auto q_k = X[slp::first(3), k];
+      auto v_k = X[slp::range(3, 6), k];
+      auto z_k = Z[slp::all, k];
 
       // Velocity limits
       problem.subject_to(v_k.T() * v_k <= v_max * v_max);
@@ -439,10 +437,10 @@ int main() {
       z_k.set_value(z_estimate);
 
       if (k < N) {
-        auto x_k1 = X[_, slp::Slice{k + 1, k + 2}];
-        auto z_k1 = Z[_, slp::Slice{k + 1, k + 2}];
-        auto u_k = U[_, slp::Slice{k, k + 1}];
-        auto σ_k = σ[_, slp::Slice{k, k + 1}];
+        auto x_k1 = X[slp::all, k + 1];
+        auto z_k1 = Z[slp::all, k + 1];
+        auto u_k = U[slp::all, k];
+        auto σ_k = σ[slp::all, k];
 
         // Input initial guess
         //

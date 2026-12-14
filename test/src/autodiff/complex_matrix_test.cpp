@@ -270,7 +270,6 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
   using C = std::complex<T>;
-  using namespace slp::slicing;
 
   const C u{T(1), T(-1)};
 
@@ -290,7 +289,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Slice from start
   {
-    auto s = mat[slp::Slice{1, _}, slp::Slice{2, _}];
+    auto s = mat[slp::from(1), slp::from(2)];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 2);
     // Single-arg index operator on forward slice
@@ -311,7 +310,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Slice from end
   {
-    auto s = mat[slp::Slice{-1, _}, slp::Slice{-2, _}];
+    auto s = mat[slp::from(-1), slp::from(-2)];
     CHECK(s.rows() == 1);
     CHECK(s.cols() == 2);
     // Single-arg index operator on reverse slice
@@ -324,7 +323,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Slice from start with step of 2
   {
-    auto s = mat[_, slp::Slice{_, _, 2}];
+    auto s = mat[slp::all, slp::all.stride(2)];
     CHECK(s.rows() == 4);
     CHECK(s.cols() == 2);
     CHECK(s.value() ==
@@ -336,7 +335,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Slice from end with negative step for row and column
   {
-    auto s = mat[slp::Slice{_, _, -1}, slp::Slice{_, _, -2}];
+    auto s = mat[slp::all.stride(-1), slp::all.stride(-2)];
     CHECK(s.rows() == 4);
     CHECK(s.cols() == 2);
     CHECK(s.value() ==
@@ -348,7 +347,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Slice from start and column -1
   {
-    auto s = mat[slp::Slice{1, _}, -1];
+    auto s = mat[slp::from(1), -1];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 1);
     CHECK(s.value() ==
@@ -357,7 +356,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Slice from start and column -2
   {
-    auto s = mat[slp::Slice{1, _}, -2];
+    auto s = mat[slp::from(1), -2];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 1);
     CHECK(s.value() ==
@@ -366,7 +365,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   // Block assignment
   {
-    auto s = mat[slp::Slice{_, _, 2}, slp::Slice{_, _, 2}];
+    auto s = mat[slp::all.stride(2), slp::all.stride(2)];
     CHECK(s.rows() == 2);
     CHECK(s.cols() == 2);
     s = scaled<T>(Eigen::Matrix2<T>{{T(17), T(18)}, {T(19), T(20)}}, u);
@@ -383,15 +382,14 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Subslicing", "[ComplexMatrix]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
   using C = std::complex<T>;
-  using namespace slp::slicing;
 
   const C u{T(1), T(-1)};
 
   // Block-of-block assignment (row skip forward)
   {
     slp::ComplexMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, 2}, slp::Slice{_, _, 1}]
-                [slp::Slice{1, 3}, slp::Slice{1, 4}];
+    auto s =
+        mat[slp::all.stride(2), slp::all][slp::range(1, 3), slp::range(1, 4)];
     CHECK(s.rows() == 2);
     CHECK(s.cols() == 3);
     s = scaled<T>(
@@ -409,8 +407,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Subslicing", "[ComplexMatrix]",
   // Block-of-block assignment (row skip backward)
   {
     slp::ComplexMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, -2}, slp::Slice{_, _, -1}]
-                [slp::Slice{1, 3}, slp::Slice{1, 4}];
+    auto s = mat[slp::all.stride(-2), slp::all.stride(-1)]
+                [slp::range(1, 3), slp::range(1, 4)];
     CHECK(s.rows() == 2);
     CHECK(s.cols() == 3);
     s = scaled<T>(
@@ -428,8 +426,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Subslicing", "[ComplexMatrix]",
   // Block-of-block assignment (column skip forward)
   {
     slp::ComplexMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, 1}, slp::Slice{_, _, 2}]
-                [slp::Slice{1, 4}, slp::Slice{1, 3}];
+    auto s =
+        mat[slp::all, slp::all.stride(2)][slp::range(1, 4), slp::range(1, 3)];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 2);
     s = scaled<T>(
@@ -447,8 +445,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Subslicing", "[ComplexMatrix]",
   // Block-of-block assignment (column skip backward)
   {
     slp::ComplexMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, -1}, slp::Slice{_, _, -2}]
-                [slp::Slice{1, 4}, slp::Slice{1, 3}];
+    auto s = mat[slp::all.stride(-1), slp::all.stride(-2)]
+                [slp::range(1, 4), slp::range(1, 3)];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 2);
     s = scaled<T>(
@@ -481,7 +479,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Const subslicing", "[ComplexMatrix]",
 
   CHECK(slp::ComplexMatrix<T>{sub.block(1, 1, 2, 2)}.value() ==
         scaled<T>(Eigen::Matrix2<T>{{T(10), T(11)}, {T(14), T(15)}}, u));
-  CHECK(slp::ComplexMatrix<T>{sub[slp::Slice{0, 3, 2}, slp::Slice{1, 4, 2}]}
+  CHECK(slp::ComplexMatrix<T>{
+            sub[slp::range(0, 3).stride(2), slp::range(1, 4).stride(2)]}
             .value() ==
         scaled<T>(Eigen::Matrix2<T>{{T(6), T(8)}, {T(14), T(16)}}, u));
   CHECK(slp::ComplexMatrix<T>{sub.row(2)}.value() ==
@@ -657,7 +656,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - trace()", "[ComplexMatrix]",
   CHECK(A.trace().value() == T(15) * u);
 
   // Block
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].trace().value() == T(14) * u);
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].trace().value() == T(14) * u);
   CHECK(A.block(0, 1, 2, 2).trace().value() == T(8) * u);
 
   // 1x1
@@ -668,7 +667,6 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Value", "[ComplexMatrix]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
   using C = std::complex<T>;
-  using namespace slp::slicing;
 
   const C u{T(1), T(-1)};
 
@@ -691,10 +689,10 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Value", "[ComplexMatrix]",
   CHECK(A.T().block(1, 1, 2, 2).value(2) == T(6) * u);
 
   // Slice
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].value() ==
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].value() ==
         expected.block(1, 1, 2, 2));
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].value(2) == T(8) * u);
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].T().value(2) == T(6) * u);
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].value(2) == T(8) * u);
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].T().value(2) == T(6) * u);
 
   // Block-of-block
   CHECK(A.block(1, 1, 2, 2).block(0, 1, 2, 1).value() ==
@@ -703,11 +701,11 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Value", "[ComplexMatrix]",
   CHECK(A.block(1, 1, 2, 2).T().block(0, 1, 2, 1).value(1) == T(9) * u);
 
   // Slice-of-slice
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}][_, slp::Slice{1, _}].value() ==
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)][slp::all, slp::from(1)].value() ==
         expected.block(1, 1, 2, 2).block(0, 1, 2, 1));
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}][_, slp::Slice{1, _}].value(1) ==
-        T(9) * u);
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].T()[_, slp::Slice{1, _}].value(
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)][slp::all, slp::from(1)].value(
+            1) == T(9) * u);
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].T()[slp::all, slp::from(1)].value(
             1) == T(9) * u);
 }
 
@@ -794,7 +792,6 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
                    FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
   using C = std::complex<T>;
-  using namespace slp::slicing;
   using std::exp;
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
@@ -804,7 +801,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
   auto A1 = slp::ComplexMatrix<T>{{z}};
   CHECK_THAT(A1.exp().value(),
              WithinRel(Eigen::Matrix<C, 1, 1>{exp(z)}, T(16) * ε));
-  CHECK_THAT((A1[_, _].exp().value()),
+  CHECK_THAT((A1[slp::all, slp::all].exp().value()),
              WithinRel(Eigen::Matrix<C, 1, 1>{exp(z)}, T(16) * ε));
 
   // exp(A) exp(−A) = I cancels terms as large as ‖exp(A)‖‖exp(−A)‖, so the
@@ -823,7 +820,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
     slp::ComplexMatrix A{value};
     CHECK_THAT(A.exp().value() * (-A).exp().value(),
                WithinAbs(Eigen::Matrix2<C>::Identity(), exp_product_margin(A)));
-    CHECK_THAT((A[_, _].exp().value() * (-A[_, _]).exp().value()),
+    CHECK_THAT((A[slp::all, slp::all].exp().value() *
+                (-A[slp::all, slp::all]).exp().value()),
                WithinAbs(Eigen::Matrix2<C>::Identity(), exp_product_margin(A)));
   }
 
@@ -872,7 +870,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
     }
   }
   CHECK_THAT(pascal.exp().value(), WithinRel(expected_pascal, T(32) * ε));
-  CHECK_THAT((pascal[_, _].exp().value()),
+  CHECK_THAT((pascal[slp::all, slp::all].exp().value()),
              WithinRel(expected_pascal, T(32) * ε));
 }
 

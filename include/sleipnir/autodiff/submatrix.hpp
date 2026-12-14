@@ -87,10 +87,8 @@ class Submatrix : public SleipnirBase {
 
     if (m_mat == nullptr) {
       m_mat = values.m_mat;
-      m_row_slice = values.m_row_slice;
-      m_row_slice_length = values.m_row_slice_length;
-      m_col_slice = values.m_col_slice;
-      m_col_slice_length = values.m_col_slice_length;
+      m_rows = values.m_rows;
+      m_cols = values.m_cols;
     } else {
       slp_assert(rows() == values.rows() && cols() == values.cols());
 
@@ -119,10 +117,8 @@ class Submatrix : public SleipnirBase {
 
     if (m_mat == nullptr) {
       m_mat = values.m_mat;
-      m_row_slice = values.m_row_slice;
-      m_row_slice_length = values.m_row_slice_length;
-      m_col_slice = values.m_col_slice;
-      m_col_slice_length = values.m_col_slice_length;
+      m_rows = values.m_rows;
+      m_cols = values.m_cols;
     } else {
       slp_assert(rows() == values.rows() && cols() == values.cols());
 
@@ -151,28 +147,17 @@ class Submatrix : public SleipnirBase {
   /// @param block_cols The number of columns in the block.
   Submatrix(Mat& mat, int row_offset, int col_offset, int block_rows,
             int block_cols)
-      : m_mat{&mat},
-        m_row_slice{row_offset, row_offset + block_rows, 1},
-        m_row_slice_length{m_row_slice.adjust(mat.rows())},
-        m_col_slice{col_offset, col_offset + block_cols, 1},
-        m_col_slice_length{m_col_slice.adjust(mat.cols())} {}
+      : Submatrix{mat, detail::ResolvedSlice{row_offset, block_rows, 1},
+                  detail::ResolvedSlice{col_offset, block_cols, 1}} {}
 
   /// Constructs a Submatrix pointing to a subset of the given matrix.
   ///
-  /// Note that the slices are taken as is rather than adjusted.
-  ///
   /// @param mat The matrix to which to point.
-  /// @param row_slice The block's row slice.
-  /// @param row_slice_length The block's row length.
-  /// @param col_slice The block's column slice.
-  /// @param col_slice_length The block's column length.
-  Submatrix(Mat& mat, Slice row_slice, int row_slice_length, Slice col_slice,
-            int col_slice_length)
-      : m_mat{&mat},
-        m_row_slice{std::move(row_slice)},
-        m_row_slice_length{row_slice_length},
-        m_col_slice{std::move(col_slice)},
-        m_col_slice_length{col_slice_length} {}
+  /// @param row_slice The matrix's rows in the block.
+  /// @param col_slice The matrix's columns in the block.
+  Submatrix(Mat& mat, detail::ResolvedSlice row_slice,
+            detail::ResolvedSlice col_slice)
+      : m_mat{&mat}, m_rows{row_slice}, m_cols{col_slice} {}
 
   /// Assigns a scalar to the block.
   ///
@@ -279,8 +264,8 @@ class Submatrix : public SleipnirBase {
   {
     slp_assert(row >= 0 && row < rows());
     slp_assert(col >= 0 && col < cols());
-    return (*m_mat)[m_row_slice.start + row * m_row_slice.step,
-                    m_col_slice.start + col * m_col_slice.step];
+    return (*m_mat)[m_rows.offset + row * m_rows.stride,
+                    m_cols.offset + col * m_cols.stride];
   }
 
   /// Returns the element at the given row and column.
@@ -293,8 +278,8 @@ class Submatrix : public SleipnirBase {
   const Element& operator[](int row, int col) const {
     slp_assert(row >= 0 && row < rows());
     slp_assert(col >= 0 && col < cols());
-    return (*m_mat)[m_row_slice.start + row * m_row_slice.step,
-                    m_col_slice.start + col * m_col_slice.step];
+    return (*m_mat)[m_rows.offset + row * m_rows.stride,
+                    m_cols.offset + col * m_cols.stride];
   }
 
   /// Returns the element at the given index.
@@ -336,8 +321,8 @@ class Submatrix : public SleipnirBase {
     slp_assert(col_offset >= 0 && col_offset <= cols());
     slp_assert(block_rows >= 0 && block_rows <= rows() - row_offset);
     slp_assert(block_cols >= 0 && block_cols <= cols() - col_offset);
-    return (*this)[Slice{row_offset, row_offset + block_rows, 1},
-                   Slice{col_offset, col_offset + block_cols, 1}];
+    return (*this)[detail::ResolvedSlice{row_offset, block_rows, 1},
+                   detail::ResolvedSlice{col_offset, block_cols, 1}];
   }
 
   /// Returns a block of the submatrix.
@@ -357,8 +342,8 @@ class Submatrix : public SleipnirBase {
     slp_assert(col_offset >= 0 && col_offset <= cols());
     slp_assert(block_rows >= 0 && block_rows <= rows() - row_offset);
     slp_assert(block_cols >= 0 && block_cols <= cols() - col_offset);
-    return (*this)[Slice{row_offset, row_offset + block_rows, 1},
-                   Slice{col_offset, col_offset + block_cols, 1}];
+    return (*this)[detail::ResolvedSlice{row_offset, block_rows, 1},
+                   detail::ResolvedSlice{col_offset, block_cols, 1}];
   }
 
   /// Returns a slice of the submatrix.
@@ -367,9 +352,7 @@ class Submatrix : public SleipnirBase {
   /// @param col_slice The column slice.
   /// @return A slice of the submatrix.
   Submatrix<Mat> operator[](Slice row_slice, Slice col_slice) {
-    int row_slice_length = row_slice.adjust(m_row_slice_length);
-    int col_slice_length = col_slice.adjust(m_col_slice_length);
-    return (*this)[row_slice, row_slice_length, col_slice, col_slice_length];
+    return (*this)[row_slice.resolve(rows()), col_slice.resolve(cols())];
   }
 
   /// Returns a slice of the submatrix.
@@ -379,43 +362,29 @@ class Submatrix : public SleipnirBase {
   /// @return A slice of the submatrix.
   const Submatrix<const Mat> operator[](Slice row_slice,
                                         Slice col_slice) const {
-    int row_slice_length = row_slice.adjust(m_row_slice_length);
-    int col_slice_length = col_slice.adjust(m_col_slice_length);
-    return (*this)[row_slice, row_slice_length, col_slice, col_slice_length];
+    return (*this)[row_slice.resolve(rows()), col_slice.resolve(cols())];
   }
 
-  /// Returns a slice of the submatrix.
+  /// Returns a slice of the submatrix from resolved row and column indices.
   ///
-  /// The given slices aren't adjusted. This overload is for Python bindings
-  /// only.
-  ///
-  /// @param row_slice The row slice.
-  /// @param row_slice_length The row slice length.
-  /// @param col_slice The column slice.
-  /// @param col_slice_length The column slice length.
+  /// @param row_slice The submatrix's rows in the slice.
+  /// @param col_slice The submatrix's columns in the slice.
   /// @return A slice of the submatrix.
-  Submatrix<Mat> operator[](Slice row_slice, int row_slice_length,
-                            Slice col_slice, int col_slice_length) {
-    return Submatrix{*m_mat, m_row_slice.compose(row_slice), row_slice_length,
-                     m_col_slice.compose(col_slice), col_slice_length};
+  Submatrix<Mat> operator[](detail::ResolvedSlice row_slice,
+                            detail::ResolvedSlice col_slice) {
+    return Submatrix{*m_mat, m_rows.compose(row_slice),
+                     m_cols.compose(col_slice)};
   }
 
-  /// Returns a slice of the submatrix.
+  /// Returns a slice of the submatrix from resolved row and column indices.
   ///
-  /// The given slices aren't adjusted. This overload is for Python bindings
-  /// only.
-  ///
-  /// @param row_slice The row slice.
-  /// @param row_slice_length The row slice length.
-  /// @param col_slice The column slice.
-  /// @param col_slice_length The column slice length.
+  /// @param row_slice The submatrix's rows in the slice.
+  /// @param col_slice The submatrix's columns in the slice.
   /// @return A slice of the submatrix.
-  const Submatrix<const Mat> operator[](Slice row_slice, int row_slice_length,
-                                        Slice col_slice,
-                                        int col_slice_length) const {
-    return Submatrix<const Mat>{
-        *m_mat, m_row_slice.compose(row_slice), row_slice_length,
-        m_col_slice.compose(col_slice), col_slice_length};
+  const Submatrix<const Mat> operator[](detail::ResolvedSlice row_slice,
+                                        detail::ResolvedSlice col_slice) const {
+    return Submatrix<const Mat>{*m_mat, m_rows.compose(row_slice),
+                                m_cols.compose(col_slice)};
   }
 
   /// Returns a segment of the submatrix.
@@ -695,12 +664,12 @@ class Submatrix : public SleipnirBase {
   /// Returns the number of rows in the matrix.
   ///
   /// @return The number of rows in the matrix.
-  int rows() const { return m_row_slice_length; }
+  int rows() const { return m_rows.extent; }
 
   /// Returns the number of columns in the matrix.
   ///
   /// @return The number of columns in the matrix.
-  int cols() const { return m_col_slice_length; }
+  int cols() const { return m_cols.extent; }
 
   /// Returns an element of the submatrix.
   ///
@@ -935,11 +904,8 @@ class Submatrix : public SleipnirBase {
  private:
   Mat* m_mat = nullptr;
 
-  Slice m_row_slice;
-  int m_row_slice_length = 0;
-
-  Slice m_col_slice;
-  int m_col_slice_length = 0;
+  detail::ResolvedSlice m_rows;
+  detail::ResolvedSlice m_cols;
 
   /// Returns a block of the submatrix with the given compile-time shape.
   ///
@@ -954,10 +920,8 @@ class Submatrix : public SleipnirBase {
   Submatrix<Mat, R, C> view(int row_offset, int col_offset, int block_rows,
                             int block_cols) {
     return {*m_mat,
-            m_row_slice.compose(Slice{row_offset, row_offset + block_rows, 1}),
-            block_rows,
-            m_col_slice.compose(Slice{col_offset, col_offset + block_cols, 1}),
-            block_cols};
+            m_rows.compose(detail::ResolvedSlice{row_offset, block_rows, 1}),
+            m_cols.compose(detail::ResolvedSlice{col_offset, block_cols, 1})};
   }
 
   /// Returns a block of the submatrix with the given compile-time shape.
@@ -973,10 +937,8 @@ class Submatrix : public SleipnirBase {
   Submatrix<const Mat, R, C> view(int row_offset, int col_offset,
                                   int block_rows, int block_cols) const {
     return {*m_mat,
-            m_row_slice.compose(Slice{row_offset, row_offset + block_rows, 1}),
-            block_rows,
-            m_col_slice.compose(Slice{col_offset, col_offset + block_cols, 1}),
-            block_cols};
+            m_rows.compose(detail::ResolvedSlice{row_offset, block_rows, 1}),
+            m_cols.compose(detail::ResolvedSlice{col_offset, block_cols, 1})};
   }
 };
 

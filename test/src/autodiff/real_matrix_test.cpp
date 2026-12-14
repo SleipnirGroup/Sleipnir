@@ -197,7 +197,6 @@ TEMPLATE_TEST_CASE("RealMatrix - block() member function", "[RealMatrix]",
 
 TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
-  using namespace slp::slicing;
 
   slp::RealMatrix<T> mat{{T(1), T(2), T(3), T(4)},
                          {T(5), T(6), T(7), T(8)},
@@ -213,7 +212,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Slice from start
   {
-    auto s = mat[slp::Slice{1, _}, slp::Slice{2, _}];
+    auto s = mat[slp::from(1), slp::from(2)];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 2);
     // Single-arg index operator on forward slice
@@ -234,7 +233,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Slice from end
   {
-    auto s = mat[slp::Slice{-1, _}, slp::Slice{-2, _}];
+    auto s = mat[slp::from(-1), slp::from(-2)];
     CHECK(s.rows() == 1);
     CHECK(s.cols() == 2);
     // Single-arg index operator on reverse slice
@@ -247,7 +246,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Slice from start with step of 2
   {
-    auto s = mat[_, slp::Slice{_, _, 2}];
+    auto s = mat[slp::all, slp::all.stride(2)];
     CHECK(s.rows() == 4);
     CHECK(s.cols() == 2);
     CHECK(s.value() ==
@@ -257,7 +256,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Slice from end with negative step for row and column
   {
-    auto s = mat[slp::Slice{_, _, -1}, slp::Slice{_, _, -2}];
+    auto s = mat[slp::all.stride(-1), slp::all.stride(-2)];
     CHECK(s.rows() == 4);
     CHECK(s.cols() == 2);
     CHECK(s.value() ==
@@ -267,7 +266,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Slice from start and column -1
   {
-    auto s = mat[slp::Slice{1, _}, -1];
+    auto s = mat[slp::from(1), -1];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 1);
     CHECK(s.value() == Eigen::Vector3<T>{{T(8)}, {T(12)}, {T(16)}});
@@ -275,7 +274,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Slice from start and column -2
   {
-    auto s = mat[slp::Slice{1, _}, -2];
+    auto s = mat[slp::from(1), -2];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 1);
     CHECK(s.value() == Eigen::Vector3<T>{{T(7)}, {T(11)}, {T(15)}});
@@ -283,7 +282,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
   // Block assignment
   {
-    auto s = mat[slp::Slice{_, _, 2}, slp::Slice{_, _, 2}];
+    auto s = mat[slp::all.stride(2), slp::all.stride(2)];
     CHECK(s.rows() == 2);
     CHECK(s.cols() == 2);
     s = Eigen::Matrix2<T>{{T(17), T(18)}, {T(19), T(20)}};
@@ -296,13 +295,12 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
 
 TEMPLATE_TEST_CASE("RealMatrix - Subslicing", "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
-  using namespace slp::slicing;
 
   // Block-of-block assignment (row skip forward)
   {
     slp::RealMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, 2}, slp::Slice{_, _, 1}]
-                [slp::Slice{1, 3}, slp::Slice{1, 4}];
+    auto s =
+        mat[slp::all.stride(2), slp::all][slp::range(1, 3), slp::range(1, 4)];
     CHECK(s.rows() == 2);
     CHECK(s.cols() == 3);
     s = Eigen::Matrix<T, 2, 3>{{T(1), T(2), T(3)}, {T(4), T(5), T(6)}};
@@ -318,8 +316,8 @@ TEMPLATE_TEST_CASE("RealMatrix - Subslicing", "[RealMatrix]", SCALAR_TYPES) {
   // Block-of-block assignment (row skip backward)
   {
     slp::RealMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, -2}, slp::Slice{_, _, -1}]
-                [slp::Slice{1, 3}, slp::Slice{1, 4}];
+    auto s = mat[slp::all.stride(-2), slp::all.stride(-1)]
+                [slp::range(1, 3), slp::range(1, 4)];
     CHECK(s.rows() == 2);
     CHECK(s.cols() == 3);
     s = Eigen::Matrix<T, 2, 3>{{T(1), T(2), T(3)}, {T(4), T(5), T(6)}};
@@ -335,8 +333,8 @@ TEMPLATE_TEST_CASE("RealMatrix - Subslicing", "[RealMatrix]", SCALAR_TYPES) {
   // Block-of-block assignment (column skip forward)
   {
     slp::RealMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, 1}, slp::Slice{_, _, 2}]
-                [slp::Slice{1, 4}, slp::Slice{1, 3}];
+    auto s =
+        mat[slp::all, slp::all.stride(2)][slp::range(1, 4), slp::range(1, 3)];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 2);
     s = Eigen::Matrix<T, 3, 2>{{T(1), T(2)}, {T(3), T(4)}, {T(5), T(6)}};
@@ -352,8 +350,8 @@ TEMPLATE_TEST_CASE("RealMatrix - Subslicing", "[RealMatrix]", SCALAR_TYPES) {
   // Block-of-block assignment (column skip backward)
   {
     slp::RealMatrix<T> mat{5, 5};
-    auto s = mat[slp::Slice{_, _, -1}, slp::Slice{_, _, -2}]
-                [slp::Slice{1, 4}, slp::Slice{1, 3}];
+    auto s = mat[slp::all.stride(-1), slp::all.stride(-2)]
+                [slp::range(1, 4), slp::range(1, 3)];
     CHECK(s.rows() == 3);
     CHECK(s.cols() == 2);
     s = Eigen::Matrix<T, 3, 2>{{T(1), T(2)}, {T(3), T(4)}, {T(5), T(6)}};
@@ -379,7 +377,8 @@ TEMPLATE_TEST_CASE("RealMatrix - Const subslicing", "[RealMatrix]",
 
   CHECK(slp::RealMatrix<T>{sub.block(1, 1, 2, 2)}.value() ==
         Eigen::Matrix<T, 2, 2>{{T(10), T(11)}, {T(14), T(15)}});
-  CHECK(slp::RealMatrix<T>{sub[slp::Slice{0, 3, 2}, slp::Slice{1, 4, 2}]}
+  CHECK(slp::RealMatrix<T>{
+            sub[slp::range(0, 3).stride(2), slp::range(1, 4).stride(2)]}
             .value() == Eigen::Matrix<T, 2, 2>{{T(6), T(8)}, {T(14), T(16)}});
   CHECK(slp::RealMatrix<T>{sub.row(2)}.value() ==
         Eigen::Matrix<T, 1, 4>{{T(13), T(14), T(15), T(16)}});
@@ -493,7 +492,6 @@ TEMPLATE_TEST_CASE("RealMatrix - Compound assignment operators", "[RealMatrix]",
 
 TEMPLATE_TEST_CASE("RealMatrix - trace()", "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
-  using namespace slp::slicing;
 
   slp::RealMatrix<T> A{
       {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(9)}};
@@ -501,7 +499,7 @@ TEMPLATE_TEST_CASE("RealMatrix - trace()", "[RealMatrix]", SCALAR_TYPES) {
   CHECK(A.trace().value() == T(15));
 
   // Block
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].trace().value() == T(14));
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].trace().value() == T(14));
   CHECK(A.block(0, 1, 2, 2).trace().value() == T(8));
 
   // 1x1
@@ -510,7 +508,6 @@ TEMPLATE_TEST_CASE("RealMatrix - trace()", "[RealMatrix]", SCALAR_TYPES) {
 
 TEMPLATE_TEST_CASE("RealMatrix - Value", "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
-  using namespace slp::slicing;
 
   slp::RealMatrix<T> A{
       {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(9)}};
@@ -528,10 +525,10 @@ TEMPLATE_TEST_CASE("RealMatrix - Value", "[RealMatrix]", SCALAR_TYPES) {
   CHECK(A.T().block(1, 1, 2, 2).value(2) == T(6));
 
   // Slice
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].value() ==
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].value() ==
         expected.block(1, 1, 2, 2));
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].value(2) == T(8));
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].T().value(2) == T(6));
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].value(2) == T(8));
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].T().value(2) == T(6));
 
   // Block-of-block
   CHECK(A.block(1, 1, 2, 2).block(0, 1, 2, 1).value() ==
@@ -540,11 +537,11 @@ TEMPLATE_TEST_CASE("RealMatrix - Value", "[RealMatrix]", SCALAR_TYPES) {
   CHECK(A.block(1, 1, 2, 2).T().block(0, 1, 2, 1).value(1) == T(9));
 
   // Slice-of-slice
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}][_, slp::Slice{1, _}].value() ==
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)][slp::all, slp::from(1)].value() ==
         expected.block(1, 1, 2, 2).block(0, 1, 2, 1));
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}][_, slp::Slice{1, _}].value(1) ==
-        T(9));
-  CHECK(A[slp::Slice{1, 3}, slp::Slice{1, 3}].T()[_, slp::Slice{1, _}].value(
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)][slp::all, slp::from(1)].value(
+            1) == T(9));
+  CHECK(A[slp::range(1, 3), slp::range(1, 3)].T()[slp::all, slp::from(1)].value(
             1) == T(9));
 }
 
@@ -594,7 +591,6 @@ TEMPLATE_TEST_CASE("RealMatrix - cwise_transform()", "[RealMatrix]",
 
 TEMPLATE_TEST_CASE("RealMatrix - exp()", "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
-  using namespace slp::slicing;
   using std::exp;
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
@@ -603,7 +599,7 @@ TEMPLATE_TEST_CASE("RealMatrix - exp()", "[RealMatrix]", SCALAR_TYPES) {
   auto A1 = slp::RealMatrix<T>{{T(4)}};
   CHECK_THAT(A1.exp().value(),
              WithinRel(Eigen::Matrix<T, 1, 1>{exp(T(4))}, T(16) * ε));
-  CHECK_THAT((A1[_, _].exp().value()),
+  CHECK_THAT((A1[slp::all, slp::all].exp().value()),
              WithinRel(Eigen::Matrix<T, 1, 1>{exp(T(4))}, T(16) * ε));
 
   // exp(A) exp(−A) = I cancels terms as large as ‖exp(A)‖‖exp(−A)‖, so the
@@ -615,25 +611,29 @@ TEMPLATE_TEST_CASE("RealMatrix - exp()", "[RealMatrix]", SCALAR_TYPES) {
   auto A2 = slp::RealMatrix<T>{{T(0), T(1)}, {T(0), T(-0.5)}};
   CHECK_THAT(A2.exp().value() * (-A2).exp().value(),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A2)));
-  CHECK_THAT((A2[_, _].exp().value() * (-A2[_, _]).exp().value()),
+  CHECK_THAT((A2[slp::all, slp::all].exp().value() *
+              (-A2[slp::all, slp::all]).exp().value()),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A2)));
 
   auto A3 = slp::RealMatrix<T>{{T(0), T(1)}, {T(0), T(10)}};
   CHECK_THAT(A3.exp().value() * (-A3).exp().value(),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A3)));
-  CHECK_THAT((A3[_, _].exp().value() * (-A3[_, _]).exp().value()),
+  CHECK_THAT((A3[slp::all, slp::all].exp().value() *
+              (-A3[slp::all, slp::all]).exp().value()),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A3)));
 
   auto A4 = slp::RealMatrix<T>{{T(1), T(10)}, {T(0), T(0)}};
   CHECK_THAT(A4.exp().value() * (-A4).exp().value(),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A4)));
-  CHECK_THAT((A4[_, _].exp().value() * (-A4[_, _]).exp().value()),
+  CHECK_THAT((A4[slp::all, slp::all].exp().value() *
+              (-A4[slp::all, slp::all]).exp().value()),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A4)));
 
   auto A5 = slp::RealMatrix<T>{{T(2), T(3)}, {T(4), T(5)}};
   CHECK_THAT(A5.exp().value() * (-A5).exp().value(),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A5)));
-  CHECK_THAT((A5[_, _].exp().value() * (-A5[_, _]).exp().value()),
+  CHECK_THAT((A5[slp::all, slp::all].exp().value() *
+              (-A5[slp::all, slp::all]).exp().value()),
              WithinAbs(Eigen::Matrix2<T>::Identity(), exp_product_margin(A5)));
 
   // Pascal matrix
@@ -658,7 +658,7 @@ TEMPLATE_TEST_CASE("RealMatrix - exp()", "[RealMatrix]", SCALAR_TYPES) {
     }
   }
   CHECK_THAT(pascal.exp().value(), WithinRel(expected_pascal, T(32) * ε));
-  CHECK_THAT((pascal[_, _].exp().value()),
+  CHECK_THAT((pascal[slp::all, slp::all].exp().value()),
              WithinRel(expected_pascal, T(32) * ε));
 }
 

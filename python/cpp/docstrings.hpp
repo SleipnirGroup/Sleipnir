@@ -1358,16 +1358,11 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_array_7[] =
-R"doc(Returns a slice of the matrix.
-
-The given slices aren't adjusted. This overload is for Python bindings
-only.
+R"doc(Returns a slice of the matrix from resolved row and column indices.
 
 Args:
-    row_slice: The row slice.
-    row_slice_length: The row slice length.
-    col_slice: The column slice.
-    col_slice_length: The column slice length.
+    row_slice: The matrix's rows in the slice.
+    col_slice: The matrix's columns in the slice.
 
 Returns:
     A slice of the matrix.
@@ -1375,16 +1370,11 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_operator_array_8[] =
-R"doc(Returns a slice of the matrix.
-
-The given slices aren't adjusted. This overload is for Python bindings
-only.
+R"doc(Returns a slice of the matrix from resolved row and column indices.
 
 Args:
-    row_slice: The row slice.
-    row_slice_length: The row slice length.
-    col_slice: The column slice.
-    col_slice_length: The column slice length.
+    row_slice: The matrix's rows in the slice.
+    col_slice: The matrix's columns in the slice.
 
 Returns:
     A slice of the matrix.
@@ -2606,14 +2596,10 @@ Args:
 constexpr char mkd_doc_slp_Submatrix_Submatrix_5[] =
 R"doc(Constructs a Submatrix pointing to a subset of the given matrix.
 
-Note that the slices are taken as is rather than adjusted.
-
 Args:
     mat: The matrix to which to point.
-    row_slice: The block's row slice.
-    row_slice_length: The block's row length.
-    col_slice: The block's column slice.
-    col_slice_length: The block's column length.
+    row_slice: The matrix's rows in the block.
+    col_slice: The matrix's columns in the block.
 
 )doc";
 
@@ -2860,15 +2846,11 @@ constexpr char mkd_doc_slp_Submatrix_iterator_operator_inc_2[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_iterator_operator_mul[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_Submatrix_m_col_slice[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_Submatrix_m_col_slice_length[] = R"doc()doc";
+constexpr char mkd_doc_slp_Submatrix_m_cols[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_m_mat[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_Submatrix_m_row_slice[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_Submatrix_m_row_slice_length[] = R"doc()doc";
+constexpr char mkd_doc_slp_Submatrix_m_rows[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_T0_Element[] =
 R"doc(Implicit conversion operator from a submatrix whose type is 1x1 to its
@@ -2973,16 +2955,11 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_array_7[] =
-R"doc(Returns a slice of the submatrix.
-
-The given slices aren't adjusted. This overload is for Python bindings
-only.
+R"doc(Returns a slice of the submatrix from resolved row and column indices.
 
 Args:
-    row_slice: The row slice.
-    row_slice_length: The row slice length.
-    col_slice: The column slice.
-    col_slice_length: The column slice length.
+    row_slice: The submatrix's rows in the slice.
+    col_slice: The submatrix's columns in the slice.
 
 Returns:
     A slice of the submatrix.
@@ -2990,16 +2967,11 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Submatrix_operator_array_8[] =
-R"doc(Returns a slice of the submatrix.
-
-The given slices aren't adjusted. This overload is for Python bindings
-only.
+R"doc(Returns a slice of the submatrix from resolved row and column indices.
 
 Args:
-    row_slice: The row slice.
-    row_slice_length: The row slice length.
-    col_slice: The column slice.
-    col_slice_length: The column slice length.
+    row_slice: The submatrix's rows in the slice.
+    col_slice: The submatrix's columns in the slice.
 
 Returns:
     A slice of the submatrix.

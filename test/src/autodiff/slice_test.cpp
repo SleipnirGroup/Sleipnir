@@ -5,468 +5,200 @@
 #include <catch2/catch_test_macros.hpp>
 #include <sleipnir/autodiff/slice.hpp>
 
-using namespace slp::slicing;
-
-TEST_CASE("Slice - Default constructor", "[Slice]") {
-  slp::Slice slice;
-  CHECK(slice.start == 0);
-  CHECK(slice.stop == 0);
-  CHECK(slice.step == 1);
-
-  CHECK(slice.adjust(3) == 0);
-  CHECK(slice.start == 0);
-  CHECK(slice.stop == 0);
-  CHECK(slice.step == 1);
-}
-
-TEST_CASE("Slice - One-arg constructor", "[Slice]") {
-  // none
-  {
-    slp::Slice slice{_};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 3);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 1);
-  }
-
+TEST_CASE("Slice - Index", "[Slice]") {
   // +
   {
-    slp::Slice slice{1};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
+    auto s = slp::Slice{1}.resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
   }
 
   // -1
   {
-    slp::Slice slice{-1};
-    CHECK(slice.start == -1);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 1);
+    auto s = slp::Slice{-1}.resolve(3);
+    CHECK(s.offset == 2);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
   }
 
   // -2
   {
-    slp::Slice slice{-2};
-    CHECK(slice.start == -2);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == 1);
+    auto s = slp::Slice{-2}.resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
+  }
 
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
+  // Past end
+  {
+    auto s = slp::Slice{3}.resolve(3);
+    CHECK(s.extent == 0);
   }
 }
 
-TEST_CASE("Slice - Two-arg constructor", "[Slice]") {
-  // none, none
+TEST_CASE("Slice - stride()", "[Slice]") {
+  // +
   {
-    slp::Slice slice{_, _};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 3);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 1);
+    auto s = slp::all.stride(2).resolve(3);
+    CHECK(s.offset == 0);
+    CHECK(s.extent == 2);
+    CHECK(s.stride == 2);
   }
 
-  // none, +
+  // -1
   {
-    slp::Slice slice{_, 1};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == 1);
+    auto s = slp::all.stride(-1).resolve(3);
+    CHECK(s.offset == 2);
+    CHECK(s.extent == 3);
+    CHECK(s.stride == -1);
   }
 
-  // none, -
+  // -2 starts from the last element
   {
-    slp::Slice slice{_, -1};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 2);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
+    auto s = slp::all.stride(-2).resolve(4);
+    CHECK(s.offset == 3);
+    CHECK(s.extent == 2);
+    CHECK(s.stride == -2);
   }
 
-  // +, none
+  // - on a range starts from the range's last element
   {
-    slp::Slice slice{1, _};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 2);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 1);
+    auto s = slp::range(1, 4).stride(-2).resolve(5);
+    CHECK(s.offset == 3);
+    CHECK(s.extent == 2);
+    CHECK(s.stride == -2);
   }
 
-  // -, none
+  // - on an empty range
   {
-    slp::Slice slice{-1, _};
-    CHECK(slice.start == -1);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 1);
+    auto s = slp::first(0).stride(-1).resolve(3);
+    CHECK(s.extent == 0);
   }
 
+  // INT_MIN
+  {
+    auto s = slp::all.stride(std::numeric_limits<int>::min()).resolve(3);
+    CHECK(s.offset == 2);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == -std::numeric_limits<int>::max());
+  }
+}
+
+TEST_CASE("Slice - range()", "[Slice]") {
   // +, +
   {
-    slp::Slice slice{1, 2};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
+    auto s = slp::range(1, 2).resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
   }
 
   // +, -
   {
-    slp::Slice slice{1, -1};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == 1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
+    auto s = slp::range(1, -1).resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
   }
 
   // -, -
   {
-    slp::Slice slice{-2, -1};
-    CHECK(slice.start == -2);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == 1);
+    auto s = slp::range(-2, -1).resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
+  }
 
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 1);
+  // Stop before start
+  {
+    auto s = slp::range(2, 1).resolve(3);
+    CHECK(s.extent == 0);
   }
 }
 
-TEST_CASE("Slice - Three-arg constructor", "[Slice]") {
-  // none, none, none
-  {
-    slp::Slice slice{_, _, _};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 1);
+TEST_CASE("Slice - all", "[Slice]") {
+  auto s = slp::all.resolve(3);
+  CHECK(s.offset == 0);
+  CHECK(s.extent == 3);
+  CHECK(s.stride == 1);
+}
 
-    CHECK(slice.adjust(3) == 3);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 1);
+TEST_CASE("Slice - first()", "[Slice]") {
+  {
+    auto s = slp::first(2).resolve(3);
+    CHECK(s.offset == 0);
+    CHECK(s.extent == 2);
+    CHECK(s.stride == 1);
   }
 
-  // none, none, +
+  // Empty
   {
-    slp::Slice slice{_, _, 2};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 2);
-
-    CHECK(slice.adjust(3) == 2);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 2);
+    auto s = slp::first(0).resolve(3);
+    CHECK(s.extent == 0);
   }
 
-  // none, none, -
+  // Longer than sequence
   {
-    slp::Slice slice{_, _, -2};
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == -2);
-
-    CHECK(slice.adjust(3) == 2);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == -2);
-  }
-
-  // none, +, +
-  {
-    slp::Slice slice{_, 1, 2};
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == 2);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 0);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == 2);
-  }
-
-  // none, +, -
-  {
-    slp::Slice slice{_, 1, -2};
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == -2);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == -2);
-  }
-
-  // none, -, -
-  {
-    slp::Slice slice{_, -2, -1};
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == -1);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == -1);
-  }
-
-  // +, none, +
-  {
-    slp::Slice slice{1, _, 2};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == std::numeric_limits<int>::max());
-    CHECK(slice.step == 2);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 3);
-    CHECK(slice.step == 2);
-  }
-
-  // +, none, -
-  {
-    slp::Slice slice{1, _, -2};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == -2);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == -2);
-  }
-
-  // +, +, +
-  {
-    slp::Slice slice{1, 2, 2};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 2);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == 2);
-  }
-
-  // +, +, -
-  {
-    slp::Slice slice{2, 1, -2};
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == -2);
-
-    CHECK(slice.adjust(3) == 1);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == -2);
+    auto s = slp::first(5).resolve(3);
+    CHECK(s.offset == 0);
+    CHECK(s.extent == 3);
   }
 }
 
-TEST_CASE("Slice - Empty slices", "[Slice]") {
-  // +, +, +
+TEST_CASE("Slice - last()", "[Slice]") {
   {
-    slp::Slice slice{2, 1, 2};
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == 2);
-
-    CHECK(slice.adjust(3) == 0);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 1);
-    CHECK(slice.step == 2);
+    auto s = slp::last(2).resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 2);
+    CHECK(s.stride == 1);
   }
 
-  // +, +, -
+  // Empty
   {
-    slp::Slice slice{1, 2, -2};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == -2);
-
-    CHECK(slice.adjust(3) == 0);
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == -2);
+    auto s = slp::last(0).resolve(3);
+    CHECK(s.extent == 0);
   }
 
-  // +, -, -
+  // Longer than sequence
   {
-    slp::Slice slice{3, -1, -2};
-    CHECK(slice.start == 3);
-    CHECK(slice.stop == -1);
-    CHECK(slice.step == -2);
-
-    CHECK(slice.adjust(3) == 0);
-    CHECK(slice.start == 2);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == -2);
+    auto s = slp::last(5).resolve(3);
+    CHECK(s.offset == 0);
+    CHECK(s.extent == 3);
   }
 }
 
-TEST_CASE("Slice - Step UB guard", "[Slice]") {
+TEST_CASE("Slice - from()", "[Slice]") {
+  // +
   {
-    // none, none, INT_MIN
-    slp::Slice slice{_, _, std::numeric_limits<int>::min()};
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == std::numeric_limits<int>::max());
+    auto s = slp::from(1).resolve(3);
+    CHECK(s.offset == 1);
+    CHECK(s.extent == 2);
+    CHECK(s.stride == 1);
   }
 
+  // -
   {
-    // none, +, INT_MIN
-    slp::Slice slice{_, 2, std::numeric_limits<int>::min()};
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == std::numeric_limits<int>::max());
+    auto s = slp::from(-1).resolve(3);
+    CHECK(s.offset == 2);
+    CHECK(s.extent == 1);
+    CHECK(s.stride == 1);
   }
 
+  // Past end
   {
-    // none, -, INT_MIN
-    slp::Slice slice{_, -2, std::numeric_limits<int>::min()};
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == std::numeric_limits<int>::max());
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == std::numeric_limits<int>::max());
+    auto s = slp::from(5).resolve(3);
+    CHECK(s.extent == 0);
   }
+}
 
-  {
-    // +, none, INT_MIN
-    slp::Slice slice{1, _, std::numeric_limits<int>::min()};
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
+TEST_CASE("Slice - compose()", "[Slice]") {
+  // Indices 1, 3, 5, 7 of the underlying sequence
+  slp::detail::ResolvedSlice outer{1, 4, 2};
 
-    slice.step = -slice.step;
-    CHECK(slice.start == 1);
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == std::numeric_limits<int>::max());
-  }
-
-  {
-    // -, none, INT_MIN
-    slp::Slice slice{-2, _, std::numeric_limits<int>::min()};
-    CHECK(slice.start == -2);
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == -2);
-    CHECK(slice.stop == std::numeric_limits<int>::min());
-    CHECK(slice.step == std::numeric_limits<int>::max());
-  }
-
-  {
-    // +, +, INT_MIN
-    slp::Slice slice{1000, 0, std::numeric_limits<int>::min()};
-    CHECK(slice.start == 1000);
-    CHECK(slice.stop == 0);
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == 1000);
-    CHECK(slice.stop == 0);
-    CHECK(slice.step == std::numeric_limits<int>::max());
-  }
-
-  {
-    // +, -, INT_MIN
-    slp::Slice slice{1000, -2, std::numeric_limits<int>::min()};
-    CHECK(slice.start == 1000);
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == 1000);
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == std::numeric_limits<int>::max());
-  }
-
-  {
-    // -, +, INT_MIN
-    slp::Slice slice{-1, 2, std::numeric_limits<int>::min()};
-    CHECK(slice.start == -1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == -1);
-    CHECK(slice.stop == 2);
-    CHECK(slice.step == std::numeric_limits<int>::max());
-  }
-
-  {
-    // -, -, INT_MIN
-    slp::Slice slice{-1, -2, std::numeric_limits<int>::min()};
-    CHECK(slice.start == -1);
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == std::numeric_limits<int>::min() + 1);
-
-    slice.step = -slice.step;
-    CHECK(slice.start == -1);
-    CHECK(slice.stop == -2);
-    CHECK(slice.step == std::numeric_limits<int>::max());
-  }
+  // Elements 3, 2, 1 of outer
+  auto s = outer.compose(slp::detail::ResolvedSlice{3, 3, -1});
+  CHECK(s.offset == 7);
+  CHECK(s.extent == 3);
+  CHECK(s.stride == -2);
 }
