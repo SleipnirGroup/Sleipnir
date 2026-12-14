@@ -7,6 +7,7 @@
 #include <Eigen/Core>
 #include <Eigen/QR>  // IWYU pragma: keep
 #include <sleipnir/autodiff/matrix.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 
 template <typename Scalar>
 class CartPoleUtil {
@@ -83,8 +84,8 @@ class CartPoleUtil {
       const slp::RealVector<Scalar>& x, const slp::RealVector<Scalar>& u) {
     using std::pow;
 
-    auto q = x.segment(0, 2);
-    auto qdot = x.segment(2, 2);
+    auto q = x[slp::first(2)];
+    auto qdot = x[slp::last(2)];
     auto theta = q[1];
     auto thetadot = qdot[1];
 
@@ -108,8 +109,8 @@ class CartPoleUtil {
 
     // q̈ = M⁻¹(q)(τ_g(q) − C(q, q̇)q̇ + Bu)
     slp::RealVector<Scalar> qddot{4};
-    qddot.segment(0, 2) = qdot;
-    qddot.segment(2, 2) = solve(M, tau_g - C * qdot + B * u);
+    qddot[slp::first(2)] = qdot;
+    qddot[slp::last(2)] = solve(M, tau_g - C * qdot + B * u);
     return qddot;
   }
 };

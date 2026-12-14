@@ -351,7 +351,9 @@ class Submatrix : public SleipnirBase {
   /// @param row_slice The row slice.
   /// @param col_slice The column slice.
   /// @return A slice of the submatrix.
-  Submatrix<Mat> operator[](Slice row_slice, Slice col_slice) {
+  Submatrix<Mat> operator[](Slice row_slice, Slice col_slice)
+    requires(!std::is_const_v<Mat>)
+  {
     return (*this)[row_slice.resolve(rows()), col_slice.resolve(cols())];
   }
 
@@ -387,34 +389,36 @@ class Submatrix : public SleipnirBase {
                                 m_cols.compose(col_slice)};
   }
 
-  /// Returns a segment of the submatrix.
+  /// Returns a slice of the vector.
   ///
-  /// @param offset The offset of the segment.
-  /// @param length The length of the segment.
-  /// @pre The submatrix is a column vector.
-  /// @pre 0 ≤ offset < rows().
-  /// @pre 0 ≤ length ≤ rows() − offset.
-  /// @return A segment of the submatrix.
-  Submatrix<Mat, Dynamic, 1> segment(int offset, int length) {
-    slp_assert(cols() == 1);
-    slp_assert(offset >= 0 && offset < rows());
-    slp_assert(length >= 0 && length <= rows() - offset);
-    return view<Dynamic, 1>(offset, 0, length, 1);
+  /// @param slice The slice.
+  /// @return A slice of the vector with the same orientation.
+  auto operator[](Slice slice)
+    requires(!std::is_const_v<Mat> && (Rows == 1 || Cols == 1))
+  {
+    if constexpr (Cols == 1) {
+      return Submatrix<Mat, Dynamic, 1>{
+          *m_mat, m_rows.compose(slice.resolve(rows())), m_cols};
+    } else {
+      return Submatrix<Mat, 1, Dynamic>{*m_mat, m_rows,
+                                        m_cols.compose(slice.resolve(cols()))};
+    }
   }
 
-  /// Returns a segment of the submatrix.
+  /// Returns a slice of the vector.
   ///
-  /// @param offset The offset of the segment.
-  /// @param length The length of the segment.
-  /// @pre The submatrix is a column vector.
-  /// @pre 0 ≤ offset < rows().
-  /// @pre 0 ≤ length ≤ rows() − offset.
-  /// @return A segment of the submatrix.
-  const Submatrix<const Mat, Dynamic, 1> segment(int offset, int length) const {
-    slp_assert(cols() == 1);
-    slp_assert(offset >= 0 && offset < rows());
-    slp_assert(length >= 0 && length <= rows() - offset);
-    return view<Dynamic, 1>(offset, 0, length, 1);
+  /// @param slice The slice.
+  /// @return A slice of the vector with the same orientation.
+  auto operator[](Slice slice) const
+    requires(Rows == 1 || Cols == 1)
+  {
+    if constexpr (Cols == 1) {
+      return Submatrix<const Mat, Dynamic, 1>{
+          *m_mat, m_rows.compose(slice.resolve(rows())), m_cols};
+    } else {
+      return Submatrix<const Mat, 1, Dynamic>{
+          *m_mat, m_rows, m_cols.compose(slice.resolve(cols()))};
+    }
   }
 
   /// Returns a row slice of the submatrix.

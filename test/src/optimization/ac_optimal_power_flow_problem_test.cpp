@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/complex.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
@@ -57,7 +58,7 @@ TEMPLATE_TEST_CASE("Problem - AC optimal power flow", "[Problem]",
   problem.subject_to(V[0].imag() == 0);
 
   // Power balance
-  problem.subject_to(S.segment(0, 2) == S_gen);
+  problem.subject_to(S[slp::first(2)] == S_gen);
   problem.subject_to(S[2] == -S_load);
 
   // Voltage magnitude limits

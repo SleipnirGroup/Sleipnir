@@ -775,35 +775,36 @@ class Matrix : public SleipnirBase {
     return Submatrix{*this, row_slice, col_slice};
   }
 
-  /// Returns a segment of the vector.
+  /// Returns a slice of the vector.
   ///
-  /// @param offset The offset of the segment.
-  /// @param length The length of the segment.
-  /// @pre The matrix is a column vector.
-  /// @pre 0 ≤ offset < rows().
-  /// @pre 0 ≤ length ≤ rows() − offset.
-  /// @return A segment of the vector.
-  Submatrix<Matrix, Dynamic, 1> segment(int offset, int length) {
-    slp_assert(cols() == 1);
-    slp_assert(offset >= 0 && offset < rows());
-    slp_assert(length >= 0 && length <= rows() - offset);
-    return {*this, offset, 0, length, 1};
+  /// @param slice The slice.
+  /// @return A slice of the vector with the same orientation.
+  auto operator[](Slice slice)
+    requires(Rows == 1 || Cols == 1)
+  {
+    if constexpr (Cols == 1) {
+      return Submatrix<Matrix, Dynamic, 1>{*this, slice.resolve(rows()),
+                                           detail::ResolvedSlice{0, 1, 1}};
+    } else {
+      return Submatrix<Matrix, 1, Dynamic>{
+          *this, detail::ResolvedSlice{0, 1, 1}, slice.resolve(cols())};
+    }
   }
 
-  /// Returns a segment of the vector.
+  /// Returns a slice of the vector.
   ///
-  /// @param offset The offset of the segment.
-  /// @param length The length of the segment.
-  /// @pre The matrix is a column vector.
-  /// @pre 0 ≤ offset < rows().
-  /// @pre 0 ≤ length ≤ rows() − offset.
-  /// @return A segment of the vector.
-  const Submatrix<const Matrix, Dynamic, 1> segment(int offset,
-                                                    int length) const {
-    slp_assert(cols() == 1);
-    slp_assert(offset >= 0 && offset < rows());
-    slp_assert(length >= 0 && length <= rows() - offset);
-    return {*this, offset, 0, length, 1};
+  /// @param slice The slice.
+  /// @return A slice of the vector with the same orientation.
+  auto operator[](Slice slice) const
+    requires(Rows == 1 || Cols == 1)
+  {
+    if constexpr (Cols == 1) {
+      return Submatrix<const Matrix, Dynamic, 1>{
+          *this, slice.resolve(rows()), detail::ResolvedSlice{0, 1, 1}};
+    } else {
+      return Submatrix<const Matrix, 1, Dynamic>{
+          *this, detail::ResolvedSlice{0, 1, 1}, slice.resolve(cols())};
+    }
   }
 
   /// Returns a row slice of the matrix.

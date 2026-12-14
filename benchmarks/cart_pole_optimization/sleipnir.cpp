@@ -10,6 +10,7 @@
 #include <Eigen/Core>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
@@ -52,8 +53,8 @@ slp::RealVector<double> cart_pole_dynamics(const slp::RealVector<double>& x,
   constexpr double l = 0.5;    // Pole length (m)
   constexpr double g = 9.806;  // Acceleration due to gravity (m/s²)
 
-  auto q = x.segment(0, 2);
-  auto qdot = x.segment(2, 2);
+  auto q = x[slp::first(2)];
+  auto qdot = x[slp::last(2)];
   auto theta = q[1];
   auto thetadot = qdot[1];
 
@@ -79,8 +80,8 @@ slp::RealVector<double> cart_pole_dynamics(const slp::RealVector<double>& x,
 
   // q̈ = M⁻¹(q)(τ_g(q) − C(q, q̇)q̇ + Bu)
   slp::RealVector<double> qddot{4};
-  qddot.segment(0, 2) = qdot;
-  qddot.segment(2, 2) = solve(M, tau_g - C * qdot + B * u);
+  qddot[slp::first(2)] = qdot;
+  qddot[slp::last(2)] = solve(M, tau_g - C * qdot + B * u);
   return qddot;
 }
 

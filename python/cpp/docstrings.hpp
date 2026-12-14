@@ -1381,6 +1381,28 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Matrix_operator_array_9[] =
+R"doc(Returns a slice of the vector.
+
+Args:
+    slice: The slice.
+
+Returns:
+    A slice of the vector with the same orientation.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_operator_array_10[] =
+R"doc(Returns a slice of the vector.
+
+Args:
+    slice: The slice.
+
+Returns:
+    A slice of the vector with the same orientation.
+
+)doc";
+
 constexpr char mkd_doc_slp_Matrix_operator_assign[] =
 R"doc(Assigns an Eigen matrix to the matrix.
 
@@ -1577,48 +1599,6 @@ R"doc(Returns the number of rows in the matrix.
 
 Returns:
     The number of rows in the matrix.
-
-)doc";
-
-constexpr char mkd_doc_slp_Matrix_segment[] =
-R"doc(Returns a segment of the vector.
-
-Args:
-    offset: The offset of the segment.
-    length: The length of the segment.
-
-Returns:
-    A segment of the vector.
-
-Precondition:
-    The matrix is a column vector.
-
-Precondition:
-    0 ≤ offset < rows().
-
-Precondition:
-    0 ≤ length ≤ rows() − offset.
-
-)doc";
-
-constexpr char mkd_doc_slp_Matrix_segment_2[] =
-R"doc(Returns a segment of the vector.
-
-Args:
-    offset: The offset of the segment.
-    length: The length of the segment.
-
-Returns:
-    A segment of the vector.
-
-Precondition:
-    The matrix is a column vector.
-
-Precondition:
-    0 ≤ offset < rows().
-
-Precondition:
-    0 ≤ length ≤ rows() − offset.
 
 )doc";
 
@@ -2978,6 +2958,28 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Submatrix_operator_array_9[] =
+R"doc(Returns a slice of the vector.
+
+Args:
+    slice: The slice.
+
+Returns:
+    A slice of the vector with the same orientation.
+
+)doc";
+
+constexpr char mkd_doc_slp_Submatrix_operator_array_10[] =
+R"doc(Returns a slice of the vector.
+
+Args:
+    slice: The slice.
+
+Returns:
+    A slice of the vector with the same orientation.
+
+)doc";
+
 constexpr char mkd_doc_slp_Submatrix_operator_assign[] =
 R"doc(Assigns a Submatrix to the block.
 
@@ -3230,48 +3232,6 @@ R"doc(Returns the number of rows in the matrix.
 
 Returns:
     The number of rows in the matrix.
-
-)doc";
-
-constexpr char mkd_doc_slp_Submatrix_segment[] =
-R"doc(Returns a segment of the submatrix.
-
-Args:
-    offset: The offset of the segment.
-    length: The length of the segment.
-
-Returns:
-    A segment of the submatrix.
-
-Precondition:
-    The submatrix is a column vector.
-
-Precondition:
-    0 ≤ offset < rows().
-
-Precondition:
-    0 ≤ length ≤ rows() − offset.
-
-)doc";
-
-constexpr char mkd_doc_slp_Submatrix_segment_2[] =
-R"doc(Returns a segment of the submatrix.
-
-Args:
-    offset: The offset of the segment.
-    length: The length of the segment.
-
-Returns:
-    A segment of the submatrix.
-
-Precondition:
-    The submatrix is a column vector.
-
-Precondition:
-    0 ≤ offset < rows().
-
-Precondition:
-    0 ≤ length ≤ rows() − offset.
 
 )doc";
 
