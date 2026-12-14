@@ -58,22 +58,24 @@ void bind_complex_matrix(nb::module_& autodiff,
   using SparseComplex = const Eigen::SparseMatrix<std::complex<double>>&;
 
   cls.def(nb::init<>(), DOC(slp, Matrix, Matrix));
-  cls.def(nb::init<int>(), "rows"_a, DOC(slp, Matrix, Matrix, 2));
+  cls.def(
+      "__init__", [](M* self, int rows) { new (self) M{rows, 1}; }, "rows"_a,
+      DOC(slp, Matrix, Matrix, 2));
   cls.def(nb::init<int, int>(), "rows"_a, "cols"_a,
-          DOC(slp, Matrix, Matrix, 3));
+          DOC(slp, Matrix, Matrix, 4));
   cls.def(nb::init<const gch::small_vector<gch::small_vector<C>>&>(), "list"_a,
-          DOC(slp, Matrix, Matrix, 7));
+          DOC(slp, Matrix, Matrix, 8));
   cls.def(
       nb::init<
           const gch::small_vector<gch::small_vector<std::complex<double>>>&>(),
-      "list"_a, DOC(slp, Matrix, Matrix, 6));
-  cls.def(nb::init<DenseReal>(), "values"_a, DOC(slp, Matrix, Matrix, 12));
-  cls.def(nb::init<DenseComplex>(), "values"_a, DOC(slp, Matrix, Matrix, 11));
-  cls.def(nb::init<const C&>(), "variable"_a, DOC(slp, Matrix, Matrix, 13));
-  cls.def(nb::init<const S&>(), "values"_a, DOC(slp, Matrix, Matrix, 15));
-  cls.def(nb::init<const RM&>(), "values"_a, DOC(slp, Matrix, Matrix, 12));
+      "list"_a, DOC(slp, Matrix, Matrix, 7));
+  cls.def(nb::init<DenseReal>(), "values"_a, DOC(slp, Matrix, Matrix, 13));
+  cls.def(nb::init<DenseComplex>(), "values"_a, DOC(slp, Matrix, Matrix, 12));
+  cls.def(nb::init<const C&>(), "variable"_a, DOC(slp, Matrix, Matrix, 14));
+  cls.def(nb::init<const S&>(), "values"_a, DOC(slp, Matrix, Matrix, 16));
+  cls.def(nb::init<const RM&>(), "values"_a, DOC(slp, Matrix, Matrix, 13));
   cls.def(nb::init<const RM&, const RM&>(), "real"_a, "imag"_a,
-          DOC(slp, Matrix, Matrix, 10));
+          DOC(slp, Matrix, Matrix, 11));
   cls.def(
       "set_value", [](M& self, DenseReal values) { self.set_value(values); },
       "values"_a, DOC(slp, Matrix, set_value));

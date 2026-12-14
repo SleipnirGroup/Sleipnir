@@ -10,6 +10,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <span>
+#include <type_traits>
 #include <utility>
 
 #include <Eigen/Core>
@@ -163,6 +164,27 @@ std::pair<Matrix, Matrix> exp_pade(const Matrix& A) {
 
 }  // namespace detail
 
+/// Whether T is a column vector: a matrix whose type has one column.
+///
+/// @tparam T The type.
+template <typename T>
+concept VectorLike = MatrixLike<T> && detail::cols_v<std::decay_t<T>> == 1;
+
+/// Whether T is a real column vector: a non-complex column vector.
+///
+/// @tparam T The type.
+template <typename T>
+concept RealVectorLike = VectorLike<T> && !ComplexLike<T>;
+
+/// Whether T is a column vector of real autodiff expressions with the given
+/// scalar type.
+///
+/// @tparam T The type.
+/// @tparam Scalar Scalar type.
+template <typename T, typename Scalar>
+concept SleipnirRealVectorLike =
+    SleipnirRealMatrixLike<T, Scalar> && VectorLike<T>;
+
 /// A matrix of real-valued autodiff expressions.
 ///
 /// @tparam Scalar Scalar type.
@@ -227,7 +249,16 @@ class Matrix : public SleipnirBase {
   ///
   /// @param size The number of vector elements.
   explicit Matrix(int size)
+    requires(Rows == 1 || Cols == 1)
       : Matrix{Rows == 1 ? 1 : size, Rows == 1 ? size : 1} {}
+
+  /// Matrix types without a compile-time dimension of 1 can't be constructed
+  /// from a size.
+  ///
+  /// @param size The number of vector elements.
+  explicit Matrix(int size)
+    requires(Rows != 1 && Cols != 1)
+  = delete;
 
   /// Constructs a zero-initialized Matrix with the given dimensions.
   ///

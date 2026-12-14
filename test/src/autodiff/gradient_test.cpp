@@ -777,7 +777,7 @@ TEMPLATE_TEST_CASE("Gradient - clamp()", "[Gradient]", SCALAR_TYPES) {
       [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
 
   // [x, lo, hi]
-  slp::RealMatrix<T> input{3};
+  slp::RealVector<T> input{3};
   input[1].set_value(T(1));
   input[2].set_value(T(3));
 
@@ -911,7 +911,7 @@ TEMPLATE_TEST_CASE("Gradient - Non-scalar", "[Gradient]", SCALAR_TYPES) {
   slp::scope_exit exit{
       [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
 
-  slp::RealMatrix<T> x{3};
+  slp::RealVector<T> x{3};
   x[0].set_value(T(1));
   x[1].set_value(T(2));
   x[2].set_value(T(3));

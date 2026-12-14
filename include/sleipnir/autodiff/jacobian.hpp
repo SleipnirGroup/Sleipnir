@@ -12,7 +12,6 @@
 #include "sleipnir/autodiff/expression_graph.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
 #include "sleipnir/util/empty.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
@@ -42,8 +41,7 @@ class Jacobian {
   /// @param expression Expression of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
-  /// @pre wrt is a column vector.
-  Jacobian(Real<Scalar> expression, SleipnirRealMatrixLike<Scalar> auto wrt)
+  Jacobian(Real<Scalar> expression, SleipnirRealVectorLike<Scalar> auto wrt)
       : Jacobian{RealVector{std::move(expression)}, std::move(wrt)} {}
 
   /// Constructs a Jacobian object.
@@ -51,14 +49,9 @@ class Jacobian {
   /// @param expressions Vector of expressions of which to compute the Jacobian.
   /// @param wrt Vector of variables with respect to which to compute the
   ///     Jacobian.
-  /// @pre expressions is a column vector.
-  /// @pre wrt is a column vector.
-  Jacobian(SleipnirRealMatrixLike<Scalar> auto expressions,
-           SleipnirRealMatrixLike<Scalar> auto wrt)
+  Jacobian(SleipnirRealVectorLike<Scalar> auto expressions,
+           SleipnirRealVectorLike<Scalar> auto wrt)
       : m_expressions{std::move(expressions)}, m_wrt{std::move(wrt)} {
-    slp_assert(m_expressions.cols() == 1);
-    slp_assert(m_wrt.cols() == 1);
-
     for (auto& expression : m_expressions) {
       m_top_lists.emplace_back(detail::topological_sort(expression.expr));
     }

@@ -553,7 +553,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Jacobian updates", "[Problem]",
   auto x = problem.real_decision_variable(2);
 
   // Both rows are linear, but the first row's coefficients depend on p
-  slp::RealMatrix<T> y{{p * x[0] + x[1]}, {T(3) * x[1]}};
+  slp::RealVector<T> y{{p * x[0] + x[1]}, {T(3) * x[1]}};
   slp::Jacobian J{y, x};
 
   p.set_value(T(2));
@@ -578,7 +578,7 @@ TEMPLATE_TEST_CASE("Problem parameter - Complex Jacobian updates", "[Problem]",
 
   // Both rows are linear, but their coefficients depend on p
   auto px = p * x;
-  slp::RealMatrix<T> y{{slp::real(px)}, {slp::imag(px)}};
+  slp::RealVector<T> y{{slp::real(px)}, {slp::imag(px)}};
   slp::Jacobian J{y, slp::RealVector<T>{{slp::real(x)}, {slp::imag(x)}}};
 
   // Re(px) = Re(p) Re(x) − Im(p) Im(x)

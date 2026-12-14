@@ -46,9 +46,9 @@ class DifferentialDriveUtil {
     return xdot;
   }
 
-  static slp::RealMatrix<Scalar> dynamics_variable(
-      const slp::RealMatrix<Scalar>& x, const slp::RealMatrix<Scalar>& u) {
-    slp::RealMatrix<Scalar> xdot{5};
+  static slp::RealVector<Scalar> dynamics_variable(
+      const slp::RealVector<Scalar>& x, const slp::RealVector<Scalar>& u) {
+    slp::RealVector<Scalar> xdot{5};
 
     auto v = (x[3] + x[4]) / Scalar(2);
     xdot[0] = v * cos(x[2]);

@@ -71,8 +71,8 @@ class OCP : public Problem<Scalar> {
   /// @param transcription_method The transcription method.
   OCP(int num_states, int num_inputs, std::chrono::duration<Scalar> dt,
       int num_steps,
-      function_ref<RealMatrix<Scalar>(const RealMatrix<Scalar>& x,
-                                      const RealMatrix<Scalar>& u)>
+      function_ref<RealVector<Scalar>(const RealVector<Scalar>& x,
+                                      const RealVector<Scalar>& u)>
           dynamics,
       DynamicsType dynamics_type = DynamicsType::EXPLICIT_ODE,
       TimestepMethod timestep_method = TimestepMethod::FIXED,
@@ -82,10 +82,11 @@ class OCP : public Problem<Scalar> {
             num_inputs,
             dt,
             num_steps,
-            [=]([[maybe_unused]] const RealMatrix<Scalar>& t,
-                const RealMatrix<Scalar>& x, const RealMatrix<Scalar>& u,
-                [[maybe_unused]] const RealMatrix<Scalar>& dt)
-                -> RealMatrix<Scalar> { return dynamics(x, u); },
+            [=]([[maybe_unused]] const Real<Scalar>& t,
+                const RealVector<Scalar>& x, const RealVector<Scalar>& u,
+                [[maybe_unused]] const Real<Scalar>& dt) -> RealVector<Scalar> {
+              return dynamics(x, u);
+            },
             dynamics_type,
             timestep_method,
             transcription_method} {}
@@ -109,9 +110,9 @@ class OCP : public Problem<Scalar> {
   /// @param transcription_method The transcription method.
   OCP(int num_states, int num_inputs, std::chrono::duration<Scalar> dt,
       int num_steps,
-      function_ref<RealMatrix<Scalar>(
-          const Real<Scalar>& t, const RealMatrix<Scalar>& x,
-          const RealMatrix<Scalar>& u, const Real<Scalar>& dt)>
+      function_ref<RealVector<Scalar>(
+          const Real<Scalar>& t, const RealVector<Scalar>& x,
+          const RealVector<Scalar>& u, const Real<Scalar>& dt)>
           dynamics,
       DynamicsType dynamics_type = DynamicsType::EXPLICIT_ODE,
       TimestepMethod timestep_method = TimestepMethod::FIXED,
@@ -166,19 +167,19 @@ class OCP : public Problem<Scalar> {
   ///
   /// @param initial_state the initial state to constrain to.
   template <typename T>
-    requires RealScalarLike<T> || RealMatrixLike<T>
+    requires RealScalarLike<T> || RealVectorLike<T>
   void constrain_initial_state(const T& initial_state) {
     auto x_0 = this->initial_state();
 
     // Broadcast scalars to the initial state's shape
-    RealMatrix<Scalar> x_0_value;
+    RealVector<Scalar> x_0_value;
     if constexpr (RealScalarLike<T>) {
-      x_0_value = RealMatrix<Scalar>{detail::empty, x_0.rows(), x_0.cols()};
+      x_0_value = RealVector<Scalar>{detail::empty, x_0.rows(), 1};
       for (auto& elem : x_0_value) {
         elem = initial_state;
       }
     } else {
-      x_0_value = RealMatrix<Scalar>{initial_state};
+      x_0_value = RealVector<Scalar>{initial_state};
     }
 
     // In single-shooting, the initial state is a parameter, so if the requested
@@ -198,19 +199,19 @@ class OCP : public Problem<Scalar> {
   ///
   /// @param final_state the final state to constrain to.
   template <typename T>
-    requires RealScalarLike<T> || RealMatrixLike<T>
+    requires RealScalarLike<T> || RealVectorLike<T>
   void constrain_final_state(const T& final_state) {
     this->subject_to(this->final_state() == final_state);
   }
 
   /// Sets the constraint evaluation function. This function is called
   /// `num_steps+1` times, with the corresponding state and input
-  /// Matrices.
+  /// vectors.
   ///
   /// @param callback The callback f(x, u) where x is the state and u is the
   ///     input vector.
-  void for_each_step(const function_ref<void(const RealMatrix<Scalar>& x,
-                                             const RealMatrix<Scalar>& u)>
+  void for_each_step(const function_ref<void(const RealVector<Scalar>& x,
+                                             const RealVector<Scalar>& u)>
                          callback) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       auto x = X().col(i);
@@ -221,13 +222,13 @@ class OCP : public Problem<Scalar> {
 
   /// Sets the constraint evaluation function. This function is called
   /// `num_steps+1` times, with the corresponding state and input
-  /// Matrices.
+  /// vectors.
   ///
   /// @param callback The callback f(t, x, u, dt) where t is time, x is the
   ///     state vector, u is the input vector, and dt is the timestep duration.
   void for_each_step(const function_ref<
-                     void(const Real<Scalar>& t, const RealMatrix<Scalar>& x,
-                          const RealMatrix<Scalar>& u, const Real<Scalar>& dt)>
+                     void(const Real<Scalar>& t, const RealVector<Scalar>& x,
+                          const RealVector<Scalar>& u, const Real<Scalar>& dt)>
                          callback) {
     Real<Scalar> time{0};
 
@@ -246,7 +247,7 @@ class OCP : public Problem<Scalar> {
   /// @param lower_bound The lower bound that inputs must always be above. Must
   ///     be shaped (num_inputs)x1.
   template <typename T>
-    requires RealScalarLike<T> || RealMatrixLike<T>
+    requires RealScalarLike<T> || RealVectorLike<T>
   void set_lower_input_bound(const T& lower_bound) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       this->subject_to(U().col(i) >= lower_bound);
@@ -258,7 +259,7 @@ class OCP : public Problem<Scalar> {
   /// @param upper_bound The upper bound that inputs must always be below. Must
   ///     be shaped (num_inputs)x1.
   template <typename T>
-    requires RealScalarLike<T> || RealMatrixLike<T>
+    requires RealScalarLike<T> || RealVectorLike<T>
   void set_upper_input_bound(const T& upper_bound) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
       this->subject_to(U().col(i) <= upper_bound);
@@ -318,9 +319,9 @@ class OCP : public Problem<Scalar> {
  private:
   int m_num_steps;
 
-  function_ref<RealMatrix<Scalar>(
-      const Real<Scalar>& t, const RealMatrix<Scalar>& x,
-      const RealMatrix<Scalar>& u, const Real<Scalar>& dt)>
+  function_ref<RealVector<Scalar>(
+      const Real<Scalar>& t, const RealVector<Scalar>& x,
+      const RealVector<Scalar>& u, const Real<Scalar>& dt)>
       m_dynamics;
   DynamicsType m_dynamics_type;
   TranscriptionMethod m_transcription_method;
@@ -398,8 +399,8 @@ class OCP : public Problem<Scalar> {
 
       if (m_dynamics_type == DynamicsType::EXPLICIT_ODE) {
         this->subject_to(x_end ==
-                         rk4<const decltype(m_dynamics)&, RealMatrix<Scalar>,
-                             RealMatrix<Scalar>, Real<Scalar>>(
+                         rk4<const decltype(m_dynamics)&, RealVector<Scalar>,
+                             RealVector<Scalar>, Real<Scalar>>(
                              m_dynamics, x_begin, u, time, dt));
       } else if (m_dynamics_type == DynamicsType::DISCRETE) {
         this->subject_to(x_end == m_dynamics(time, x_begin, u, dt));
@@ -420,8 +421,8 @@ class OCP : public Problem<Scalar> {
       Real dt = this->dt()[0, i];
 
       if (m_dynamics_type == DynamicsType::EXPLICIT_ODE) {
-        x_end = rk4<const decltype(m_dynamics)&, RealMatrix<Scalar>,
-                    RealMatrix<Scalar>, Real<Scalar>>(m_dynamics, x_begin, u,
+        x_end = rk4<const decltype(m_dynamics)&, RealVector<Scalar>,
+                    RealVector<Scalar>, Real<Scalar>>(m_dynamics, x_begin, u,
                                                       time, dt);
       } else if (m_dynamics_type == DynamicsType::DISCRETE) {
         x_end = m_dynamics(time, x_begin, u, dt);

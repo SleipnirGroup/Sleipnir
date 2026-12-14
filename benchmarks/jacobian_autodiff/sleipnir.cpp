@@ -17,7 +17,7 @@ namespace {
 /// Returns the test constraint function.
 ///
 /// @param x The input.
-slp::RealMatrix<double> constraints(const slp::RealMatrix<double>& x) {
+slp::RealVector<double> constraints(const slp::RealVector<double>& x) {
   // Jacobian sparsity pattern (x entry represents nonzero):
   //
   //        x₀    x₁    x₂    x₃  ⋯ xₙ₋₃  xₙ₋₂  xₙ₋₁
@@ -27,7 +27,7 @@ slp::RealMatrix<double> constraints(const slp::RealMatrix<double>& x) {
   //  ⋮   [                       ⋱                 ]
   // cₙ₋₃ [                          x     x        ]
   // cₙ₋₂ [                                x     x  ]
-  slp::RealMatrix<double> c{x.rows() - 1};
+  slp::RealVector<double> c{x.rows() - 1};
   for (int i = 0; i < x.rows() - 1; ++i) {
     c[i] = slp::sin(x[i]) * slp::exp(x[i + 1]) - x[i] * x[i + 1];
   }
@@ -38,7 +38,7 @@ slp::RealMatrix<double> constraints(const slp::RealMatrix<double>& x) {
 
 void register_sleipnir_benchmarks(std::span<const int> nums_variables) {
   register_autodiff_benchmarks("Sleipnir", nums_variables, [](int N) {
-    slp::RealMatrix<double> x{N};
+    slp::RealVector<double> x{N};
     slp::Jacobian J{constraints(x), x};
     return SleipnirAutodiffEvaluator{std::move(x), std::move(J)};
   });

@@ -47,11 +47,16 @@ void bind_real_matrix(nb::module_& autodiff,
   using namespace nb::literals;
 
   cls.def(nb::init<>(), DOC(slp, Matrix, Matrix));
-  cls.def(nb::init<int>(), "rows"_a, DOC(slp, Matrix, Matrix, 2));
+  cls.def(
+      "__init__",
+      [](RealMatrix<double>* self, int rows) {
+        new (self) RealMatrix<double>{rows, 1};
+      },
+      "rows"_a, DOC(slp, Matrix, Matrix, 2));
   cls.def(nb::init<int, int>(), "rows"_a, "cols"_a,
-          DOC(slp, Matrix, Matrix, 3));
+          DOC(slp, Matrix, Matrix, 4));
   cls.def(nb::init<const gch::small_vector<gch::small_vector<Real<double>>>&>(),
-          "list"_a, DOC(slp, Matrix, Matrix, 7));
+          "list"_a, DOC(slp, Matrix, Matrix, 8));
   // RealScalar rejects complex NumPy scalars, which double's caster converts by
   // dropping the imaginary part
   cls.def(
@@ -69,19 +74,19 @@ void bind_real_matrix(nb::module_& autodiff,
         }
         new (self) RealMatrix<double>(values);
       },
-      "list"_a, DOC(slp, Matrix, Matrix, 6));
+      "list"_a, DOC(slp, Matrix, Matrix, 7));
   cls.def(nb::init<nb::DRef<Eigen::MatrixXd>>(), "values"_a,
-          DOC(slp, Matrix, Matrix, 8));
+          DOC(slp, Matrix, Matrix, 9));
   cls.def(
       "__init__",
       [](RealMatrix<double>* self, nb::DRef<Eigen::MatrixXf> values) {
         new (self) RealMatrix<double>(values.cast<double>());
       },
-      "values"_a, DOC(slp, Matrix, Matrix, 8));
+      "values"_a, DOC(slp, Matrix, Matrix, 9));
   cls.def(nb::init<const Real<double>&>(), "variable"_a,
-          DOC(slp, Matrix, Matrix, 13));
+          DOC(slp, Matrix, Matrix, 14));
   cls.def(nb::init<const Submatrix<RealMatrix<double>>&>(), "values"_a,
-          DOC(slp, Matrix, Matrix, 15));
+          DOC(slp, Matrix, Matrix, 16));
   cls.def(
       "set_value",
       [](RealMatrix<double>& self, nb::DRef<Eigen::MatrixXd> values) {

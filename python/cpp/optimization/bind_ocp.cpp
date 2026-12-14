@@ -6,6 +6,7 @@
 #include <nanobind/stl/function.h>
 
 #include <chrono>
+#include <format>
 #include <functional>
 
 #include <Eigen/Core>
@@ -46,8 +47,8 @@ void bind_ocp(nb::class_<OCP<double>, Problem<double>>& cls) {
 
   cls.def(
       nb::init<int, int, std::chrono::duration<double>, int,
-               const std::function<RealMatrix<double>(
-                   const RealMatrix<double>& x, const RealMatrix<double>& u)>&,
+               const std::function<RealVector<double>(
+                   const RealVector<double>& x, const RealVector<double>& u)>&,
                DynamicsType, TimestepMethod, TranscriptionMethod>(),
       "num_states"_a, "num_inputs"_a, "dt"_a, "num_steps"_a, "dynamics"_a,
       "dynamics_type"_a = DynamicsType::EXPLICIT_ODE,
@@ -66,11 +67,17 @@ void bind_ocp(nb::class_<OCP<double>, Problem<double>>& cls) {
   cls.def(
       "constrain_initial_state",
       [](OCP<double>& self, nb::DRef<Eigen::MatrixXd> initial_state) {
-        self.constrain_initial_state(initial_state);
+        if (initial_state.cols() != 1) {
+          throw nb::value_error(
+              std::format("Expected a column vector, got a {}x{} matrix.",
+                          initial_state.rows(), initial_state.cols())
+                  .c_str());
+        }
+        self.constrain_initial_state(initial_state.col(0));
       },
       "initial_state"_a, DOC(slp, OCP, constrain_initial_state));
   cls.def("constrain_initial_state",
-          &OCP<double>::constrain_initial_state<RealMatrix<double>>,
+          &OCP<double>::constrain_initial_state<RealVector<double>>,
           "initial_state"_a, DOC(slp, OCP, constrain_initial_state));
 
   cls.def("constrain_final_state", &OCP<double>::constrain_final_state<double>,
@@ -83,18 +90,24 @@ void bind_ocp(nb::class_<OCP<double>, Problem<double>>& cls) {
   cls.def(
       "constrain_final_state",
       [](OCP<double>& self, nb::DRef<Eigen::MatrixXd> final_state) {
-        self.constrain_final_state(final_state);
+        if (final_state.cols() != 1) {
+          throw nb::value_error(
+              std::format("Expected a column vector, got a {}x{} matrix.",
+                          final_state.rows(), final_state.cols())
+                  .c_str());
+        }
+        self.constrain_final_state(final_state.col(0));
       },
       "final_state"_a, DOC(slp, OCP, constrain_final_state));
   cls.def("constrain_final_state",
-          &OCP<double>::constrain_final_state<RealMatrix<double>>,
+          &OCP<double>::constrain_final_state<RealVector<double>>,
           "final_state"_a, DOC(slp, OCP, constrain_final_state));
 
   cls.def(
       "for_each_step",
       [](OCP<double>& self,
-         const std::function<void(const RealMatrix<double>& x,
-                                  const RealMatrix<double>& u)>& callback) {
+         const std::function<void(const RealVector<double>& x,
+                                  const RealVector<double>& u)>& callback) {
         self.for_each_step(callback);
       },
       "callback"_a, DOC(slp, OCP, for_each_step));
@@ -109,11 +122,17 @@ void bind_ocp(nb::class_<OCP<double>, Problem<double>>& cls) {
   cls.def(
       "set_lower_input_bound",
       [](OCP<double>& self, nb::DRef<Eigen::MatrixXd> lower_bound) {
-        self.set_lower_input_bound(lower_bound);
+        if (lower_bound.cols() != 1) {
+          throw nb::value_error(
+              std::format("Expected a column vector, got a {}x{} matrix.",
+                          lower_bound.rows(), lower_bound.cols())
+                  .c_str());
+        }
+        self.set_lower_input_bound(lower_bound.col(0));
       },
       "lower_bound"_a, DOC(slp, OCP, set_lower_input_bound));
   cls.def("set_lower_input_bound",
-          &OCP<double>::set_lower_input_bound<RealMatrix<double>>,
+          &OCP<double>::set_lower_input_bound<RealVector<double>>,
           "lower_bound"_a, DOC(slp, OCP, set_lower_input_bound));
 
   cls.def("set_upper_input_bound", &OCP<double>::set_upper_input_bound<double>,
@@ -126,11 +145,17 @@ void bind_ocp(nb::class_<OCP<double>, Problem<double>>& cls) {
   cls.def(
       "set_upper_input_bound",
       [](OCP<double>& self, nb::DRef<Eigen::MatrixXd> upper_bound) {
-        self.set_upper_input_bound(upper_bound);
+        if (upper_bound.cols() != 1) {
+          throw nb::value_error(
+              std::format("Expected a column vector, got a {}x{} matrix.",
+                          upper_bound.rows(), upper_bound.cols())
+                  .c_str());
+        }
+        self.set_upper_input_bound(upper_bound.col(0));
       },
       "upper_bound"_a, DOC(slp, OCP, set_upper_input_bound));
   cls.def("set_upper_input_bound",
-          &OCP<double>::set_upper_input_bound<RealMatrix<double>>,
+          &OCP<double>::set_upper_input_bound<RealVector<double>>,
           "upper_bound"_a, DOC(slp, OCP, set_upper_input_bound));
 
   cls.def("set_min_timestep", &OCP<double>::set_min_timestep, "min_timestep"_a,

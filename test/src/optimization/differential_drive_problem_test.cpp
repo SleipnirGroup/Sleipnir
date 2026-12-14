@@ -68,7 +68,7 @@ TEMPLATE_TEST_CASE("Problem - Differential drive", "[Problem]", SCALAR_TYPES) {
     problem.subject_to(
         X.col(k + 1) ==
         rk4<T, decltype(DifferentialDriveUtil<T>::dynamics_variable),
-            slp::RealMatrix<T>, slp::RealMatrix<T>>(
+            slp::RealVector<T>, slp::RealVector<T>>(
             DifferentialDriveUtil<T>::dynamics_variable, X.col(k), U.col(k),
             dt));
   }
