@@ -38,6 +38,9 @@ T& lvalue();
 template <typename LHS, typename RHS>
 concept Addable = requires(LHS lhs, RHS rhs) { lhs + rhs; };
 
+template <typename T>
+concept OneArgSliceable = requires(T t) { t[slp::all]; };
+
 template <typename LHS, typename RHS>
 concept AddAssignable = requires(LHS lhs, RHS rhs) { lhs += rhs; };
 
@@ -69,12 +72,22 @@ static_assert(std::same_as<Shape<decltype(lvalue<Matrix>().col(0))>, Vector>);
 static_assert(
     std::same_as<Shape<decltype(lvalue<Matrix>().row(0))>, RowVector>);
 static_assert(
-    std::same_as<Shape<decltype(lvalue<Matrix>().segment(0, 1))>, Vector>);
+    std::same_as<Shape<decltype(lvalue<Vector>()[slp::all])>, Vector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<RowVector>()[slp::all])>, RowVector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<Matrix>().col(0)[slp::all])>, Vector>);
+static_assert(std::same_as<Shape<decltype(lvalue<Matrix>().row(0)[slp::all])>,
+                           RowVector>);
 static_assert(
     std::same_as<Shape<decltype(lvalue<Matrix>().block(0, 0, 1, 1))>, Matrix>);
 static_assert(
-    std::same_as<Shape<decltype(lvalue<Matrix>().col(0).segment(0, 1).T())>,
+    std::same_as<Shape<decltype(lvalue<Matrix>().col(0)[slp::first(1)].T())>,
                  RowVector>);
+
+// Only vector types take a one-argument slice
+static_assert(!OneArgSliceable<Matrix>);
+static_assert(!OneArgSliceable<decltype(lvalue<Matrix>().block(0, 0, 1, 1))>);
 
 // Only vector types are constructible from a size
 static_assert(std::constructible_from<Vector, int>);
@@ -291,6 +304,17 @@ TEMPLATE_TEST_CASE("RealMatrix - Slicing", "[RealMatrix]", SCALAR_TYPES) {
                                            {T(19), T(10), T(20), T(12)},
                                            {T(13), T(14), T(15), T(16)}});
   }
+
+  // Vector slice assignment
+  {
+    slp::RealVector<T> v{Eigen::Vector4<T>{{T(1)}, {T(2)}, {T(3)}, {T(4)}}};
+    auto s = v[slp::last(3).stride(-2)];
+    CHECK(s.rows() == 2);
+    CHECK(s.cols() == 1);
+    CHECK(s.value() == Eigen::Vector2<T>{{T(4)}, {T(2)}});
+    s = Eigen::Vector2<T>{{T(5)}, {T(6)}};
+    CHECK(v.value() == Eigen::Vector4<T>{{T(1)}, {T(6)}, {T(3)}, {T(5)}});
+  }
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - Subslicing", "[RealMatrix]", SCALAR_TYPES) {
@@ -385,8 +409,8 @@ TEMPLATE_TEST_CASE("RealMatrix - Const subslicing", "[RealMatrix]",
   CHECK(slp::RealMatrix<T>{sub.col(3)}.value() ==
         Eigen::Matrix<T, 3, 1>{{T(8)}, {T(12)}, {T(16)}});
 
-  const auto col = mat.block(0, 2, 4, 1);
-  CHECK(slp::RealMatrix<T>{col.segment(1, 2)}.value() ==
+  const auto col = mat.col(2);
+  CHECK(slp::RealMatrix<T>{col[slp::range(1, 3)]}.value() ==
         Eigen::Matrix<T, 2, 1>{{T(7)}, {T(11)}});
 }
 

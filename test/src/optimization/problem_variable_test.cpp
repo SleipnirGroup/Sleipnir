@@ -14,6 +14,7 @@
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
@@ -143,10 +144,8 @@ TEMPLATE_TEST_CASE("Problem decision variable - Static matrix init assign",
   CHECK(z.value() ==
         Eigen::Matrix<T, 3, 2>{{T(1), T(8)}, {T(1), T(10)}, {T(11), T(12)}});
 
-  // Segment assignment
-  z.block(0, 0, 3, 1)
-      .segment(0, 2)
-      .set_value(Eigen::Vector2<T>{{T(2)}, {T(2)}});
+  // Vector slice assignment
+  z.col(0)[slp::first(2)].set_value(Eigen::Vector2<T>{{T(2)}, {T(2)}});
   CHECK(z.value() ==
         Eigen::Matrix<T, 3, 2>{{T(2), T(8)}, {T(2), T(10)}, {T(11), T(12)}});
 }
@@ -196,10 +195,9 @@ TEMPLATE_TEST_CASE(
                                             {C{T(1), T(1)}, C{T(10), T(0)}},
                                             {C{T(11), T(3)}, C{T(12), T(0)}}});
 
-  // Segment assignment
-  z.block(0, 0, 3, 1)
-      .segment(0, 2)
-      .set_value(Eigen::Vector2<C>{{C{T(2), T(-2)}}, {C{T(2), T(-2)}}});
+  // Vector slice assignment
+  z.col(0)[slp::first(2)].set_value(
+      Eigen::Vector2<C>{{C{T(2), T(-2)}}, {C{T(2), T(-2)}}});
   CHECK(z.value() == Eigen::Matrix<C, 3, 2>{{C{T(2), T(-2)}, C{T(8), T(1)}},
                                             {C{T(2), T(-2)}, C{T(10), T(0)}},
                                             {C{T(11), T(3)}, C{T(12), T(0)}}});
@@ -240,10 +238,8 @@ TEMPLATE_TEST_CASE("Problem decision variable - Dynamic matrix init assign",
   CHECK(z.value() ==
         Eigen::MatrixX<T>{{T(1), T(8)}, {T(1), T(10)}, {T(11), T(12)}});
 
-  // Segment assignment
-  z.block(0, 0, 3, 1)
-      .segment(0, 2)
-      .set_value(Eigen::MatrixX<T>{{T(2)}, {T(2)}});
+  // Vector slice assignment
+  z.col(0)[slp::first(2)].set_value(Eigen::MatrixX<T>{{T(2)}, {T(2)}});
   CHECK(z.value() ==
         Eigen::MatrixX<T>{{T(2), T(8)}, {T(2), T(10)}, {T(11), T(12)}});
 }
@@ -291,10 +287,9 @@ TEMPLATE_TEST_CASE(
                                        {C{T(1), T(1)}, C{T(10), T(0)}},
                                        {C{T(11), T(3)}, C{T(12), T(0)}}});
 
-  // Segment assignment
-  z.block(0, 0, 3, 1)
-      .segment(0, 2)
-      .set_value(Eigen::MatrixX<C>{{C{T(2), T(-2)}}, {C{T(2), T(-2)}}});
+  // Vector slice assignment
+  z.col(0)[slp::first(2)].set_value(
+      Eigen::MatrixX<C>{{C{T(2), T(-2)}}, {C{T(2), T(-2)}}});
   CHECK(z.value() == Eigen::MatrixX<C>{{C{T(2), T(-2)}, C{T(8), T(1)}},
                                        {C{T(2), T(-2)}, C{T(10), T(0)}},
                                        {C{T(11), T(3)}, C{T(12), T(0)}}});

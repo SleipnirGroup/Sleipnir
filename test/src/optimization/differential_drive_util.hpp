@@ -6,6 +6,7 @@
 
 #include <Eigen/Core>
 #include <sleipnir/autodiff/matrix.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 
 template <typename Scalar>
 class DifferentialDriveUtil {
@@ -54,7 +55,7 @@ class DifferentialDriveUtil {
     xdot[0] = v * cos(x[2]);
     xdot[1] = v * sin(x[2]);
     xdot[2] = (x[4] - x[3]) / trackwidth;
-    xdot.segment(3, 2) = A * x.segment(3, 2) + B * u;
+    xdot[slp::last(2)] = A * x[slp::last(2)] + B * u;
 
     return xdot;
   }

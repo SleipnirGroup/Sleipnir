@@ -7,6 +7,7 @@
 #include <Eigen/Core>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/util/concepts.hpp>
@@ -54,7 +55,7 @@ slp::RealVector<double> f(const slp::RealVector<double>& x) {
   // A is the cross-sectional area of a circle in m²
   // m is the object mass in kg
   constexpr double ρ = 1.204;  // kg/m³
-  auto v = x.segment(3, 3);
+  auto v = x[slp::last(3)];
   slp::Real v2 = v.T() * v;
   auto v_norm = sqrt(v2);
   auto v_hat = v / v_norm;

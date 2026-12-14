@@ -8,6 +8,7 @@
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/slice.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/util/concepts.hpp>
@@ -62,7 +63,7 @@ slp::RealVector<double> f(const slp::RealVector<double>& x) {
   // A is the cross-sectional area of a circle in m²
   // m is the object mass in kg
   constexpr double ρ = 1.204;  // kg/m³
-  auto v = x.segment(3, 3);
+  auto v = x[slp::last(3)];
   slp::Real v2 = v.T() * v;
   auto v_norm = sqrt(v2);
   auto v_hat = v / v_norm;
@@ -122,20 +123,20 @@ int main() {
   auto x = problem.real_decision_variable(6);
 
   // Position initial guess is start position
-  x.segment(0, 3).set_value(shooter_wrt_field.segment(0, 3));
+  x[slp::first(3)].set_value(shooter_wrt_field.segment(0, 3));
 
   // Velocity initial guess is max initial velocity toward target
   Vector3d uvec_shooter_to_target =
       (target_wrt_field.segment(0, 3) - shooter_wrt_field.segment(0, 3))
           .normalized();
-  x.segment(3, 3).set_value(robot_wrt_field.segment(3, 3) +
+  x[slp::last(3)].set_value(robot_wrt_field.segment(3, 3) +
                             max_initial_velocity * uvec_shooter_to_target);
 
   auto v0_wrt_shooter =
-      x.segment(3, 3) - shooter_wrt_field.segment(3, 3).eval();
+      x[slp::last(3)] - shooter_wrt_field.segment(3, 3).eval();
 
   // Shooter initial position
-  problem.subject_to(x.segment(0, 3) == shooter_wrt_field.block(0, 0, 3, 1));
+  problem.subject_to(x[slp::first(3)] == shooter_wrt_field.block(0, 0, 3, 1));
 
   // Require initial velocity is below max
   //
@@ -158,13 +159,13 @@ int main() {
   }
 
   // Require final position is in center of target circle
-  problem.subject_to(x_k.segment(0, 3) == target_wrt_field.block(0, 0, 3, 1));
+  problem.subject_to(x_k[slp::first(3)] == target_wrt_field.block(0, 0, 3, 1));
 
   // Require the final velocity is up
   problem.subject_to(x_k[5] > 0.0);
 
   // Minimize sensitivity of vertical position to velocity
-  auto sensitivity = slp::Gradient(x_k[2], x.segment(3, 3)).get();
+  auto sensitivity = slp::Gradient(x_k[2], x[slp::last(3)]).get();
   problem.minimize(sensitivity.T() * sensitivity);
 
   // Minimize initial velocity

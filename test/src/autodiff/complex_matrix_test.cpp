@@ -43,6 +43,9 @@ T& lvalue();
 template <typename LHS, typename RHS>
 concept Addable = requires(LHS lhs, RHS rhs) { lhs + rhs; };
 
+template <typename T>
+concept OneArgSliceable = requires(T t) { t[slp::all]; };
+
 template <typename LHS, typename RHS>
 concept AddAssignable = requires(LHS lhs, RHS rhs) { lhs += rhs; };
 
@@ -80,12 +83,22 @@ static_assert(std::same_as<Shape<decltype(lvalue<Matrix>().col(0))>, Vector>);
 static_assert(
     std::same_as<Shape<decltype(lvalue<Matrix>().row(0))>, RowVector>);
 static_assert(
-    std::same_as<Shape<decltype(lvalue<Matrix>().segment(0, 1))>, Vector>);
+    std::same_as<Shape<decltype(lvalue<Vector>()[slp::all])>, Vector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<RowVector>()[slp::all])>, RowVector>);
+static_assert(
+    std::same_as<Shape<decltype(lvalue<Matrix>().col(0)[slp::all])>, Vector>);
+static_assert(std::same_as<Shape<decltype(lvalue<Matrix>().row(0)[slp::all])>,
+                           RowVector>);
 static_assert(
     std::same_as<Shape<decltype(lvalue<Matrix>().block(0, 0, 1, 1))>, Matrix>);
 static_assert(
-    std::same_as<Shape<decltype(lvalue<Matrix>().col(0).segment(0, 1).T())>,
+    std::same_as<Shape<decltype(lvalue<Matrix>().col(0)[slp::first(1)].T())>,
                  RowVector>);
+
+// Only vector types take a one-argument slice
+static_assert(!OneArgSliceable<Matrix>);
+static_assert(!OneArgSliceable<decltype(lvalue<Matrix>().block(0, 0, 1, 1))>);
 
 // Only vector types are constructible from a size
 static_assert(std::constructible_from<Vector, int>);
@@ -376,6 +389,19 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
                                       {T(13), T(14), T(15), T(16)}},
                     u));
   }
+
+  // Vector slice assignment
+  {
+    slp::ComplexVector<T> v{
+        scaled<T>(Eigen::Vector4<T>{{T(1)}, {T(2)}, {T(3)}, {T(4)}}, u)};
+    auto s = v[slp::last(3).stride(-2)];
+    CHECK(s.rows() == 2);
+    CHECK(s.cols() == 1);
+    CHECK(s.value() == scaled<T>(Eigen::Vector2<T>{{T(4)}, {T(2)}}, u));
+    s = scaled<T>(Eigen::Vector2<T>{{T(5)}, {T(6)}}, u);
+    CHECK(v.value() ==
+          scaled<T>(Eigen::Vector4<T>{{T(1)}, {T(6)}, {T(3)}, {T(5)}}, u));
+  }
 }
 
 TEMPLATE_TEST_CASE("ComplexMatrix - Subslicing", "[ComplexMatrix]",
@@ -488,8 +514,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Const subslicing", "[ComplexMatrix]",
   CHECK(slp::ComplexMatrix<T>{sub.col(3)}.value() ==
         scaled<T>(Eigen::Matrix<T, 3, 1>{{T(8)}, {T(12)}, {T(16)}}, u));
 
-  const auto col = mat.block(0, 2, 4, 1);
-  CHECK(slp::ComplexMatrix<T>{col.segment(1, 2)}.value() ==
+  const auto col = mat.col(2);
+  CHECK(slp::ComplexMatrix<T>{col[slp::range(1, 3)]}.value() ==
         scaled<T>(Eigen::Matrix<T, 2, 1>{{T(7)}, {T(11)}}, u));
 }
 
