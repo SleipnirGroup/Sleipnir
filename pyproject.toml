@@ -61,7 +61,6 @@ abi3_minimum_cpython_version = 312
 files = [
   "benchmarks",
   "docs/generate_website.py",
-  "examples",
   "python/postprocess_stubs.py",
   "python/test",
   "tools",
@@ -72,7 +71,6 @@ disallow_untyped_defs = true
 explicit_package_bases = true
 local_partial_types = true
 mypy_path = [
-  "examples/current_manager",
   "python/test/autodiff",
   "python/test/optimization",
 ]
