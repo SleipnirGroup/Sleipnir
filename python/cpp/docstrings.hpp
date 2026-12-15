@@ -1740,11 +1740,11 @@ states and all previous inputs.
 Explicit ODEs are integrated using RK4.
 
 For explicit ODEs, the function must be in the form dx/dt = f(t, x,
-u). For discrete state transition functions, the function must be in
-the form xₖ₊₁ = f(t, xₖ, uₖ).
+u). For discrete dynamics, the function must be in the form xₖ₊₁ =
+f(t, xₖ, uₖ).
 
 Direct collocation requires an explicit ODE. Direct transcription and
-single-shooting can use either an ODE or state transition function.
+single-shooting can use either an explicit ODE or discrete dynamics.
 
 https://underactuated.mit.edu/trajopt.html goes into more detail on
 each transcription method.
@@ -1755,58 +1755,48 @@ Template Args:
 constexpr char mkd_doc_slp_OCP_2[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_OCP_OCP[] =
-R"doc(Builds an optimization problem using a system evolution function
-(explicit ODE or discrete state transition function).
+R"doc(Builds an optimization problem using system dynamics (explicit ODE or
+discrete).
 
 Args:
     num_states: The number of system states.
     num_inputs: The number of system inputs.
     dt: The timestep for fixed-step integration.
     num_steps: The number of control points.
-    dynamics: Function representing an explicit or implicit ODE, or a
-              discrete state transition function.
+    dynamics: Function representing explicit ODE or discrete dynamics.
 
-* Explicit: dx/dt = f(x, u, *)
-
- 
-
-* Implicit: f([x dx/dt]', u, *) = 0
+* Explicit ODE: dx/dt = f(x, u)
 
  
 
-* State transition: xₖ₊₁ = f(xₖ, uₖ)
+* Discrete: xₖ₊₁ = f(xₖ, uₖ)
 
  
-    dynamics_type: The type of system evolution function.
+    dynamics_type: The type of system dynamics.
     timestep_method: The timestep method.
     transcription_method: The transcription method.
 
 )doc";
 
 constexpr char mkd_doc_slp_OCP_OCP_2[] =
-R"doc(Builds an optimization problem using a system evolution function
-(explicit ODE or discrete state transition function).
+R"doc(Builds an optimization problem using system dynamics (explicit ODE or
+discrete).
 
 Args:
     num_states: The number of system states.
     num_inputs: The number of system inputs.
     dt: The timestep for fixed-step integration.
     num_steps: The number of control points.
-    dynamics: Function representing an explicit or implicit ODE, or a
-              discrete state transition function.
+    dynamics: Function representing explicit ODE or discrete dynamics.
 
-* Explicit: dx/dt = f(t, x, u, *)
-
- 
-
-* Implicit: f(t, [x dx/dt]', u, *) = 0
+* Explicit ODE: dx/dt = f(t, x, u, dt)
 
  
 
-* State transition: xₖ₊₁ = f(t, xₖ, uₖ, dt)
+* Discrete: xₖ₊₁ = f(t, xₖ, uₖ, dt)
 
  
-    dynamics_type: The type of system evolution function.
+    dynamics_type: The type of system dynamics.
     timestep_method: The timestep method.
     transcription_method: The transcription method.
 
