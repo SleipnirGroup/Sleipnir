@@ -60,24 +60,7 @@ jobs:
 
       - run: pip install --group dev dist/sleipnirgroup_jormungandr-*.whl
         shell: bash
-      - run: mypy
-      - name: mypy (stubs)
-        run: |
-          args=(
-            --warn-unused-ignores
-            # Comparison operators deliberately return constraints instead of
-            # bool
-            --disable-error-code override
-            # Indexing returns a Real for int indices and a RealSubmatrix otherwise
-            --disable-error-code overload-overlap
-            # The bindings have int overloads alongside float ones so ints
-            # dispatch without a conversion pass, but type checkers promote int
-            # to float
-            --disable-error-code overload-cannot-match
-            -p sleipnir._sleipnir
-          )
-          mypy "${args[@]}"
-        shell: bash
+      - run: ./tools/run_mypy.py
 
   build-sdist:
     name: sdist
