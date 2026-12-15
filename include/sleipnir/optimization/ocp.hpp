@@ -39,11 +39,10 @@ namespace slp {
 /// Explicit ODEs are integrated using RK4.
 ///
 /// For explicit ODEs, the function must be in the form dx/dt = f(t, x, u).
-/// For discrete state transition functions, the function must be in the form
-/// xₖ₊₁ = f(t, xₖ, uₖ).
+/// For discrete dynamics, the function must be in the form xₖ₊₁ = f(t, xₖ, uₖ).
 ///
 /// Direct collocation requires an explicit ODE. Direct transcription and
-/// single-shooting can use either an ODE or state transition function.
+/// single-shooting can use either an explicit ODE or discrete dynamics.
 ///
 /// https://underactuated.mit.edu/trajopt.html goes into more detail on each
 /// transcription method.
@@ -52,21 +51,19 @@ namespace slp {
 template <typename Scalar>
 class OCP : public Problem<Scalar> {
  public:
-  /// Builds an optimization problem using a system evolution function (explicit
-  /// ODE or discrete state transition function).
+  /// Builds an optimization problem using system dynamics (explicit ODE or
+  /// discrete).
   ///
   /// @param num_states The number of system states.
   /// @param num_inputs The number of system inputs.
   /// @param dt The timestep for fixed-step integration.
   /// @param num_steps The number of control points.
-  /// @param dynamics Function representing an explicit or implicit ODE, or a
-  ///     discrete state transition function.
+  /// @param dynamics Function representing explicit ODE or discrete dynamics.
   ///     <ul>
-  ///       <li>Explicit: dx/dt = f(x, u, *)</li>
-  ///       <li>Implicit: f([x dx/dt]', u, *) = 0</li>
-  ///       <li>State transition: xₖ₊₁ = f(xₖ, uₖ)</li>
+  ///       <li>Explicit ODE: dx/dt = f(x, u)</li>
+  ///       <li>Discrete: xₖ₊₁ = f(xₖ, uₖ)</li>
   ///     </ul>
-  /// @param dynamics_type The type of system evolution function.
+  /// @param dynamics_type The type of system dynamics.
   /// @param timestep_method The timestep method.
   /// @param transcription_method The transcription method.
   OCP(int num_states, int num_inputs, std::chrono::duration<Scalar> dt,
@@ -91,21 +88,19 @@ class OCP : public Problem<Scalar> {
             timestep_method,
             transcription_method} {}
 
-  /// Builds an optimization problem using a system evolution function (explicit
-  /// ODE or discrete state transition function).
+  /// Builds an optimization problem using system dynamics (explicit ODE or
+  /// discrete).
   ///
   /// @param num_states The number of system states.
   /// @param num_inputs The number of system inputs.
   /// @param dt The timestep for fixed-step integration.
   /// @param num_steps The number of control points.
-  /// @param dynamics Function representing an explicit or implicit ODE, or a
-  ///     discrete state transition function.
+  /// @param dynamics Function representing explicit ODE or discrete dynamics.
   ///     <ul>
-  ///       <li>Explicit: dx/dt = f(t, x, u, *)</li>
-  ///       <li>Implicit: f(t, [x dx/dt]', u, *) = 0</li>
-  ///       <li>State transition: xₖ₊₁ = f(t, xₖ, uₖ, dt)</li>
+  ///       <li>Explicit ODE: dx/dt = f(t, x, u, dt)</li>
+  ///       <li>Discrete: xₖ₊₁ = f(t, xₖ, uₖ, dt)</li>
   ///     </ul>
-  /// @param dynamics_type The type of system evolution function.
+  /// @param dynamics_type The type of system dynamics.
   /// @param timestep_method The timestep method.
   /// @param transcription_method The transcription method.
   OCP(int num_states, int num_inputs, std::chrono::duration<Scalar> dt,
