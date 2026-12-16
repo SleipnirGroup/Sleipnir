@@ -1,6 +1,6 @@
-# G-FOLD
+# Mars powered descent
 
-This example solves the guided fuel-optimal landing diversion (G-FOLD) problem from [1] for a range of time horizons and keeps the one with the minimum fuel use. The coordinate system is +X up, +Y east, +Z north.
+This example solves the fuel-optimal powered descent problem for a Mars landing from [1] with the lossless convexification and time-of-flight search of G-FOLD (Guidance for Fuel Optimal Large Divert). The coordinate system is +X up, +Y east, +Z north.
 
 Equation (55) of [2] gives a conservative time horizon search region using the fuel mass and thrust limits. The sections below derive a region from the dynamics, including the planet rotation terms, which is tighter for this example.
 
