@@ -1,7 +1,9 @@
 #!/usr/bin/python
 
 """
-Solve the guided fuel-optimal landing diversion (G-FOLD) problem.
+Solve the fuel-optimal powered descent problem for a Mars landing with the
+lossless convexification and time-of-flight search of G-FOLD (Guidance for Fuel
+Optimal Large Divert).
 
 The coordinate system is +X up, +Y east, +Z north.
 
