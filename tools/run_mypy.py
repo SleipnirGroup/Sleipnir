@@ -21,6 +21,10 @@ STUB_ARGS = [
     # Indexing returns a Real for int indices and a RealSubmatrix otherwise
     "--disable-error-code",
     "overload-overlap",
+    # bounds() has an overload for each combination of argument types, which is
+    # too many for the overlap check
+    "--disable-error-code",
+    "performance-limit",
     # The bindings have int overloads alongside float ones so ints dispatch
     # without a conversion pass, but type checkers promote int to float
     "--disable-error-code",
