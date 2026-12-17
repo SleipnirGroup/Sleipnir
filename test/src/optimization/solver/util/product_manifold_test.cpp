@@ -4,6 +4,8 @@
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
+#include <sleipnir/optimization/manifold/so2_manifold.hpp>
+#include <sleipnir/optimization/manifold/so3_manifold.hpp>
 #include <sleipnir/optimization/manifold/sphere_manifold.hpp>
 #include <sleipnir/optimization/solver/util/product_manifold.hpp>
 
@@ -12,21 +14,24 @@
 
 namespace {
 
-/// Returns a product manifold of Euclidean, sphere S², Euclidean, sphere S¹,
-/// and Euclidean segments.
+/// Returns a product manifold of Euclidean, sphere S², Euclidean, SO(3), sphere
+/// S¹, and SO(2) segments.
 ///
 /// @tparam T Scalar type.
 /// @return The product manifold.
 template <typename T>
 slp::ProductManifold<T> make_manifold() {
   static constexpr slp::SphereManifold<T> sphere;
+  static constexpr slp::SO2Manifold<T> so2;
+  static constexpr slp::SO3Manifold<T> so3;
 
   slp::ProductManifold<T> manifold;
   manifold.append_euclidean(1);
   manifold.append(sphere, 3);
-  manifold.append_euclidean(6);
-  manifold.append(sphere, 2);
   manifold.append_euclidean(2);
+  manifold.append(so3);
+  manifold.append(sphere, 2);
+  manifold.append(so2);
   return manifold;
 }
 
@@ -59,8 +64,8 @@ TEMPLATE_TEST_CASE("ProductManifold - Dimensions", "[Manifold]", SCALAR_TYPES) {
   auto manifold = make_manifold<T>();
   CHECK(manifold.ambient_dimension() == 14);
 
-  // 14 − (3 − 2) − (2 − 1)
-  CHECK(manifold.tangent_dimension() == 12);
+  // 14 − (3 − 2) − (4 − 3) − (2 − 1) − (2 − 1)
+  CHECK(manifold.tangent_dimension() == 10);
 }
 
 TEMPLATE_TEST_CASE("ProductManifold - Retraction stays on manifold",
@@ -70,8 +75,8 @@ TEMPLATE_TEST_CASE("ProductManifold - Retraction stays on manifold",
   auto manifold = make_manifold<T>();
   auto x = make_point<T>();
 
-  Eigen::VectorX<T> p{{T(1), T(2), T(-3), T(0.5), T(-1), T(4), T(0.25), T(-2),
-                       T(3), T(0.7), T(-0.4), T(1.2)}};
+  Eigen::VectorX<T> p{
+      {T(1), T(2), T(-3), T(0.5), T(-1), T(4), T(0.25), T(-2), T(3), T(0.7)}};
 
   Eigen::VectorX<T> result = manifold.retraction(x, T(0.5), p);
 
@@ -79,11 +84,11 @@ TEMPLATE_TEST_CASE("ProductManifold - Retraction stays on manifold",
   CHECK(result[0] == x[0] + T(0.5) * p[0]);
   CHECK(result[4] == x[4] + T(0.5) * p[3]);
   CHECK(result[5] == x[5] + T(0.5) * p[4]);
-  CHECK(result[9] == x[9] + T(0.5) * p[8]);
-  CHECK(result[12] == x[12] + T(0.5) * p[10]);
 
   CHECK_THAT(result.segment(1, 3).norm(), WithinAbs(T(1), T(1e-6)));
+  CHECK_THAT(result.segment(6, 4).norm(), WithinAbs(T(1), T(1e-6)));
   CHECK_THAT(result.segment(10, 2).norm(), WithinAbs(T(1), T(1e-6)));
+  CHECK_THAT(result.segment(12, 2).norm(), WithinAbs(T(1), T(1e-6)));
 
   // Zero step leaves x unchanged
   result = manifold.retraction(x, T(0), p);
@@ -99,7 +104,7 @@ TEMPLATE_TEST_CASE("ProductManifold - Log inverts retraction", "[Manifold]",
   auto x = make_point<T>();
 
   Eigen::VectorX<T> p{{T(1), T(0.2), T(-0.3), T(0.5), T(-1), T(0.4), T(0.25),
-                       T(-0.2), T(0.3), T(0.7), T(-0.4), T(1.2)}};
+                       T(-0.2), T(0.3), T(0.7)}};
 
   Eigen::VectorX<T> y = manifold.retraction(x, T(1), p);
   Eigen::VectorX<T> log_y = manifold.log(x, y);

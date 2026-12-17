@@ -80,12 +80,19 @@ Real<Scalar> atan2_over_norm(const Real<Scalar>& n_sq, const Real<Scalar>& w) {
 
 }  // namespace detail
 
+template <typename Scalar>
+class Rotation2;
+
+template <typename Scalar>
+class Rotation3;
+
 /// A unit-length column vector of autodiff expressions.
 ///
 /// UnitVectors are created by Problem::unit_vector_decision_variable(n), which
 /// keeps them on the unit sphere during the solve, from constant Eigen vectors,
-/// and by operations that preserve unit length, like negation. Operations that
-/// don't preserve unit length, like addition and scaling, return a RealVector.
+/// and by operations that preserve unit length, like negation and rotation.
+/// Operations that don't preserve unit length, like addition and scaling,
+/// return a RealVector.
 ///
 /// Elements are read-only. A UnitVector converts implicitly to a RealVector or
 /// RealMatrix for use in general expressions.
@@ -250,6 +257,15 @@ class UnitVector : public SleipnirBase {
   // normalizing
   template <typename S>
   friend UnitVector<S> operator-(const UnitVector<S>& v);
+
+  // Rotating a unit vector keeps it unit-length, so it's wrapped without
+  // normalizing
+  template <typename S>
+  friend UnitVector<S> operator*(const Rotation2<S>& lhs,
+                                 const UnitVector<S>& rhs);
+  template <typename S>
+  friend UnitVector<S> operator*(const Rotation3<S>& lhs,
+                                 const UnitVector<S>& rhs);
 
   explicit UnitVector(RealVector<Scalar> storage)
       : m_storage{std::move(storage)} {}

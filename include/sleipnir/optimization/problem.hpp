@@ -27,9 +27,13 @@
 #include "sleipnir/autodiff/jacobian.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
+#include "sleipnir/autodiff/rotation2.hpp"
+#include "sleipnir/autodiff/rotation3.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
 #include "sleipnir/optimization/manifold/manifold.hpp"
 #include "sleipnir/optimization/manifold/manifold_point.hpp"
+#include "sleipnir/optimization/manifold/so2_manifold.hpp"
+#include "sleipnir/optimization/manifold/so3_manifold.hpp"
 #include "sleipnir/optimization/manifold/sphere_manifold.hpp"
 #include "sleipnir/optimization/solver/control_flow.hpp"
 #include "sleipnir/optimization/solver/exit_status.hpp"
@@ -308,6 +312,52 @@ class Problem {
   [[nodiscard]]
   UnitVector<Scalar> unit_vector_parameter(int rows) {
     return manifold_parameter(SphereManifold<Scalar>{}, rows);
+  }
+
+  /// Creates a 2D rotation decision variable in the optimization problem.
+  ///
+  /// 2D rotation decision variables have an initial value of zero radians.
+  ///
+  /// @return A 2D rotation of decision variables in the optimization problem.
+  [[nodiscard]]
+  Rotation2<Scalar> rotation2_decision_variable() {
+    return manifold_decision_variable(SO2Manifold<Scalar>{});
+  }
+
+  /// Creates a 2D rotation parameter in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// 2D rotation parameters have an initial value of zero radians.
+  ///
+  /// @return A 2D rotation of parameters in the optimization problem.
+  [[nodiscard]]
+  Rotation2<Scalar> rotation2_parameter() {
+    return manifold_parameter(SO2Manifold<Scalar>{});
+  }
+
+  /// Creates a 3D rotation decision variable in the optimization problem.
+  ///
+  /// 3D rotation decision variables have an initial value of the identity.
+  ///
+  /// @return A 3D rotation of decision variables in the optimization problem.
+  [[nodiscard]]
+  Rotation3<Scalar> rotation3_decision_variable() {
+    return manifold_decision_variable(SO3Manifold<Scalar>{});
+  }
+
+  /// Creates a 3D rotation parameter in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// 3D rotation parameters have an initial value of the identity.
+  ///
+  /// @return A 3D rotation of parameters in the optimization problem.
+  [[nodiscard]]
+  Rotation3<Scalar> rotation3_parameter() {
+    return manifold_parameter(SO3Manifold<Scalar>{});
   }
 
   /// Creates a decision variable on a manifold in the optimization problem.
