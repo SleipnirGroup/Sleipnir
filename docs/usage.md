@@ -451,29 +451,34 @@ Store common subexpressions in intermediate variables and reuse them instead of 
 
 ### Minimum-time problems
 
-The obvious problem formulation for minimum-time problems uses one dt shared across all timesteps.
+Make the total time t_f a decision variable, divide it evenly across the timesteps, and minimize t_f.
 
 <div class="lang-cpp">
 
 ```cpp
 constexpr int N = 100;
-constexpr double T_max = 5.0;
+constexpr double t_max = 5.0;
 
 slp::Problem<double> problem;
 
 auto x = problem.real_decision_variable(N + 1);
 auto v = problem.real_decision_variable(N);
 
-auto dt = problem.real_decision_variable();
-dt.set_value(T_max / N);
-problem.subject_to(dt > 0);
-problem.subject_to(dt < T_max / N);
+auto t_f = problem.real_decision_variable();
+t_f.set_value(t_max);
+problem.subject_to(t_f > 0);
+problem.subject_to(t_f < t_max);
+auto dt = t_f / N;
 
 for (int k = 0; k < N; ++k) {
   problem.subject_to(x[k + 1] == x[k] + v[k] * dt);
 }
 
-problem.minimize(dt);
+problem.subject_to(x[0] == 0.0);
+problem.subject_to(x[N] == 1.0);
+problem.subject_to(slp::bounds(-1.0, v, 1.0));
+
+problem.minimize(t_f);
 
 problem.solve();
 ```
@@ -482,91 +487,38 @@ problem.solve();
 <div class="lang-py">
 
 ```py
-from sleipnir.optimization import Problem
+from sleipnir.optimization import Problem, bounds
 
 N = 100
-T_max = 5.0
+t_max = 5.0
 
 problem = Problem()
 
 x = problem.real_decision_variable(N + 1)
 v = problem.real_decision_variable(N)
 
-dt = problem.real_decision_variable()
-dt.set_value(T_max / N)
-problem.subject_to(dt > 0)
-problem.subject_to(dt < T_max / N)
+t_f = problem.real_decision_variable()
+t_f.set_value(t_max)
+problem.subject_to(t_f > 0)
+problem.subject_to(t_f < t_max)
+dt = t_f / N
 
 for k in range(N):
     problem.subject_to(x[k + 1] == x[k] + v[k] * dt)
 
-problem.minimize(dt)
+problem.subject_to(x[0] == 0.0)
+problem.subject_to(x[N] == 1.0)
+problem.subject_to(bounds(-1.0, v, 1.0))
+
+problem.minimize(t_f)
 
 problem.solve()
 ```
 
 </div>
-The nonzero initial value for dt avoids a degenerate case, and the upper bound prevents the solver exploiting discretization artifacts.
 
-This formulation can have feasibility issues though per section 15.3 "Elimination of variables" of "Numerical Optimization, 2nd Ed.". Instead, we recommend using a separate dt for each timestep, with them all equality-constrained.
+The nonzero initial value for t_f avoids a degenerate case, and the upper bound prevents the solver exploiting discretization artifacts.
 
-<div class="lang-cpp">
+A separate dt for each timestep with equality constraints between them also works, as long as the cost is their sum. Choreo uses this to give each segment of a multi-waypoint trajectory its own timestep.
 
-```cpp
-constexpr int N = 100;
-constexpr double T_max = 5.0;
-
-slp::Problem<double> problem;
-
-auto x = problem.real_decision_variable(N + 1);
-auto v = problem.real_decision_variable(N);
-
-auto dt = problem.real_decision_variable(N);
-problem.subject_to(dt > 0);
-problem.subject_to(dt < T_max / N);
-for (int k = 0; k < N - 1; ++k) {
-  problem.subject_to(dt[k] == dt[k + 1]);
-}
-
-slp::Real<double> T = 0.0;
-for (int k = 0; k < N; ++k) {
-  dt[k].set_value(T_max / N);
-  problem.subject_to(x[k + 1] == x[k] + v[k] * dt[k]);
-  T += dt[k];
-}
-
-problem.minimize(T);
-
-problem.solve();
-```
-
-</div>
-<div class="lang-py">
-
-```py
-from sleipnir.optimization import Problem
-
-N = 100
-T_max = 5.0
-
-problem = Problem()
-
-x = problem.real_decision_variable(N + 1)
-v = problem.real_decision_variable(N)
-
-dt = problem.real_decision_variable(N)
-problem.subject_to(dt > 0)
-problem.subject_to(dt < T_max / N)
-for k in range(N - 1):
-    problem.subject_to(dt[k] == dt[k + 1])
-
-for k in range(N):
-    dt[k].set_value(T_max / N)
-    problem.subject_to(x[k + 1] == x[k] + v[k] * dt[k])
-
-problem.minimize(sum(dt))
-
-problem.solve()
-```
-
-</div>
+Don't use a single dt variable. With cost N·dt, dt is poorly scaled and can fail. With cost dt, the cost shrinks by N, so the solver's absolute tolerance stops it before the optimum.
