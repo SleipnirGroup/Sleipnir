@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <functional>
 #include <iterator>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <utility>
@@ -589,11 +588,11 @@ class Problem {
 
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
     // Sparsity pattern files written when spy flag is set
-    std::unique_ptr<Spy<Scalar>> H_spy;
+    std::optional<Spy<Scalar>> H_spy;
 
     if (spy) {
-      H_spy = std::make_unique<Spy<Scalar>>(
-          "H.spy", "Hessian", "Decision variables", "Decision variables");
+      H_spy.emplace("H.spy", "Hessian", "Decision variables",
+                    "Decision variables");
       iteration_callbacks.push_back([&](const IterationInfo<Scalar>& info) {
         H_spy->add(info.H);
         return ControlFlow::CONTINUE;
@@ -686,15 +685,14 @@ class Problem {
 
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
     // Sparsity pattern files written when spy flag is set
-    std::unique_ptr<Spy<Scalar>> H_spy;
-    std::unique_ptr<Spy<Scalar>> A_e_spy;
+    std::optional<Spy<Scalar>> H_spy;
+    std::optional<Spy<Scalar>> A_e_spy;
 
     if (spy) {
-      H_spy = std::make_unique<Spy<Scalar>>(
-          "H.spy", "Hessian", "Decision variables", "Decision variables");
-      A_e_spy = std::make_unique<Spy<Scalar>>(
-          "A_e.spy", "Equality constraint Jacobian", "Constraints",
-          "Decision variables");
+      H_spy.emplace("H.spy", "Hessian", "Decision variables",
+                    "Decision variables");
+      A_e_spy.emplace("A_e.spy", "Equality constraint Jacobian", "Constraints",
+                      "Decision variables");
       iteration_callbacks.push_back([&](const IterationInfo<Scalar>& info) {
         H_spy->add(info.H);
         A_e_spy->add(info.A_e);
@@ -812,19 +810,17 @@ class Problem {
 
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
     // Sparsity pattern files written when spy flag is set
-    std::unique_ptr<Spy<Scalar>> H_spy;
-    std::unique_ptr<Spy<Scalar>> A_e_spy;
-    std::unique_ptr<Spy<Scalar>> A_i_spy;
+    std::optional<Spy<Scalar>> H_spy;
+    std::optional<Spy<Scalar>> A_e_spy;
+    std::optional<Spy<Scalar>> A_i_spy;
 
     if (spy) {
-      H_spy = std::make_unique<Spy<Scalar>>(
-          "H.spy", "Hessian", "Decision variables", "Decision variables");
-      A_e_spy = std::make_unique<Spy<Scalar>>(
-          "A_e.spy", "Equality constraint Jacobian", "Constraints",
-          "Decision variables");
-      A_i_spy = std::make_unique<Spy<Scalar>>(
-          "A_i.spy", "Inequality constraint Jacobian", "Constraints",
-          "Decision variables");
+      H_spy.emplace("H.spy", "Hessian", "Decision variables",
+                    "Decision variables");
+      A_e_spy.emplace("A_e.spy", "Equality constraint Jacobian", "Constraints",
+                      "Decision variables");
+      A_i_spy.emplace("A_i.spy", "Inequality constraint Jacobian",
+                      "Constraints", "Decision variables");
       iteration_callbacks.push_back([&](const IterationInfo<Scalar>& info) {
         H_spy->add(info.H);
         A_e_spy->add(info.A_e);
