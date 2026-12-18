@@ -17,85 +17,85 @@ class function_ref;
 template <class R, class... Args>
 class function_ref<R(Args...)> {
  public:
-  constexpr function_ref() noexcept = delete;
+  /// Constructs a `function_ref` referring to the function `f`.
+  ///
+  /// @tparam F Function type.
+  /// @param f Function to which to refer.
+  template <class F>
+    requires(std::is_function_v<F> && std::is_invocable_r_v<R, F*, Args...>)
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  function_ref(F* f) noexcept
+      : storage_{.function = reinterpret_cast<void (*)()>(f)},
+        callback_{[](Storage storage, Args... args) -> R {
+          return std::invoke_r<R>(reinterpret_cast<F*>(storage.function),
+                                  std::forward<Args>(args)...);
+        }} {}
+
+  /// Constructs a `function_ref` referring to the callable `f`.
+  ///
+  /// @tparam F Callable type.
+  /// @param f Callable to which to refer.
+  template <class F>
+    requires(!std::is_same_v<std::remove_cvref_t<F>, function_ref> &&
+             !std::is_member_pointer_v<std::remove_reference_t<F>> &&
+             std::is_invocable_r_v<R, std::remove_reference_t<F>&, Args...>)
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  constexpr function_ref(F&& f) noexcept
+      : callback_{[](Storage storage, Args... args) -> R {
+          using T = std::remove_reference_t<F>;
+          if constexpr (std::is_function_v<T>) {
+            return std::invoke_r<R>(reinterpret_cast<T*>(storage.function),
+                                    std::forward<Args>(args)...);
+          } else {
+            return std::invoke_r<R>(*static_cast<T*>(storage.object),
+                                    std::forward<Args>(args)...);
+          }
+        }} {
+    if constexpr (std::is_function_v<std::remove_reference_t<F>>) {
+      storage_.function = reinterpret_cast<void (*)()>(f);
+    } else {
+      storage_.object = const_cast<void*>(
+          static_cast<const volatile void*>(std::addressof(f)));
+    }
+  }
 
   /// Creates a `function_ref` which refers to the same callable as `rhs`.
   ///
   /// @param rhs Other `function_ref`.
-  constexpr function_ref(const function_ref<R(Args...)>& rhs) noexcept =
-      default;
-
-  /// Constructs a `function_ref` referring to `f`.
-  ///
-  /// @tparam F Callable type.
-  /// @param f Callable to which to refer.
-  template <typename F>
-    requires(!std::is_same_v<std::decay_t<F>, function_ref> &&
-             std::is_invocable_r_v<R, F&&, Args...>)
-  // NOLINTNEXTLINE(google-explicit-constructor)
-  constexpr function_ref(F&& f) noexcept
-      : obj_(const_cast<void*>(
-            reinterpret_cast<const void*>(std::addressof(f)))) {
-    callback_ = [](void* obj, Args... args) -> R {
-      return std::invoke(
-          *reinterpret_cast<typename std::add_pointer<F>::type>(obj),
-          std::forward<Args>(args)...);
-    };
-  }
+  constexpr function_ref(const function_ref& rhs) noexcept = default;
 
   /// Makes `*this` refer to the same callable as `rhs`.
   ///
   /// @param rhs Other `function_ref`.
   /// @return `*this`
-  constexpr function_ref<R(Args...)>& operator=(
-      const function_ref<R(Args...)>& rhs) noexcept = default;
+  constexpr function_ref& operator=(const function_ref& rhs) noexcept = default;
 
-  /// Makes `*this` refer to `f`.
-  ///
-  /// @param f Callable to which to refer.
-  /// @return `*this`
-  template <typename F>
-    requires std::is_invocable_r_v<R, F&&, Args...>
-  constexpr function_ref<R(Args...)>& operator=(F&& f) noexcept {
-    obj_ = reinterpret_cast<void*>(std::addressof(f));
-    callback_ = [](void* obj, Args... args) {
-      return std::invoke(
-          *reinterpret_cast<typename std::add_pointer<F>::type>(obj),
-          std::forward<Args>(args)...);
-    };
+  /// Assignment from a callable other than a `function_ref` or function
+  /// pointer is deleted.
+  template <class T>
+    requires(!std::is_same_v<T, function_ref> && !std::is_pointer_v<T>)
+  function_ref& operator=(T) = delete;
 
-    return *this;
-  }
-
-  /// Swaps the referred callables of `*this` and `rhs`.
-  ///
-  /// @param rhs Other `function_ref`.
-  constexpr void swap(function_ref<R(Args...)>& rhs) noexcept {
-    std::swap(obj_, rhs.obj_);
-    std::swap(callback_, rhs.callback_);
-  }
-
-  /// Calls the stored callable with the given arguments.
+  /// Calls the referred callable with the given arguments.
   ///
   /// @param args The arguments.
   /// @return The return value of the callable.
   R operator()(Args... args) const {
-    return callback_(obj_, std::forward<Args>(args)...);
+    return callback_(storage_, std::forward<Args>(args)...);
   }
 
  private:
-  void* obj_ = nullptr;
-  R (*callback_)(void*, Args...) = nullptr;
+  union Storage {
+    void* object;
+    void (*function)();
+  };
+
+  Storage storage_;
+  R (*callback_)(Storage, Args...);
 };
 
-/// Swaps the referred callables of `lhs` and `rhs`.
-template <typename R, typename... Args>
-constexpr void swap(function_ref<R(Args...)>& lhs,
-                    function_ref<R(Args...)>& rhs) noexcept {
-  lhs.swap(rhs);
-}
-
-template <typename R, typename... Args>
-function_ref(R (*)(Args...)) -> function_ref<R(Args...)>;
+template <class F>
+  requires std::is_function_v<F>
+function_ref(F*) -> function_ref<F>;
 
 }  // namespace slp
