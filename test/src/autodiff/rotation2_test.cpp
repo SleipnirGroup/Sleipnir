@@ -97,6 +97,33 @@ TEMPLATE_TEST_CASE("Rotation2 - Operations", "[Rotation2]", SCALAR_TYPES) {
   CHECK_THAT(rotated_p.value(), WithinAbs(rotated_p_expected, tolerance));
 }
 
+TEMPLATE_TEST_CASE("Rotation2 - Equality constraint", "[Rotation2]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T tolerance(1e-5);
+
+  // The constraint is the relative angle, even across ±π
+  slp::Rotation2 z1{T(3)};
+  slp::Rotation2 z2{T(-3)};
+  auto c = z1 == z2;
+  REQUIRE(c.constraints.size() == 1);
+  CHECK_THAT(c.constraints[0].value(),
+             WithinAbs(T(6) - T(2 * std::numbers::pi), tolerance));
+}
+
+TEMPLATE_TEST_CASE("Rotation2 - relative_to()", "[Rotation2]", SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T tolerance(1e-5);
+
+  // The relative angle wraps only when the rotations are opposite
+  slp::Rotation2 z1{T(3)};
+  slp::Rotation2 z2{T(-3)};
+  CHECK_THAT(z1.relative_to(z2).value(),
+             WithinAbs(T(6) - T(2 * std::numbers::pi), tolerance));
+}
+
 TEMPLATE_TEST_CASE("Rotation2 - angle() gradient", "[Rotation2]",
                    SCALAR_TYPES) {
   using T = TestType;
@@ -115,4 +142,30 @@ TEMPLATE_TEST_CASE("Rotation2 - angle() gradient", "[Rotation2]",
     CHECK_THAT(Eigen::VectorX<T>{g.value()},
                WithinAbs(expected, rounding_tolerance<T>(5)));
   }
+}
+
+TEMPLATE_TEST_CASE("Rotation2 - Constructor from a Real angle", "[Rotation2]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  using std::cos;
+  using std::sin;
+
+  slp::Problem<T> problem;
+  auto θ = problem.real_decision_variable();
+  θ.set_value(T(2.5));
+  slp::Rotation2 z{θ};
+
+  constexpr T tolerance(1e-6);
+  CHECK_THAT(z.value(), WithinAbs(T(2.5), tolerance));
+  CHECK_THAT(z.angle().value(), WithinAbs(T(2.5), tolerance));
+
+  // The rotation depends on θ
+  θ.set_value(T(-1));
+  CHECK_THAT(z.value(), WithinAbs(T(-1), tolerance));
+  slp::Real<T> c = z.cos();
+  CHECK_THAT(c.value(), WithinAbs(cos(T(-1)), tolerance));
+
+  // Constants still use the Scalar constructor
+  CHECK_THAT(slp::Rotation2{T(0.5)}.value(), WithinAbs(T(0.5), tolerance));
 }

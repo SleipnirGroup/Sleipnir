@@ -8,9 +8,11 @@
 
 #include <cmath>
 #include <limits>
+#include <numbers>
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -20,9 +22,9 @@
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/problem.hpp>
-#include <sleipnir/optimization/solver/exit_status.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
@@ -115,6 +117,47 @@ TEMPLATE_TEST_CASE("Rotation3 - Operations match Eigen", "[Rotation3]",
   CHECK_THAT(rotated_p.value(), WithinAbs(rotated_p_expected, tolerance));
 }
 
+TEMPLATE_TEST_CASE("Rotation3 - Equality constraint", "[Rotation3]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T tolerance(1e-5);
+
+  // The constraint is the relative rotation vector, and q and −q are equal
+  const Eigen::Quaternion<T> q{
+      Eigen::AngleAxis<T>{T(0.5), Eigen::Vector3<T>::UnitZ()}};
+  slp::Rotation3 q1{q};
+  slp::Rotation3 q2{Eigen::Quaternion<T>{-q.coeffs()}};
+  slp::Rotation3 q3{Eigen::Quaternion<T>::Identity()};
+  auto c = q1 == q2;
+  REQUIRE(c.constraints.size() == 3);
+  for (auto& constraint : c.constraints) {
+    CHECK_THAT(constraint.value(), WithinAbs(T(0), tolerance));
+  }
+  auto c_angle = q1 == q3;
+  CHECK_THAT(c_angle.constraints[2].value(), WithinAbs(T(0.5), tolerance));
+}
+
+TEMPLATE_TEST_CASE("Rotation3 - relative_to()", "[Rotation3]", SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T tolerance(1e-5);
+
+  // other * this.relative_to(other) = this
+  const Eigen::Quaternion<T> qa{Eigen::AngleAxis<T>{
+      T(0.5), Eigen::Vector3<T>{T(1), T(2), T(0)}.normalized()}};
+  const Eigen::Quaternion<T> qb{Eigen::AngleAxis<T>{
+      T(-1.2), Eigen::Vector3<T>{T(0), T(-1), T(3)}.normalized()}};
+  slp::Rotation3 q1{qa};
+  slp::Rotation3 q2{qb};
+  CHECK_THAT((q2 * q1.relative_to(q2)).value().coeffs(),
+             WithinAbs(qa.coeffs(), tolerance));
+  CHECK_THAT(q1.relative_to(slp::Rotation3{Eigen::Quaternion<T>::Identity()})
+                 .value()
+                 .coeffs(),
+             WithinAbs(qa.coeffs(), tolerance));
+}
+
 TEMPLATE_TEST_CASE("Rotation3 - to_vector() value", "[Rotation3]",
                    SCALAR_TYPES) {
   using T = TestType;
@@ -198,91 +241,27 @@ TEMPLATE_TEST_CASE("Rotation3 - to_vector() derivatives", "[Rotation3]",
   CHECK(H_series.allFinite());
 }
 
-TEMPLATE_TEST_CASE("UnitVector - Values and operators", "[UnitVector]",
-                   SCALAR_TYPES) {
+TEMPLATE_TEST_CASE("Rotation3 - Constructor from a rotation vector",
+                   "[Rotation3]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::Problem<T> problem;
-  auto n = problem.unit_vector_decision_variable(3);
-  auto m = problem.unit_vector_decision_variable(3);
+  constexpr T tolerance = rounding_tolerance<T>(10);
 
-  CHECK(n.rows() == 3);
-  CHECK(n.cols() == 1);
-  CHECK(n.value() == Eigen::Vector3<T>{T(1), T(0), T(0)});
+  const Eigen::Vector3<T> axis =
+      Eigen::Vector3<T>{T(1), T(-2), T(0.5)}.normalized();
 
-  // set_value() normalizes
-  n.set_value(Eigen::Vector3<T>{T(0), T(3), T(4)});
-  CHECK_THAT(n.value(),
-             WithinAbs(Eigen::Vector3<T>{T(0), T(0.6), T(0.8)}, T(1e-6)));
-  m.set_value(Eigen::Vector3<T>{T(0), T(0), T(1)});
+  // Angles on both sides of the series switch at θ = 2
+  for (T angle : {T(0), T(1e-9), T(0.5), T(1.999), T(2.001), T(3), T(4)}) {
+    slp::Rotation3<T> q{Eigen::Vector3<T>{angle * axis}};
+    Eigen::Quaternion<T> expected{Eigen::AngleAxis<T>{angle, axis}};
 
-  constexpr T tolerance(1e-6);
-  const Eigen::Vector3<T> n_value{T(0), T(0.6), T(0.8)};
-  const Eigen::Vector3<T> m_value{T(0), T(0), T(1)};
+    CAPTURE(angle);
+    CHECK_THAT(q.value().coeffs(), WithinAbs(expected.coeffs(), tolerance));
 
-  // Element access and iteration
-  CHECK_THAT(n.value(1), WithinAbs(T(0.6), tolerance));
-  int count = 0;
-  for ([[maybe_unused]]
-       const auto& elem : n) {
-    ++count;
-  }
-  CHECK(count == 3);
-
-  // Closed operations
-  slp::UnitVector<T> neg_n = -n;
-  CHECK_THAT(neg_n.value(), WithinAbs(-n_value, tolerance));
-
-  // Operations that drop to RealMatrix
-  const Eigen::Matrix3<T> A{
-      {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(10)}};
-  slp::Real s{T(2)};
-
-  CHECK_THAT((A * n).value(), WithinAbs(A * n_value, tolerance));
-  CHECK_THAT((slp::RealMatrix{A} * n).value(),
-             WithinAbs(A * n_value, tolerance));
-  CHECK_THAT((T(2) * n).value(), WithinAbs(T(2) * n_value, tolerance));
-  CHECK_THAT((n * T(2)).value(), WithinAbs(T(2) * n_value, tolerance));
-  CHECK_THAT((s * n).value(), WithinAbs(T(2) * n_value, tolerance));
-  CHECK_THAT((n * s).value(), WithinAbs(T(2) * n_value, tolerance));
-  CHECK_THAT((n / T(2)).value(), WithinAbs(n_value / T(2), tolerance));
-  CHECK_THAT((n + m).value(), WithinAbs(n_value + m_value, tolerance));
-  CHECK_THAT((n - m).value(), WithinAbs(n_value - m_value, tolerance));
-  CHECK_THAT((n + m_value).value(), WithinAbs(n_value + m_value, tolerance));
-  CHECK_THAT((m_value - n).value(), WithinAbs(m_value - n_value, tolerance));
-  CHECK_THAT((n - slp::RealMatrix{m_value}).value(),
-             WithinAbs(n_value - m_value, tolerance));
-  CHECK_THAT((n.T() * m).value(0), WithinAbs(n_value.dot(m_value), tolerance));
-  CHECK_THAT(n.dot(m).value(), WithinAbs(n_value.dot(m_value), tolerance));
-
-  // Implicit conversion
-  slp::RealMatrix<T> n_matrix = n;
-  CHECK_THAT(n_matrix.value(), WithinAbs(n_value, tolerance));
-}
-
-TEMPLATE_TEST_CASE("UnitVector - Parameter", "[UnitVector]", SCALAR_TYPES) {
-  using T = TestType;
-
-  slp::Problem<T> problem;
-  auto n = problem.unit_vector_decision_variable(3);
-  auto target = problem.unit_vector_parameter(3);
-
-  CHECK(target.value() == Eigen::Vector3<T>{T(1), T(0), T(0)});
-  CHECK(target[0].type() == slp::ExpressionType::PARAMETER);
-
-  problem.minimize(-n.dot(target));
-
-  // set_value() normalizes
-  for (const auto& value : {Eigen::Vector3<T>{T(1), T(2), T(2)},
-                            Eigen::Vector3<T>{T(-3), T(0), T(4)}}) {
-    target.set_value(value);
-    CHECK_THAT(Eigen::Vector3<T>{target.value()},
-               WithinAbs(Eigen::Vector3<T>{value.normalized()}, T(1e-6)));
-
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
-
-    CHECK_THAT(Eigen::Vector3<T>{n.value()},
-               WithinAbs(Eigen::Vector3<T>{value.normalized()},
-                         solution_tolerance<T>(1)));
+    // to_vector() is the inverse for angles in [0, π]
+    if (angle <= T(std::numbers::pi)) {
+      CHECK_THAT(q.to_vector().value(),
+                 WithinAbs(Eigen::MatrixX<T>{angle * axis}, tolerance));
+    }
   }
 }

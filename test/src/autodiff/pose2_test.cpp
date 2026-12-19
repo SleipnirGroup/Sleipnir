@@ -119,6 +119,25 @@ TEMPLATE_TEST_CASE("Pose2 - Operations", "[Pose2]", SCALAR_TYPES) {
   CHECK_THAT((pose1 * p).value(), WithinAbs(expected, tolerance));
 }
 
+TEMPLATE_TEST_CASE("Pose2 - Equality constraint", "[Pose2]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Pose2 pose{Eigen::Vector2<T>{T(1), T(2)}, T(0.5)};
+  CHECK((pose == pose).constraints.size() == 3);
+}
+
+TEMPLATE_TEST_CASE("Pose2 - relative_to()", "[Pose2]", SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T tolerance(1e-5);
+
+  // other * this.relative_to(other) = this
+  slp::Pose2 pose1{Eigen::Vector2<T>{T(1), T(2)}, T(0.5)};
+  slp::Pose2 pose2{Eigen::Vector2<T>{T(-3), T(1)}, T(2.5)};
+  CHECK_THAT((pose2 * pose1.relative_to(pose2)).to_matrix().value(),
+             WithinAbs(pose1.to_matrix().value(), tolerance));
+}
+
 TEMPLATE_TEST_CASE("Pose2 - Deduction from Eigen", "[Pose2]", SCALAR_TYPES) {
   using T = TestType;
 

@@ -90,6 +90,31 @@ TEMPLATE_TEST_CASE("Pose3 - Operations", "[Pose3]", SCALAR_TYPES) {
   CHECK_THAT((pose1 * p).value(), WithinAbs(expected, tolerance));
 }
 
+TEMPLATE_TEST_CASE("Pose3 - Equality constraint", "[Pose3]", SCALAR_TYPES) {
+  using T = TestType;
+
+  const Eigen::Quaternion<T> q{
+      Eigen::AngleAxis<T>{T(0.5), Eigen::Vector3<T>::UnitZ()}};
+  slp::Pose3 pose{Eigen::Vector3<T>{T(1), T(2), T(3)}, q};
+  CHECK((pose == pose).constraints.size() == 6);
+}
+
+TEMPLATE_TEST_CASE("Pose3 - relative_to()", "[Pose3]", SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T tolerance(1e-5);
+
+  // other * this.relative_to(other) = this
+  const Eigen::Quaternion<T> qa{Eigen::AngleAxis<T>{
+      T(0.5), Eigen::Vector3<T>{T(1), T(2), T(0)}.normalized()}};
+  const Eigen::Quaternion<T> qb{Eigen::AngleAxis<T>{
+      T(-1.2), Eigen::Vector3<T>{T(0), T(-1), T(3)}.normalized()}};
+  slp::Pose3 pose1{Eigen::Vector3<T>{T(1), T(2), T(3)}, qa};
+  slp::Pose3 pose2{Eigen::Vector3<T>{T(-3), T(1), T(0.5)}, qb};
+  CHECK_THAT((pose2 * pose1.relative_to(pose2)).to_matrix().value(),
+             WithinAbs(pose1.to_matrix().value(), tolerance));
+}
+
 TEMPLATE_TEST_CASE("Pose3 - Deduction from Eigen", "[Pose3]", SCALAR_TYPES) {
   using T = TestType;
 

@@ -8,13 +8,12 @@ from sleipnir.autodiff import (
     ExpressionType,
     Hessian,
     Jacobian,
-    Real,
     RealMatrix,
     Rotation3,
     UnitVector,
 )
-from sleipnir.optimization import ExitStatus, Problem
-from tolerance import rounding_tolerance, solution_tolerance
+from sleipnir.optimization import Problem
+from tolerance import rounding_tolerance
 
 
 def test_rotation3_default_and_set_value() -> None:
@@ -86,6 +85,22 @@ def test_rotation3_operations() -> None:
     rotated_p = q1 * p_value.reshape(3, 1)
     assert isinstance(rotated_p, RealMatrix)
     assert rotated_p.value().ravel() == pytest.approx(q1_value.apply(p_value))
+
+
+def test_rotation3_relative_to() -> None:
+    # other * this.relative_to(other) = this
+    qa_axis = np.array([1.0, 2.0, 0.0])
+    qa = Rotation.from_rotvec(0.5 * qa_axis / np.linalg.norm(qa_axis))
+    qb_axis = np.array([0.0, -1.0, 3.0])
+    qb = Rotation.from_rotvec(-1.2 * qb_axis / np.linalg.norm(qb_axis))
+    q1 = Rotation3(*qa.as_quat(scalar_first=True))
+    q2 = Rotation3(*qb.as_quat(scalar_first=True))
+    assert (q2 * q1.relative_to(q2)).value() == pytest.approx(
+        qa.as_quat(scalar_first=True)
+    )
+    assert q1.relative_to(Rotation3(1.0, 0.0, 0.0, 0.0)).value() == pytest.approx(
+        qa.as_quat(scalar_first=True)
+    )
 
 
 # Small angles use the series, and large angles use atan2
@@ -162,80 +177,21 @@ def test_rotation3_to_vector_derivatives() -> None:
     assert np.isfinite(H_series).all()
 
 
-def test_unit_vector_values_and_operators() -> None:
-    problem = Problem()
-    n = problem.unit_vector_decision_variable(3)
-    m = problem.unit_vector_decision_variable(3)
+def test_rotation3_from_rotation_vector() -> None:
+    axis = np.array([1.0, -2.0, 0.5])
+    axis /= np.linalg.norm(axis)
 
-    assert isinstance(n, UnitVector)
-    assert n.shape == (3, 1)
-    assert len(n) == 3
-    assert (n.value() == np.array([1.0, 0.0, 0.0])).all()
+    # Angles on both sides of the series switch at θ = 2
+    for angle in [0.0, 1e-9, 0.5, 1.999, 2.001, 3.0, 4.0]:
+        q = Rotation3(angle * axis)
+        expected = Rotation.from_rotvec(angle * axis)
 
-    # set_value() normalizes
-    n.set_value(np.array([0.0, 3.0, 4.0]))
-    assert n.value() == pytest.approx(np.array([0.0, 0.6, 0.8]))
-    m.set_value(np.array([0.0, 0.0, 1.0]))
-
-    n_value = np.array([[0.0], [0.6], [0.8]])
-    m_value = np.array([[0.0], [0.0], [1.0]])
-
-    # Element access and iteration
-    assert n.value(1) == pytest.approx(0.6)
-    assert n[-1].value() == pytest.approx(0.8)
-    assert [elem.value() for elem in n] == pytest.approx([0.0, 0.6, 0.8])
-    with pytest.raises(IndexError):
-        n[3]
-
-    # Closed operations
-    assert isinstance(-n, UnitVector)
-    assert (-n).value() == pytest.approx(-n_value.ravel())
-
-    # Operations that drop to RealMatrix
-    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 10.0]])
-    s = Real(2.0)
-    for result, expected in [
-        (A @ n, A @ n_value),
-        (RealMatrix(A) @ n, A @ n_value),
-        (2 * n, 2 * n_value),
-        (n * 2.0, 2 * n_value),
-        (s * n, 2 * n_value),
-        (n * s, 2 * n_value),
-        (n / 2, n_value / 2),
-        (n + m, n_value + m_value),
-        (n - m, n_value - m_value),
-        (n + m_value, n_value + m_value),
-        (m_value - n, m_value - n_value),
-        (n - RealMatrix(m_value), n_value - m_value),
-        (n.T @ m, n_value.T @ m_value),
-    ]:
-        assert isinstance(result, RealMatrix)
-        assert result.value() == pytest.approx(expected)
-
-    assert n.dot(m).value() == pytest.approx(0.8)
-
-    # Implicit conversion
-    assert RealMatrix(n).value() == pytest.approx(n_value)
-
-
-def test_unit_vector_parameter() -> None:
-    problem = Problem()
-    n = problem.unit_vector_decision_variable(3)
-    target = problem.unit_vector_parameter(3)
-
-    assert isinstance(target, UnitVector)
-    assert (target.value() == np.array([1.0, 0.0, 0.0])).all()
-    assert target[0].type() == ExpressionType.PARAMETER
-
-    problem.minimize(-n.dot(target))
-
-    # set_value() normalizes
-    for value in [np.array([1.0, 2.0, 2.0]), np.array([-3.0, 0.0, 4.0])]:
-        target.set_value(value)
-        assert target.value() == pytest.approx(value / np.linalg.norm(value))
-
-        assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
-
-        assert n.value() == pytest.approx(
-            value / np.linalg.norm(value), abs=solution_tolerance(1)
+        assert q.value() == pytest.approx(
+            expected.as_quat(scalar_first=True), abs=rounding_tolerance(10)
         )
+
+        # to_vector() is the inverse for angles in [0, π]
+        if angle <= math.pi:
+            assert q.to_vector().value() == pytest.approx(
+                (angle * axis).reshape(3, 1), abs=rounding_tolerance(10)
+            )

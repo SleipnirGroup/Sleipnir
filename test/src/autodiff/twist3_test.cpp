@@ -3,7 +3,6 @@
 #include <cmath>
 #include <concepts>
 #include <limits>
-#include <numbers>
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
@@ -16,38 +15,12 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/autodiff/twist3.hpp>
 #include <sleipnir/optimization/problem.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
 #include "tolerance.hpp"
-
-TEMPLATE_TEST_CASE("Rotation3 - Constructor from a rotation vector",
-                   "[Rotation3]", SCALAR_TYPES) {
-  using T = TestType;
-
-  constexpr T tolerance = rounding_tolerance<T>(10);
-
-  const Eigen::Vector3<T> axis =
-      Eigen::Vector3<T>{T(1), T(-2), T(0.5)}.normalized();
-
-  // Angles on both sides of the series switch at θ = 2
-  for (T angle : {T(0), T(1e-9), T(0.5), T(1.999), T(2.001), T(3), T(4)}) {
-    slp::Rotation3<T> q{Eigen::Vector3<T>{angle * axis}};
-    Eigen::Quaternion<T> expected{Eigen::AngleAxis<T>{angle, axis}};
-
-    CAPTURE(angle);
-    CHECK_THAT(q.value().coeffs(), WithinAbs(expected.coeffs(), tolerance));
-
-    // to_vector() is the inverse for angles in [0, π]
-    if (angle <= T(std::numbers::pi)) {
-      CHECK_THAT(q.to_vector().value(),
-                 WithinAbs(Eigen::MatrixX<T>{angle * axis}, tolerance));
-    }
-  }
-}
 
 TEMPLATE_TEST_CASE("Twist3 - exp() and log()", "[Twist3]", SCALAR_TYPES) {
   using T = TestType;
