@@ -16,6 +16,8 @@
 
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/rotation2.hpp>
+#include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/problem.hpp>
@@ -159,6 +161,12 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
   cls.def("unit_vector_decision_variable",
           &Problem<double>::unit_vector_decision_variable, "rows"_a,
           DOC(slp, Problem, unit_vector_decision_variable));
+  cls.def("rotation2_decision_variable",
+          &Problem<double>::rotation2_decision_variable,
+          DOC(slp, Problem, rotation2_decision_variable));
+  cls.def("rotation3_decision_variable",
+          &Problem<double>::rotation3_decision_variable,
+          DOC(slp, Problem, rotation3_decision_variable));
   cls.def(
       "manifold_decision_variable",
       [](Problem<double>& self, const Manifold<double>& manifold, int rows,
@@ -209,6 +217,10 @@ Precondition:
       "rows"_a, "cols"_a = 1, DOC(slp, Problem, complex_parameter, 3));
   cls.def("unit_vector_parameter", &Problem<double>::unit_vector_parameter,
           "rows"_a, DOC(slp, Problem, unit_vector_parameter));
+  cls.def("rotation2_parameter", &Problem<double>::rotation2_parameter,
+          DOC(slp, Problem, rotation2_parameter));
+  cls.def("rotation3_parameter", &Problem<double>::rotation3_parameter,
+          DOC(slp, Problem, rotation3_parameter));
   cls.def(
       "manifold_parameter",
       [](Problem<double>& self, const Manifold<double>& manifold, int rows,
