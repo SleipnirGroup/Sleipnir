@@ -78,7 +78,7 @@ class Problem {
 
   /// Creates a decision variable in the optimization problem.
   ///
-  /// Decision variables have an initial value of zero.
+  /// Real decision variables have an initial value of zero.
   ///
   /// @return A decision variable in the optimization problem.
   [[nodiscard]]
@@ -90,7 +90,7 @@ class Problem {
   /// Creates a column vector of decision variables in the optimization
   /// problem.
   ///
-  /// Decision variables have an initial value of zero.
+  /// Real decision variables have an initial value of zero.
   ///
   /// @param rows Number of vector rows.
   /// @return A column vector of decision variables in the optimization
@@ -102,7 +102,7 @@ class Problem {
 
   /// Creates a matrix of decision variables in the optimization problem.
   ///
-  /// Decision variables have an initial value of zero.
+  /// Real decision variables have an initial value of zero.
   ///
   /// @param rows Number of matrix rows.
   /// @param cols Number of matrix columns.
@@ -128,7 +128,7 @@ class Problem {
   /// A parameter is a constant whose value can be changed between solves with
   /// set_value(). Unlike constants, parameters aren't folded into expressions.
   ///
-  /// Parameters have an initial value of zero.
+  /// Real parameters have an initial value of zero.
   ///
   /// @return A parameter in the optimization problem.
   [[nodiscard]]
@@ -142,7 +142,7 @@ class Problem {
   /// A parameter is a constant whose value can be changed between solves with
   /// set_value(). Unlike constants, parameters aren't folded into expressions.
   ///
-  /// Parameters have an initial value of zero.
+  /// Real parameters have an initial value of zero.
   ///
   /// @param rows Number of vector rows.
   /// @return A column vector of parameters in the optimization problem.
@@ -156,7 +156,7 @@ class Problem {
   /// A parameter is a constant whose value can be changed between solves with
   /// set_value(). Unlike constants, parameters aren't folded into expressions.
   ///
-  /// Parameters have an initial value of zero.
+  /// Real parameters have an initial value of zero.
   ///
   /// @param rows Number of matrix rows.
   /// @param cols Number of matrix columns.
@@ -174,8 +174,7 @@ class Problem {
 
   /// Creates a complex decision variable in the optimization problem.
   ///
-  /// The real and imaginary parts are two real decision variables. Complex
-  /// decision variables have an initial value of zero.
+  /// Complex decision variables have an initial value of zero.
   ///
   /// @return A complex decision variable in the optimization problem.
   [[nodiscard]]
@@ -188,8 +187,7 @@ class Problem {
   /// Creates a column vector of complex decision variables in the
   /// optimization problem.
   ///
-  /// The real and imaginary parts of each entry are two real decision
-  /// variables. Complex decision variables have an initial value of zero.
+  /// Complex decision variables have an initial value of zero.
   ///
   /// @param rows Number of vector rows.
   /// @return A column vector of complex decision variables in the optimization
@@ -204,8 +202,7 @@ class Problem {
   /// Creates a matrix of complex decision variables in the optimization
   /// problem.
   ///
-  /// The real and imaginary parts of each entry are two real decision
-  /// variables. Complex decision variables have an initial value of zero.
+  /// Complex decision variables have an initial value of zero.
   ///
   /// @param rows Number of matrix rows.
   /// @param cols Number of matrix columns.

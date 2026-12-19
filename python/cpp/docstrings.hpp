@@ -2068,8 +2068,7 @@ constexpr char mkd_doc_slp_Problem_clear_callbacks[] = R"doc(Clears the register
 constexpr char mkd_doc_slp_Problem_complex_decision_variable[] =
 R"doc(Creates a complex decision variable in the optimization problem.
 
-The real and imaginary parts are two real decision variables. Complex
-decision variables have an initial value of zero.
+Complex decision variables have an initial value of zero.
 
 Returns:
     A complex decision variable in the optimization problem.
@@ -2080,8 +2079,7 @@ constexpr char mkd_doc_slp_Problem_complex_decision_variable_2[] =
 R"doc(Creates a column vector of complex decision variables in the
 optimization problem.
 
-The real and imaginary parts of each entry are two real decision
-variables. Complex decision variables have an initial value of zero.
+Complex decision variables have an initial value of zero.
 
 Args:
     rows: Number of vector rows.
@@ -2096,8 +2094,7 @@ constexpr char mkd_doc_slp_Problem_complex_decision_variable_3[] =
 R"doc(Creates a matrix of complex decision variables in the optimization
 problem.
 
-The real and imaginary parts of each entry are two real decision
-variables. Complex decision variables have an initial value of zero.
+Complex decision variables have an initial value of zero.
 
 Args:
     rows: Number of matrix rows.
@@ -2258,7 +2255,7 @@ constexpr char mkd_doc_slp_Problem_print_problem_analysis[] = R"doc()doc";
 constexpr char mkd_doc_slp_Problem_real_decision_variable[] =
 R"doc(Creates a decision variable in the optimization problem.
 
-Decision variables have an initial value of zero.
+Real decision variables have an initial value of zero.
 
 Returns:
     A decision variable in the optimization problem.
@@ -2269,7 +2266,7 @@ constexpr char mkd_doc_slp_Problem_real_decision_variable_2[] =
 R"doc(Creates a column vector of decision variables in the optimization
 problem.
 
-Decision variables have an initial value of zero.
+Real decision variables have an initial value of zero.
 
 Args:
     rows: Number of vector rows.
@@ -2282,7 +2279,7 @@ Returns:
 constexpr char mkd_doc_slp_Problem_real_decision_variable_3[] =
 R"doc(Creates a matrix of decision variables in the optimization problem.
 
-Decision variables have an initial value of zero.
+Real decision variables have an initial value of zero.
 
 Args:
     rows: Number of matrix rows.
@@ -2300,7 +2297,7 @@ A parameter is a constant whose value can be changed between solves
 with set_value(). Unlike constants, parameters aren't folded into
 expressions.
 
-Parameters have an initial value of zero.
+Real parameters have an initial value of zero.
 
 Returns:
     A parameter in the optimization problem.
@@ -2314,7 +2311,7 @@ A parameter is a constant whose value can be changed between solves
 with set_value(). Unlike constants, parameters aren't folded into
 expressions.
 
-Parameters have an initial value of zero.
+Real parameters have an initial value of zero.
 
 Args:
     rows: Number of vector rows.
@@ -2331,7 +2328,7 @@ A parameter is a constant whose value can be changed between solves
 with set_value(). Unlike constants, parameters aren't folded into
 expressions.
 
-Parameters have an initial value of zero.
+Real parameters have an initial value of zero.
 
 Args:
     rows: Number of matrix rows.
