@@ -436,8 +436,85 @@ where `D_c A` replaces `A` and `d_f ∇²ₓₓf + Σᵢ (D_c λ)ᵢ ∇²ₓₓ
 
 The algorithm is described in more detail in section 3.8 of [^2].
 
+## Manifold optimization
+
+Decision variables created with the following functions lie on a manifold M embedded in ℝⁿ.
+
+| Function                                    | Manifold                    |
+| ------------------------------------------- | --------------------------- |
+| `Problem::unit_vector_decision_variable(n)` | Sⁿ⁻¹, as unit vectors in ℝⁿ |
+| `Problem::manifold_decision_variable(M, …)` | M, any `Manifold`           |
+
+### Retractions
+
+Each iterate x is stored in the ambient space ℝⁿ, but steps p are taken in the k-dimensional tangent space of M at x. A retraction Rₓ(p) maps a tangent vector back onto M, with Rₓ(0) = x and a differential at p = 0 that is the identity on the tangent space (definition 3.47 of [^3]). Euclidean decision variables use Rₓ(p) = x + p.
+
+### Derivatives in the tangent space
+
+Each iteration takes a Newton step on f(Rₓ(p)) and c(Rₓ(p)) as functions of p, with derivatives evaluated at p = 0. With J = ∂R/∂p at p = 0, the chain rule gives
+
+```
+  ∇ₚf = Jᵀ∇ₓf
+  ∂c/∂p = AJ
+  ∇²ₚₚL = Jᵀ∇²ₓₓLJ + Σᵢ (∇ₓL)ᵢ ∇²ₚₚRᵢ
+```
+
+These depend on Rₓ only through its first and second derivatives at p = 0, so its second-order Taylor polynomial gives the same derivatives. `Problem` writes each non-Euclidean segment's decision variables as that polynomial in tangent variables p, which stay zero, and autodiff differentiates the cost and constraints with respect to p. The decision variables themselves hold the iterate x. Expressions that are linear or quadratic in x are nonlinear in p, since the polynomial is cubic in x and p.
+
+All the solvers use these tangent-space derivatives in place of the Euclidean ones. The linear system, its inertia, and the step are k-dimensional. The line search evaluates the cost and constraints at ambient trial points Rₓ(αp), and it still updates multipliers and slacks linearly. Feasibility restoration uses the same manifold, extended by the Euclidean relaxation variables.
+
+The line search ends when the step to the trial point becomes negligible:
+
+```
+  ‖(Rₓ(αp) − x)/(1 + |x|)‖_∞ < 10ε
+```
+
+where the absolute value and division are elementwise. The interior-point method also requires the same of the slack step.
+
+### Feasibility restoration
+
+Feasibility restoration's proximal term ζ/2 logₓ(xᵣ)ᵀDᵣlogₓ(xᵣ) keeps x near the iterate xᵣ it started from. logₓ(xᵣ) is xᵣ − x for Euclidean decision variables, and its norm is the geodesic distance from x to xᵣ on each non-Euclidean segment. The gradient of ½‖logₓ(xᵣ)‖² with respect to the tangent coordinates is −logₓ(xᵣ), so the term's gradient is −ζDᵣlogₓ(xᵣ), and its Hessian is approximated by ζDᵣ, which is exact at x = xᵣ. Dᵣ has entries min(1, 1/xᵣᵢ²) for Euclidean decision variables and 1 for tangent coordinates of non-Euclidean segments, whose ambient entries have magnitude at most 1.
+
+### Manifolds
+
+In each subsection, x denotes the non-Euclidean segment's entries, and logₓ(y) is the Riemannian logarithm in the tangent coordinates of Rₓ.
+
+#### Sⁿ⁻¹
+
+```
+  Rₓ(p) = cos‖p‖ x + sin‖p‖ Bp/‖p‖
+```
+
+where B is an orthonormal basis for the sphere's tangent space at x, computed from a Householder reflection. This is the exponential map in the coordinates B: x and Bp/‖p‖ are orthonormal, so it moves along the great circle through x in the direction Bp by the angle ‖p‖. Since cos‖p‖ = 1 − ‖p‖²/2 + O(‖p‖⁴) and sin‖p‖/‖p‖ = 1 + O(‖p‖²), its second-order Taylor polynomial is
+
+```
+  Rₓ(p) = x + Bp − x‖p‖²/2 + O(‖p‖³)
+```
+
+B depends on x, so `Problem` stores it as a parameter it updates with each iterate.
+
+With c = xᵀy and n = ‖Bᵀy‖, a unit vector y is cx + BBᵀy, so the geodesic from x to y has length θ = atan2(n, c) and leaves x along BBᵀy/n:
+
+```
+  logₓ(y) = θ/n Bᵀy
+```
+
+θ/n is evaluated as 1/c (1 − n²/(3c²)) when n⁴/(5c⁴) < ε, below which the series' remaining terms are negligible.
+
+### Constraints on manifold variables
+
+`operator==` on `UnitVector` constrains the logarithm of the relative value. That gives one equation per tangent dimension, with Jacobian I at the solution:
+
+```
+  UnitVector: Bᵀ log_b(a) = 0                      (n − 1 equations)
+```
+
+log_b(a) = atan2(‖r‖, a·b)/‖r‖ r with r = a − (a·b)b (equation (10.6) of [^3]) is undefined for exactly opposite unit vectors. B is an orthonormal basis of b's tangent space from a Householder reflection built around b's value when the constraint is created. If b is constant, B is exact. If b is a decision variable, B stays valid unless b moves to a single point more than 90° from that value.
+
 ## Works cited
 
 [^1]: Nocedal, J. and Wright, S. "Numerical Optimization", 2nd. ed., Ch. 19. Springer, 2006.
 
 [^2]: Wächter, A. and Biegler, L. "On the implementation of an interior-point filter line-search algorithm for large-scale nonlinear programming", 2005. [http://cepac.cheme.cmu.edu/pasilectures/biegler/ipopt.pdf](http://cepac.cheme.cmu.edu/pasilectures/biegler/ipopt.pdf)
+
+[^3]: Boumal, N. "An Introduction to Optimization on Smooth Manifolds". Cambridge University Press, 2023. [https://www.nicolasboumal.net/book/](https://www.nicolasboumal.net/book/)

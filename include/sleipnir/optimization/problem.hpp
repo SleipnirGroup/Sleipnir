@@ -27,8 +27,10 @@
 #include "sleipnir/autodiff/jacobian.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
+#include "sleipnir/autodiff/unit_vector.hpp"
 #include "sleipnir/optimization/manifold/manifold.hpp"
 #include "sleipnir/optimization/manifold/manifold_point.hpp"
+#include "sleipnir/optimization/manifold/sphere_manifold.hpp"
 #include "sleipnir/optimization/solver/control_flow.hpp"
 #include "sleipnir/optimization/solver/exit_status.hpp"
 #include "sleipnir/optimization/solver/ipm.hpp"
@@ -278,6 +280,34 @@ class Problem {
     }
 
     return params;
+  }
+
+  /// Creates a unit vector of decision variables in the optimization problem.
+  ///
+  /// Unit vector decision variables have an initial value of
+  /// e₁ = [1, 0, …, 0]ᵀ.
+  ///
+  /// @param rows The vector's dimension.
+  /// @pre rows ≥ 2.
+  /// @return A unit vector of decision variables in the optimization problem.
+  [[nodiscard]]
+  UnitVector<Scalar> unit_vector_decision_variable(int rows) {
+    return manifold_decision_variable(SphereManifold<Scalar>{}, rows);
+  }
+
+  /// Creates a unit vector of parameters in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// Unit vector parameters have an initial value of e₁ = [1, 0, …, 0]ᵀ.
+  ///
+  /// @param rows The vector's dimension.
+  /// @pre rows ≥ 2.
+  /// @return A unit vector of parameters in the optimization problem.
+  [[nodiscard]]
+  UnitVector<Scalar> unit_vector_parameter(int rows) {
+    return manifold_parameter(SphereManifold<Scalar>{}, rows);
   }
 
   /// Creates a decision variable on a manifold in the optimization problem.

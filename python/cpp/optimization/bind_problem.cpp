@@ -16,6 +16,7 @@
 
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
@@ -155,6 +156,9 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
         return self.complex_decision_variable(rows, cols);
       },
       "rows"_a, "cols"_a = 1, DOC(slp, Problem, complex_decision_variable, 3));
+  cls.def("unit_vector_decision_variable",
+          &Problem<double>::unit_vector_decision_variable, "rows"_a,
+          DOC(slp, Problem, unit_vector_decision_variable));
   cls.def(
       "manifold_decision_variable",
       [](Problem<double>& self, const Manifold<double>& manifold, int rows,
@@ -203,6 +207,8 @@ Precondition:
         return self.complex_parameter(rows, cols);
       },
       "rows"_a, "cols"_a = 1, DOC(slp, Problem, complex_parameter, 3));
+  cls.def("unit_vector_parameter", &Problem<double>::unit_vector_parameter,
+          "rows"_a, DOC(slp, Problem, unit_vector_parameter));
   cls.def(
       "manifold_parameter",
       [](Problem<double>& self, const Manifold<double>& manifold, int rows,
