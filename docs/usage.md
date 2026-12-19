@@ -445,6 +445,28 @@ a = problem.real_parameter()
 
 Instead of using distance (2-norm) for the cost function, use sum-of-squares. The distance calculation's square root is nonlinear and has a limited domain, whereas sum-of-squares has the same minimum, is quadratic, and has no domain restriction. In other words, minimize x² + y² + z² instead of `hypot(x, y, z)`.
 
+`if_else()` evaluates both of its branches. If the unselected branch has an infinite derivative at the current point, like log(x) at x = 0, the result's derivatives are NaN even though the selected branch is fine. To avoid this, give the branch a safe input when it isn't selected. Any value where the branch's derivatives are finite works. Sometimes both branches need one. For example, a power series can overflow far from where it's selected, and its closed form can be singular where the series is selected.
+<div class="lang-cpp">
+
+```cpp
+// The log branch sees 1 instead of x when x ≤ 0
+auto safe_x = slp::if_else(x > 0.0, x, 1.0);
+auto y = slp::if_else(x > 0.0, slp::log(safe_x), 0.0);
+```
+
+</div>
+<div class="lang-py">
+
+```py
+from sleipnir import autodiff
+
+# The log branch sees 1 instead of x when x ≤ 0
+safe_x = autodiff.if_else(x > 0.0, x, 1.0)
+y = autodiff.if_else(x > 0.0, autodiff.log(safe_x), 0.0)
+```
+
+</div>
+
 ### Deduplicating autodiff work
 
 Store common subexpressions in intermediate variables and reuse them instead of writing out the subexpressions each time. This ensures common subexpressions in the expression tree are only traversed and updated once.
