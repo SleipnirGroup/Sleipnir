@@ -522,3 +522,20 @@ The nonzero initial value for t_f avoids a degenerate case, and the upper bound 
 A separate dt for each timestep with equality constraints between them also works, as long as the cost is their sum. Choreo uses this to give each segment of a multi-waypoint trajectory its own timestep.
 
 Don't use a single dt variable. With cost N·dt, dt is poorly scaled and can fail. With cost dt, the cost shrinks by N, so the solver's absolute tolerance stops it before the optimum.
+
+### Custom manifolds
+
+Custom manifolds cover sets the built-in manifolds don't. Like the built-in manifolds, they need no equality constraints and keep every iterate on the manifold.
+
+Use a custom manifold for:
+
+* A standard manifold Sleipnir doesn't provide, like the group SL(3) for homographies or a Stiefel or Grassmann manifold for subspace estimation.
+* A cost that's invariant under a symmetry, like monocular SLAM's reprojection error, which doesn't change when the whole map moves, rotates, or scales. Pinning a variable to remove the symmetry is arbitrary and can bias the solution.
+
+Don't use a custom manifold for:
+
+* A set that a smooth function of some coordinates covers, with every coordinate value valid. Substitute them, like a serial arm's joint angles instead of a pose per link.
+* A product of built-in manifolds. Use one decision variable per factor, like a rotation and a unit vector for an essential matrix.
+* A set that inequalities define. Constraints already keep the iterates inside it.
+
+To define one, derive a class from `Manifold` and create decision variables on it with `problem.manifold_decision_variable()`. See `Manifold`'s API docs for what the class must provide.

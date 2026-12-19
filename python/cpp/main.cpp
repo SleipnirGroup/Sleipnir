@@ -13,6 +13,8 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/submatrix.hpp>
+#include <sleipnir/optimization/manifold/manifold.hpp>
+#include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/ocp.hpp>
 #include <sleipnir/optimization/ocp/dynamics_type.hpp>
 #include <sleipnir/optimization/ocp/timestep_method.hpp>
@@ -24,6 +26,7 @@
 #include "binders.hpp"
 #include "docstrings.hpp"
 #include "for_each_type.hpp"
+#include "py_manifold.hpp"
 #include "real_scalar.hpp"
 
 namespace nb = nanobind;
@@ -87,8 +90,30 @@ NB_MODULE(_sleipnir, m) {
   nb::class_<IterationInfo<double>> iteration_info{
       optimization, "IterationInfo", DOC(slp, IterationInfo)};
 
+  nb::class_<Manifold<double>, PyManifold> manifold{
+      optimization, "Manifold",
+      R"doc(Base class for manifolds that decision variables can lie on.
+
+Derive from this class to define a manifold, then create decision
+variables on it with Problem.manifold_decision_variable().
+
+A subclass sets the class attribute point_type to the type of its
+decision variables and parameters, which Problem constructs as
+point_type(manifold, point) with a ManifoldPoint. Its constructor must
+set an initial value on the manifold with ManifoldPoint.set_value(),
+and its methods that set values must keep them on the manifold.
+
+A point x on the manifold is a rows × cols matrix, which the solver
+stores as rows·cols entries in row-major order. Steps p are tangent
+vectors with tangent_size(rows, cols) entries.
+)doc"};
+  nb::class_<ManifoldPoint<double>> manifold_point{
+      optimization, "ManifoldPoint", DOC(slp, ManifoldPoint)};
+
+  // The forward declaration in manifold_point.hpp sorts first, so it takes the
+  // first Problem docstring
   nb::class_<Problem<double>> problem{optimization, "Problem",
-                                      DOC(slp, Problem)};
+                                      DOC(slp, Problem, 2)};
 
   nb::enum_<DynamicsType> dynamics_type{optimization, "DynamicsType",
                                         DOC(slp, DynamicsType)};
@@ -125,6 +150,8 @@ NB_MODULE(_sleipnir, m) {
   bind_exit_status(exit_status);
   bind_iteration_info(iteration_info);
 
+  bind_manifold(manifold);
+  bind_manifold_point(manifold_point);
   bind_problem(problem);
 
   bind_dynamics_type(dynamics_type);

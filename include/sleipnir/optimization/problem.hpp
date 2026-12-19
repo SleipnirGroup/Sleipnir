@@ -9,8 +9,10 @@
 #include <cstddef>
 #include <functional>
 #include <iterator>
+#include <limits>  // IWYU pragma: keep
 #include <optional>
 #include <ranges>
+#include <type_traits>
 #include <utility>
 
 #include <Eigen/Core>
@@ -25,6 +27,8 @@
 #include "sleipnir/autodiff/jacobian.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
+#include "sleipnir/optimization/manifold/manifold.hpp"
+#include "sleipnir/optimization/manifold/manifold_point.hpp"
 #include "sleipnir/optimization/solver/control_flow.hpp"
 #include "sleipnir/optimization/solver/exit_status.hpp"
 #include "sleipnir/optimization/solver/ipm.hpp"
@@ -37,6 +41,7 @@
 #include "sleipnir/optimization/solver/sqp_matrix_callbacks.hpp"
 #include "sleipnir/optimization/solver/util/bounds.hpp"
 #include "sleipnir/optimization/solver/util/problem_scaling.hpp"
+#include "sleipnir/optimization/solver/util/product_manifold.hpp"
 #include "sleipnir/optimization/solver/util/time_trace.hpp"
 #include "sleipnir/util/empty.hpp"
 #include "sleipnir/util/print.hpp"
@@ -83,7 +88,9 @@ class Problem {
   /// @return A decision variable in the optimization problem.
   [[nodiscard]]
   Real<Scalar> real_decision_variable() {
+    m_product_manifold.append_euclidean(1);
     m_decision_variables.emplace_back();
+    m_tangent_variables.push_back(m_decision_variables.back());
     return m_decision_variables.back();
   }
 
@@ -109,17 +116,12 @@ class Problem {
   /// @return A matrix of decision variables in the optimization problem.
   [[nodiscard]]
   RealMatrix<Scalar> real_decision_variable(int rows, int cols) {
-    m_decision_variables.reserve(m_decision_variables.size() + rows * cols);
-
-    RealMatrix<Scalar> vars{detail::empty, rows, cols};
-
-    for (int row = 0; row < rows; ++row) {
-      for (int col = 0; col < cols; ++col) {
-        m_decision_variables.emplace_back();
-        vars[row, col] = m_decision_variables.back();
-      }
-    }
-
+    m_product_manifold.append_euclidean(rows * cols);
+    RealMatrix<Scalar> vars(rows, cols);
+    m_decision_variables.insert(m_decision_variables.end(), vars.begin(),
+                                vars.end());
+    m_tangent_variables.insert(m_tangent_variables.end(), vars.begin(),
+                               vars.end());
     return vars;
   }
 
@@ -278,6 +280,70 @@ class Problem {
     return params;
   }
 
+  /// Creates a decision variable on a manifold in the optimization problem.
+  ///
+  /// The solver keeps the point on the manifold by stepping along it instead of
+  /// through the ambient space, so no equality constraint is needed.
+  ///
+  /// The point has the initial value its Point type's constructor sets.
+  ///
+  /// @tparam M The manifold's type.
+  /// @param manifold The manifold. The problem stores a copy.
+  /// @param dimensions The rows, then the columns, of the point's matrix,
+  ///     omitting any the manifold fixes with ROWS or COLS.
+  /// @pre manifold.tangent_size(rows, cols) ≥ 1 for the point's rows and
+  ///     columns.
+  /// @return The manifold's Point, made of decision variables.
+  template <typename M, std::same_as<int>... Dimensions>
+    requires ManifoldLike<std::remove_cvref_t<M>, Scalar> &&
+             (sizeof...(Dimensions) ==
+              detail::FREE_DIMENSIONS<std::remove_cvref_t<M>>)
+  [[nodiscard]]
+  typename std::remove_cvref_t<M>::Point manifold_decision_variable(
+      M&& manifold, Dimensions... dimensions) {
+    const auto [rows, cols] =
+        detail::point_shape<std::remove_cvref_t<M>>(dimensions...);
+
+    RealMatrix<Scalar> x(rows, cols);
+    m_decision_variables.insert(m_decision_variables.end(), x.begin(), x.end());
+
+    RealVector<Scalar> p(manifold.tangent_size(rows, cols));
+    m_tangent_variables.insert(m_tangent_variables.end(), p.begin(), p.end());
+
+    typename std::remove_cvref_t<M>::Point point{
+        manifold, ManifoldPoint<Scalar>{x, manifold.retraction_taylor(x, p)}};
+
+    m_product_manifold.append(std::forward<M>(manifold), dimensions...);
+
+    return point;
+  }
+
+  /// Creates a parameter on a manifold in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// The point has the initial value its Point type's constructor sets.
+  ///
+  /// @tparam M The manifold's type.
+  /// @param manifold The manifold.
+  /// @param dimensions The rows, then the columns, of the point's matrix,
+  ///     omitting any the manifold fixes with ROWS or COLS.
+  /// @return The manifold's Point, made of parameters.
+  template <typename M, std::same_as<int>... Dimensions>
+    requires ManifoldLike<std::remove_cvref_t<M>, Scalar> &&
+             (sizeof...(Dimensions) ==
+              detail::FREE_DIMENSIONS<std::remove_cvref_t<M>>)
+  [[nodiscard]]
+  typename std::remove_cvref_t<M>::Point manifold_parameter(
+      M&& manifold, Dimensions... dimensions) {
+    const auto [rows, cols] =
+        detail::point_shape<std::remove_cvref_t<M>>(dimensions...);
+    RealMatrix<Scalar> params = real_parameter(rows, cols);
+    return typename std::remove_cvref_t<M>::Point{
+        std::as_const(manifold), ManifoldPoint<Scalar>{params, params}};
+  }
+
   /// Tells the solver to minimize the output of the given cost function.
   ///
   /// Note that this is optional. If only constraints are specified, the solver
@@ -418,6 +484,12 @@ class Problem {
       print_problem_analysis();
     }
 
+    // Create the initial value column vector
+    DenseVector x{m_decision_variables.size()};
+    for (size_t i = 0; i < m_decision_variables.size(); ++i) {
+      x[i] = m_decision_variables[i].value();
+    }
+
     // If the problem is empty or constant, there's nothing to do
     if (cost_function_type() <= ExpressionType::PARAMETER &&
         equality_constraint_type() <= ExpressionType::PARAMETER &&
@@ -425,13 +497,9 @@ class Problem {
       if (options.diagnostics) {
         slp::println("\nInvoking no-op solver\n");
       }
-      return ExitStatus::SUCCESS;
-    }
 
-    // Create the initial value column vector
-    DenseVector x{m_decision_variables.size()};
-    for (size_t i = 0; i < m_decision_variables.size(); ++i) {
-      x[i] = m_decision_variables[i].value();
+      RealVector<Scalar>{m_decision_variables}.set_value(x);
+      return ExitStatus::SUCCESS;
     }
 
     // Solve the optimization problem
@@ -524,6 +592,15 @@ class Problem {
   // expression tree
   gch::small_vector<Real<Scalar>> m_decision_variables;
 
+  // The tangent variables autodiff differentiates with respect to, in tangent
+  // coordinate order. A Euclidean decision variable is its own tangent
+  // variable. A non-Euclidean segment contributes its tangent variables p
+  // instead of its decision variables.
+  gch::small_vector<Real<Scalar>> m_tangent_variables;
+
+  // The manifold the decision variables lie on
+  ProductManifold<Scalar> m_product_manifold;
+
   // The cost function: f(x)
   std::optional<Real<Scalar>> m_f;
 
@@ -548,11 +625,10 @@ class Problem {
     using enum SetupTimeTracerID;
 
     RealVector<Scalar> x_ad{m_decision_variables};
+    RealVector<Scalar> wrt{m_tangent_variables};
 
     // Set up cost function
     Real f = m_f.value_or(Scalar(0));
-
-    int num_decision_variables = m_decision_variables.size();
 
     gch::small_vector<
         std::function<ControlFlow(const IterationInfo<Scalar>& info)>>
@@ -570,11 +646,11 @@ class Problem {
 
     // Set up gradient autodiff
     PhaseTimeTracer phase_tracer{ad_setup_tracers[GRADIENT]};
-    Gradient g{f, x_ad};
+    Gradient g{f, wrt};
 
     // Set up Lagrangian Hessian autodiff
     phase_tracer.next(ad_setup_tracers[HESSIAN]);
-    Hessian<Scalar, Eigen::Lower> H{f, x_ad};
+    Hessian<Scalar, Eigen::Lower> H{f, wrt};
 
     phase_tracer.stop();
     setup_tracer.stop();
@@ -603,7 +679,7 @@ class Problem {
     const ProblemScaling<Scalar> scaling{g.value()};
 
     NewtonMatrixCallbacks<Scalar> matrix_callbacks{
-        num_decision_variables,
+        m_product_manifold,
         [&](const DenseVector& x) -> Scalar {
           x_ad.set_value(x);
           return scaling.f * f.value();
@@ -629,11 +705,11 @@ class Problem {
     using enum SetupTimeTracerID;
 
     RealVector<Scalar> x_ad{m_decision_variables};
+    RealVector<Scalar> wrt{m_tangent_variables};
 
     // Set up cost function
     Real f = m_f.value_or(Scalar(0));
 
-    int num_decision_variables = m_decision_variables.size();
     int num_equality_constraints = m_equality_constraints.size();
 
     gch::small_vector<
@@ -655,23 +731,23 @@ class Problem {
 
     // Set up gradient autodiff
     PhaseTimeTracer phase_tracer{ad_setup_tracers[GRADIENT]};
-    Gradient g{f, x_ad};
+    Gradient g{f, wrt};
 
     phase_tracer.next(ad_setup_tracers[HESSIAN]);
 
     // Set up cost part of Lagrangian Hessian autodiff
     PhaseTimeTracer hessian_phase_tracer{ad_setup_tracers[HESSIAN_COST]};
-    Hessian<Scalar, Eigen::Lower> H_f{f, x_ad};
+    Hessian<Scalar, Eigen::Lower> H_f{f, wrt};
 
     // Set up constraint part of Lagrangian Hessian autodiff
     hessian_phase_tracer.next(ad_setup_tracers[HESSIAN_CONSTRAINTS]);
-    Hessian<Scalar, Eigen::Lower> H_c{-y_ad.T() * c_e_ad, x_ad};
+    Hessian<Scalar, Eigen::Lower> H_c{-y_ad.T() * c_e_ad, wrt};
 
     hessian_phase_tracer.stop();
 
     // Set up equality constraint Jacobian autodiff
     phase_tracer.next(ad_setup_tracers[EQUALITY_JACOBIAN]);
-    Jacobian A_e{c_e_ad, x_ad};
+    Jacobian A_e{c_e_ad, wrt};
 
     phase_tracer.stop();
     setup_tracer.stop();
@@ -705,7 +781,7 @@ class Problem {
     const ProblemScaling<Scalar> scaling{g.value(), A_e.value()};
 
     SQPMatrixCallbacks<Scalar> matrix_callbacks{
-        num_decision_variables,
+        m_product_manifold,
         num_equality_constraints,
         [&](const DenseVector& x) -> Scalar {
           x_ad.set_value(x);
@@ -746,11 +822,11 @@ class Problem {
     using enum SetupTimeTracerID;
 
     RealVector<Scalar> x_ad{m_decision_variables};
+    RealVector<Scalar> wrt{m_tangent_variables};
 
     // Set up cost function
     Real f = m_f.value_or(Scalar(0));
 
-    int num_decision_variables = m_decision_variables.size();
     int num_equality_constraints = m_equality_constraints.size();
     int num_inequality_constraints = m_inequality_constraints.size();
 
@@ -775,28 +851,28 @@ class Problem {
 
     // Set up gradient autodiff
     PhaseTimeTracer phase_tracer{ad_setup_tracers[GRADIENT]};
-    Gradient g{f, x_ad};
+    Gradient g{f, wrt};
 
     phase_tracer.next(ad_setup_tracers[HESSIAN]);
 
     // Set up cost part of Lagrangian Hessian autodiff
     PhaseTimeTracer hessian_phase_tracer{ad_setup_tracers[HESSIAN_COST]};
-    Hessian<Scalar, Eigen::Lower> H_f{f, x_ad};
+    Hessian<Scalar, Eigen::Lower> H_f{f, wrt};
 
     // Set up constraint part of Lagrangian Hessian autodiff
     hessian_phase_tracer.next(ad_setup_tracers[HESSIAN_CONSTRAINTS]);
     Hessian<Scalar, Eigen::Lower> H_c{-y_ad.T() * c_e_ad - z_ad.T() * c_i_ad,
-                                      x_ad};
+                                      wrt};
 
     hessian_phase_tracer.stop();
 
     // Set up equality constraint Jacobian autodiff
     phase_tracer.next(ad_setup_tracers[EQUALITY_JACOBIAN]);
-    Jacobian A_e{c_e_ad, x_ad};
+    Jacobian A_e{c_e_ad, wrt};
 
     // Set up inequality constraint Jacobian autodiff
     phase_tracer.next(ad_setup_tracers[INEQUALITY_JACOBIAN]);
-    Jacobian A_i{c_i_ad, x_ad};
+    Jacobian A_i{c_i_ad, wrt};
 
     phase_tracer.stop();
     setup_tracer.stop();
@@ -827,8 +903,9 @@ class Problem {
     }
 #endif
 
-    const auto [bound_constraint_mask, bounds, conflicting_bound_indices] =
-        get_bounds<Scalar>(m_decision_variables, m_inequality_constraints,
+    const auto [bound_constraint_mask, tangent_bounds,
+                conflicting_bound_indices] =
+        get_bounds<Scalar>(m_tangent_variables, m_inequality_constraints,
                            A_i.value());
     if (!conflicting_bound_indices.empty()) {
       if (options.diagnostics) {
@@ -839,7 +916,16 @@ class Problem {
     }
 
 #ifdef SLEIPNIR_ENABLE_BOUND_PROJECTION
-    project_onto_bounds(x, bounds);
+    // Only Euclidean decision variables, whose tangent coordinates are
+    // themselves, can be bounded
+    gch::small_vector<std::pair<Scalar, Scalar>> ambient_bounds(
+        x.rows(), {-std::numeric_limits<Scalar>::infinity(),
+                   std::numeric_limits<Scalar>::infinity()});
+    for (const auto& run : m_product_manifold.euclidean_runs()) {
+      std::copy_n(tangent_bounds.begin() + run.tangent_offset, run.size,
+                  ambient_bounds.begin() + run.ambient_offset);
+    }
+    project_onto_bounds(x, ambient_bounds);
 #endif
 
     // Automatically scale the cost and constraints. The problem scaling
@@ -849,7 +935,7 @@ class Problem {
     const ProblemScaling<Scalar> scaling{g.value(), A_e.value(), A_i.value()};
 
     IPMMatrixCallbacks<Scalar> matrix_callbacks{
-        num_decision_variables,
+        m_product_manifold,
         num_equality_constraints,
         num_inequality_constraints,
         [&](const DenseVector& x) -> Scalar {
