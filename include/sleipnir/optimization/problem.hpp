@@ -26,6 +26,8 @@
 #include "sleipnir/autodiff/hessian.hpp"
 #include "sleipnir/autodiff/jacobian.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
+#include "sleipnir/autodiff/pose2.hpp"
+#include "sleipnir/autodiff/pose3.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/rotation2.hpp"
 #include "sleipnir/autodiff/rotation3.hpp"
@@ -358,6 +360,80 @@ class Problem {
   [[nodiscard]]
   Rotation3<Scalar> rotation3_parameter() {
     return manifold_parameter(SO3Manifold<Scalar>{});
+  }
+
+  /// Creates a 2D pose decision variable in the optimization problem.
+  ///
+  /// 2D pose decision variables have an initial value of the identity.
+  ///
+  /// @return A 2D pose of decision variables in the optimization problem.
+  [[nodiscard]]
+  Pose2<Scalar> pose2_decision_variable() {
+    // The solver steps over ℝ² × SO(2): it adds the step to the translation and
+    // moves the rotation along SO(2) independently. It doesn't move the pose
+    // along SE(2) twists. Both reach the same poses; only the path of the
+    // iterates differs.
+    //
+    // Create components separately because MSVC has incorrect evaluation order:
+    // https://developercommunity.visualstudio.com/t/Incorrect-evaluation-order-of-initialize/10993665
+    auto translation = real_decision_variable(2);
+    auto rotation = rotation2_decision_variable();
+    return Pose2{std::move(translation), std::move(rotation)};
+  }
+
+  /// Creates a 2D pose parameter in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// 2D pose parameters have an initial value of the identity. Set their
+  /// values through translation() and rotation().
+  ///
+  /// @return A 2D pose of parameters in the optimization problem.
+  [[nodiscard]]
+  Pose2<Scalar> pose2_parameter() {
+    // Create components separately because MSVC has incorrect evaluation order:
+    // https://developercommunity.visualstudio.com/t/Incorrect-evaluation-order-of-initialize/10993665
+    auto translation = real_parameter(2);
+    auto rotation = rotation2_parameter();
+    return Pose2{std::move(translation), std::move(rotation)};
+  }
+
+  /// Creates a 3D pose decision variable in the optimization problem.
+  ///
+  /// 3D pose decision variables have an initial value of the identity.
+  ///
+  /// @return A 3D pose of decision variables in the optimization problem.
+  [[nodiscard]]
+  Pose3<Scalar> pose3_decision_variable() {
+    // The solver steps over ℝ³ × SO(3): it adds the step to the translation and
+    // moves the rotation along SO(3) independently. It doesn't move the pose
+    // along SE(3) twists. Both reach the same poses; only the path of the
+    // iterates differs.
+    //
+    // Create components separately because MSVC has incorrect evaluation order:
+    // https://developercommunity.visualstudio.com/t/Incorrect-evaluation-order-of-initialize/10993665
+    auto translation = real_decision_variable(3);
+    auto rotation = rotation3_decision_variable();
+    return Pose3{std::move(translation), std::move(rotation)};
+  }
+
+  /// Creates a 3D pose parameter in the optimization problem.
+  ///
+  /// A parameter is a constant whose value can be changed between solves with
+  /// set_value(). Unlike constants, parameters aren't folded into expressions.
+  ///
+  /// 3D pose parameters have an initial value of the identity. Set their
+  /// values through translation() and rotation().
+  ///
+  /// @return A 3D pose of parameters in the optimization problem.
+  [[nodiscard]]
+  Pose3<Scalar> pose3_parameter() {
+    // Create components separately because MSVC has incorrect evaluation order:
+    // https://developercommunity.visualstudio.com/t/Incorrect-evaluation-order-of-initialize/10993665
+    auto translation = real_parameter(3);
+    auto rotation = rotation3_parameter();
+    return Pose3{std::move(translation), std::move(rotation)};
   }
 
   /// Creates a decision variable on a manifold in the optimization problem.
