@@ -25,6 +25,7 @@
 #include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
@@ -136,6 +137,34 @@ TEMPLATE_TEST_CASE("Rotation3 - Equality constraint", "[Rotation3]",
   }
   auto c_angle = q1 == q3;
   CHECK_THAT(c_angle.constraints[2].value(), WithinAbs(T(0.5), tolerance));
+}
+
+TEMPLATE_TEST_CASE("Rotation3 - Tolerance", "[Rotation3]", SCALAR_TYPES) {
+  using T = TestType;
+
+  using std::abs;
+  using std::acos;
+
+  // The cost pulls the rotation toward 2 rad about an axis, and the constraint
+  // keeps it within 0.4 rad of the identity
+  const Eigen::Quaternion<T> q_target{Eigen::AngleAxis<T>{
+      T(2), Eigen::Vector3<T>{T(1), T(1), T(0)}.normalized()}};
+  const slp::Rotation3 target{q_target};
+
+  slp::Problem<T> problem;
+  auto q = problem.rotation3_decision_variable();
+
+  slp::Real<T> q_dot = q.w() * target.w() + q.x() * target.x() +
+                       q.y() * target.y() + q.z() * target.z();
+  problem.minimize(-q_dot * q_dot);
+  auto error = q.relative_to(slp::Rotation3{Eigen::Quaternion<T>::Identity()})
+                   .to_vector();
+  problem.subject_to(error.squared_norm() <= T(0.4 * 0.4));
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  CHECK_THAT(T(2) * acos(abs(q.value().w())),
+             WithinAbs(T(0.4), solution_tolerance<T>(1)));
 }
 
 TEMPLATE_TEST_CASE("Rotation3 - relative_to()", "[Rotation3]", SCALAR_TYPES) {

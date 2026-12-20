@@ -9,8 +9,8 @@ from sleipnir.autodiff import (
     Rotation2,
     UnitVector,
 )
-from sleipnir.optimization import Problem
-from tolerance import rounding_tolerance
+from sleipnir.optimization import ExitStatus, Problem, bounds
+from tolerance import rounding_tolerance, solution_tolerance
 
 
 def test_rotation2_default_and_set_value() -> None:
@@ -71,6 +71,42 @@ def test_rotation2_operations() -> None:
     rotated_p = z1 * p
     assert isinstance(rotated_p, RealMatrix)
     assert rotated_p.value() == pytest.approx(R @ p)
+
+
+def test_rotation2_equality_constraint_from_the_opposite_heading() -> None:
+    problem = Problem()
+    pose = problem.pose2_decision_variable()
+
+    # The initial heading is 0, opposite the constrained heading
+    problem.minimize((pose.translation() - np.array([[1.0], [2.0]])).squared_norm())
+    problem.subject_to(pose.rotation() == Rotation2(math.pi))
+
+    assert problem.equality_constraint_type() == ExpressionType.NONLINEAR
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    assert abs(pose.rotation().value()) == pytest.approx(
+        math.pi, abs=solution_tolerance(1)
+    )
+    assert pose.translation()[0].value() == pytest.approx(
+        1.0, abs=solution_tolerance(1)
+    )
+
+
+def test_rotation2_tolerance_wrapping_past_pi() -> None:
+    # The allowed headings are 3 ± 0.3 rad, which wraps past π. The cost pulls
+    # the heading toward −2.5 rad, past the upper end at 3.3 rad.
+    problem = Problem()
+    z = problem.rotation2_decision_variable()
+    z.set_value(3.0)
+    problem.minimize(-(z.cos() * math.cos(-2.5) + z.sin() * math.sin(-2.5)))
+    error = z.relative_to(Rotation2(3.0)).angle()
+    problem.subject_to(bounds(-0.3, error, 0.3))
+
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    # The active bound's multiplier is |sin(3.3 + 2.5)| ≈ 0.46, so the
+    # interior-point slack at convergence is about tolerance/0.46
+    assert z.value() == pytest.approx(3.3 - 2 * math.pi, abs=solution_tolerance(5))
 
 
 def test_rotation2_relative_to() -> None:

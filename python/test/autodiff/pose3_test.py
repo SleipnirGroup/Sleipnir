@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 from sleipnir.autodiff import ExpressionType, Pose3, Rotation3
-from sleipnir.optimization import Problem
+from sleipnir.optimization import ExitStatus, Problem
+from tolerance import solution_tolerance
 
 
 def test_pose3_default_and_set_value() -> None:
@@ -68,6 +69,27 @@ def test_pose3_operations() -> None:
     p = np.array([0.3, -1.2, 0.8])
     expected = (T1 @ np.append(p, 1.0))[:3]
     assert (pose1 * p.reshape(3, 1)).value().ravel() == pytest.approx(expected)
+
+
+def test_pose3_equality_constraint() -> None:
+    q_target_axis = np.array([1.0, -2.0, 0.5])
+    q_target = Rotation.from_rotvec(
+        2.9 * q_target_axis / np.linalg.norm(q_target_axis)
+    ).as_quat(scalar_first=True)
+    target = Pose3(np.array([1.0, -0.5, 2.0]), Rotation3(*q_target))
+
+    problem = Problem()
+    pose = problem.pose3_decision_variable()
+    problem.subject_to(pose == target)
+
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    assert pose.translation().value().ravel() == pytest.approx(
+        np.array([1.0, -0.5, 2.0]), abs=solution_tolerance(1)
+    )
+    assert abs(pose.rotation().value() @ q_target) == pytest.approx(
+        1.0, abs=solution_tolerance(1)
+    )
 
 
 def test_pose3_relative_to() -> None:
