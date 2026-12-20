@@ -1,5 +1,6 @@
 // Copyright (c) Sleipnir contributors
 
+#include <array>
 #include <cmath>
 #include <concepts>
 #include <format>
@@ -7,6 +8,7 @@
 #include <iterator>
 #include <limits>
 #include <ranges>
+#include <tuple>
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
@@ -858,6 +860,192 @@ TEMPLATE_TEST_CASE("RealMatrix - Real and Eigen matrix operators",
   CHECK((x * (A * A)).value() ==
         Eigen::Matrix2<T>{{T(14), T(20)}, {T(30), T(44)}});
   CHECK(((A + A) / x).value() == Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
+}
+
+TEMPLATE_TEST_CASE("RealMatrix - Equality constraint", "[RealMatrix]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr std::array args{std::tuple{T(1), T(1)}, std::tuple{T(1), T(2)},
+                            std::tuple{T(2), T(1)}};
+
+  // T-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{T{lhs} == slp::RealMatrix<T>{{rhs}}} == (lhs == rhs));
+  }
+
+  // Real-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs} == slp::RealMatrix<T>{{rhs}}} == (lhs == rhs));
+  }
+
+  // RealMatrix-T
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} == T{rhs}} == (lhs == rhs));
+  }
+
+  // RealMatrix-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} == slp::Real{rhs}} == (lhs == rhs));
+  }
+
+  // RealMatrix-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} == slp::RealMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // Eigen::MatrixX<T>-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} == slp::Real{rhs}} == (lhs == rhs));
+  }
+
+  // Eigen::MatrixX<T>-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} == slp::RealMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // Eigen::MatrixX<T>-RealSubmatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} ==
+               slp::RealMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs == rhs));
+  }
+
+  // Real-Eigen::MatrixX<T>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs} == Eigen::MatrixX<T>{{rhs}}} == (lhs == rhs));
+  }
+
+  // RealMatrix-Eigen::MatrixX<T>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} == Eigen::MatrixX<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // RealSubmatrix-Eigen::MatrixX<T>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) ==
+               Eigen::MatrixX<T>{{rhs}}} == (lhs == rhs));
+  }
+}
+
+// The solver treats a < constraint the same as a <= constraint, but the
+// boolean conversion distinguishes them
+TEMPLATE_TEST_CASE("RealMatrix - Inequality constraint", "[RealMatrix]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr std::array args{std::tuple{T(1), T(1)}, std::tuple{T(1), T(2)},
+                            std::tuple{T(2), T(1)}};
+
+  // T-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{T{lhs} < slp::RealMatrix<T>{{rhs}}} == (lhs < rhs));
+    CHECK(bool{T{lhs} <= slp::RealMatrix<T>{{rhs}}} == (lhs <= rhs));
+    CHECK(bool{T{lhs} > slp::RealMatrix<T>{{rhs}}} == (lhs > rhs));
+    CHECK(bool{T{lhs} >= slp::RealMatrix<T>{{rhs}}} == (lhs >= rhs));
+  }
+
+  // Real-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs} < slp::RealMatrix<T>{{rhs}}} == (lhs < rhs));
+    CHECK(bool{slp::Real{lhs} <= slp::RealMatrix<T>{{rhs}}} == (lhs <= rhs));
+    CHECK(bool{slp::Real{lhs} > slp::RealMatrix<T>{{rhs}}} == (lhs > rhs));
+    CHECK(bool{slp::Real{lhs} >= slp::RealMatrix<T>{{rhs}}} == (lhs >= rhs));
+  }
+
+  // RealMatrix-T
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} < T{rhs}} == (lhs < rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} <= T{rhs}} == (lhs <= rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} > T{rhs}} == (lhs > rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} >= T{rhs}} == (lhs >= rhs));
+  }
+
+  // RealMatrix-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} < slp::Real<T>{rhs}} == (lhs < rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} <= slp::Real{rhs}} == (lhs <= rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} > slp::Real{rhs}} == (lhs > rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} >= slp::Real{rhs}} == (lhs >= rhs));
+  }
+
+  // RealMatrix-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} < slp::RealMatrix<T>{{rhs}}} ==
+          (lhs < rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} <= slp::RealMatrix<T>{{rhs}}} ==
+          (lhs <= rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} > slp::RealMatrix<T>{{rhs}}} ==
+          (lhs > rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} >= slp::RealMatrix<T>{{rhs}}} ==
+          (lhs >= rhs));
+  }
+
+  // Eigen::MatrixX<T>-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} < slp::Real<T>{rhs}} == (lhs < rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} <= slp::Real{rhs}} == (lhs <= rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} > slp::Real{rhs}} == (lhs > rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} >= slp::Real{rhs}} == (lhs >= rhs));
+  }
+
+  // Eigen::MatrixX<T>-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} < slp::RealMatrix<T>{{rhs}}} ==
+          (lhs < rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} <= slp::RealMatrix<T>{{rhs}}} ==
+          (lhs <= rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} > slp::RealMatrix<T>{{rhs}}} ==
+          (lhs > rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} >= slp::RealMatrix<T>{{rhs}}} ==
+          (lhs >= rhs));
+  }
+
+  // Eigen::MatrixX<T>-RealSubmatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} <
+               slp::RealMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs < rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} <=
+               slp::RealMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs <= rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} >
+               slp::RealMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs > rhs));
+    CHECK(bool{Eigen::MatrixX<T>{{lhs}} >=
+               slp::RealMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs >= rhs));
+  }
+
+  // Real-Eigen::MatrixX<T>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs} < Eigen::MatrixX<T>{{rhs}}} == (lhs < rhs));
+    CHECK(bool{slp::Real{lhs} <= Eigen::MatrixX<T>{{rhs}}} == (lhs <= rhs));
+    CHECK(bool{slp::Real{lhs} > Eigen::MatrixX<T>{{rhs}}} == (lhs > rhs));
+    CHECK(bool{slp::Real{lhs} >= Eigen::MatrixX<T>{{rhs}}} == (lhs >= rhs));
+  }
+
+  // RealMatrix-Eigen::MatrixX<T>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} < Eigen::MatrixX<T>{{rhs}}} ==
+          (lhs < rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} <= Eigen::MatrixX<T>{{rhs}}} ==
+          (lhs <= rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} > Eigen::MatrixX<T>{{rhs}}} ==
+          (lhs > rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} >= Eigen::MatrixX<T>{{rhs}}} ==
+          (lhs >= rhs));
+  }
+
+  // RealSubmatrix-Eigen::MatrixX<T>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) <
+               Eigen::MatrixX<T>{{rhs}}} == (lhs < rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) <=
+               Eigen::MatrixX<T>{{rhs}}} == (lhs <= rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) >
+               Eigen::MatrixX<T>{{rhs}}} == (lhs > rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) >=
+               Eigen::MatrixX<T>{{rhs}}} == (lhs >= rhs));
+  }
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - cwise_transform() free function",

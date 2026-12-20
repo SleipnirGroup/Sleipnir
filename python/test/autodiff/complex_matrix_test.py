@@ -906,6 +906,88 @@ def test_complex_and_numpy_array_operators() -> None:
     np.testing.assert_allclose((Z / z).value(), Z / w, rtol=4 * ε, atol=0)
 
 
+def test_equality_constraint() -> None:
+    args = [(1 + 1j, 1 + 1j), (1 + 1j, 1 + 2j), (2 + 1j, 1 + 1j)]
+
+    # complex-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(lhs == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # float-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(lhs.real == ComplexMatrix([[rhs]])) == (lhs.real == rhs)
+
+    # Complex-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # Real-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(Real(lhs.real) == ComplexMatrix([[rhs]])) == (lhs.real == rhs)
+
+    # ComplexMatrix-complex
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == rhs) == (lhs == rhs)
+
+    # ComplexMatrix-float
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == rhs.real) == (lhs == rhs.real)
+
+    # ComplexMatrix-Complex
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == Complex(rhs)) == (lhs == rhs)
+
+    # ComplexMatrix-Real
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == Real(rhs.real)) == (lhs == rhs.real)
+
+    # ComplexMatrix-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # ComplexMatrix-RealMatrix
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == RealMatrix([[rhs.real]])) == (
+            lhs == rhs.real
+        )
+
+    # ComplexMatrix-ComplexSubmatrix
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == ComplexMatrix([[rhs]])[:, :]) == (
+            lhs == rhs
+        )
+
+    # RealMatrix-complex
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs.real]]) == rhs) == (lhs.real == rhs)
+
+    # RealMatrix-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs.real]]) == ComplexMatrix([[rhs]])) == (
+            lhs.real == rhs
+        )
+
+    # np.array-ComplexMatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) == ComplexMatrix([[rhs]])) == (lhs == rhs)
+
+    # np.array-ComplexSubmatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) == ComplexMatrix([[rhs]])[:, :]) == (lhs == rhs)
+
+    # ComplexMatrix-np.array
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]]) == np.array([[rhs]])) == (lhs == rhs)
+
+    # ComplexSubmatrix-np.array
+    for lhs, rhs in args:
+        assert bool(ComplexMatrix([[lhs]])[:, :] == np.array([[rhs]])) == (lhs == rhs)
+
+    # RealMatrix-np.array
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs.real]]) == np.array([[rhs]])) == (lhs.real == rhs)
+
+
 def test_cwise_map_free_function() -> None:
     A_value = np.array([[2 + 1j, 3, 4 - 1j], [5 + 2j, 6j, 7]])
     B_value = np.array([[8, 9 + 1j, 10 - 2j], [11, 12 + 3j, 13j]])

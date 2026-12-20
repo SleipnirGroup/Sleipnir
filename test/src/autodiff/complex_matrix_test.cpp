@@ -9,6 +9,7 @@
 #include <iterator>
 #include <limits>
 #include <ranges>
+#include <tuple>
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
@@ -18,6 +19,7 @@
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/complex.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
+#include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/slice.hpp>
 
 #include "catch_matchers.hpp"
@@ -1091,6 +1093,130 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Complex and Eigen matrix operators",
   CHECK((Z_eigen - W).value() == Eigen::Matrix2<C>::Zero());
   CHECK((W * Z_eigen).value() == Z * Z);
   CHECK(bool{W == Z_eigen});
+}
+
+TEMPLATE_TEST_CASE("ComplexMatrix - Equality constraint", "[ComplexMatrix]",
+                   FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  const std::array args{std::tuple{C{T(1), T(1)}, C{T(1), T(1)}},
+                        std::tuple{C{T(1), T(1)}, C{T(1), T(2)}},
+                        std::tuple{C{T(2), T(1)}, C{T(1), T(1)}}};
+
+  // std::complex-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs == slp::ComplexMatrix<T>{{rhs}}} == (lhs == rhs));
+  }
+
+  // T-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs.real() == slp::ComplexMatrix<T>{{rhs}}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // Complex-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex{lhs} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // Real-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs.real()} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // ComplexMatrix-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == rhs} == (lhs == rhs));
+  }
+
+  // ComplexMatrix-T
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == rhs.real()} ==
+          (lhs == C{rhs.real()}));
+  }
+
+  // ComplexMatrix-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == slp::Complex{rhs}} ==
+          (lhs == rhs));
+  }
+
+  // ComplexMatrix-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == slp::Real{rhs.real()}} ==
+          (lhs == C{rhs.real()}));
+  }
+
+  // ComplexMatrix-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // ComplexMatrix-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} ==
+               slp::RealMatrix<T>{{rhs.real()}}} == (lhs == C{rhs.real()}));
+  }
+
+  // ComplexMatrix-ComplexSubmatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} ==
+               slp::ComplexMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs == rhs));
+  }
+
+  // RealMatrix-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs.real()}} == rhs} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // RealMatrix-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs.real()}} ==
+               slp::ComplexMatrix<T>{{rhs}}} == (C{lhs.real()} == rhs));
+  }
+
+  // Eigen::MatrixX<std::complex<T>>-ComplexMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<C>{{lhs}} == slp::ComplexMatrix<T>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // Eigen::MatrixX<std::complex<T>>-ComplexSubmatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::MatrixX<C>{{lhs}} ==
+               slp::ComplexMatrix<T>{{rhs}}.block(0, 0, 1, 1)} == (lhs == rhs));
+  }
+
+  // ComplexMatrix-Eigen::MatrixX<std::complex<T>>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}} == Eigen::MatrixX<C>{{rhs}}} ==
+          (lhs == rhs));
+  }
+
+  // ComplexSubmatrix-Eigen::MatrixX<std::complex<T>>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::ComplexMatrix<T>{{lhs}}.block(0, 0, 1, 1) ==
+               Eigen::MatrixX<C>{{rhs}}} == (lhs == rhs));
+  }
+
+  // RealMatrix-Eigen::MatrixX<std::complex<T>>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs.real()}} == Eigen::MatrixX<C>{{rhs}}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // The constraints equate each entry's real and imaginary parts
+  Eigen::Vector2<C> v{{C{T(1), T(-1)}, C{T(2), T(0.5)}}};
+  slp::ComplexMatrix V{v};
+  CHECK((V == v).constraints.size() == 4);
+  CHECK((v == V).constraints.size() == 4);
+  CHECK((V == C{T(0), T(0)}).constraints.size() == 4);
+  CHECK((V == V.conj().conj()).constraints.size() == 4);
 }
 
 TEMPLATE_TEST_CASE("ComplexMatrix - cwise_transform() free function",

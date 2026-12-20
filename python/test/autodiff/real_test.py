@@ -8,7 +8,12 @@ import pytest
 from numpy_scalar_util import check_numpy_scalar_arithmetic
 from sleipnir import autodiff
 from sleipnir.autodiff import Complex, ExpressionType, Real, RealMatrix
-from sleipnir.optimization import EqualityConstraints, Problem, bounds
+from sleipnir.optimization import (
+    EqualityConstraints,
+    InequalityConstraints,
+    Problem,
+    bounds,
+)
 
 
 def test_default_constructor() -> None:
@@ -39,6 +44,70 @@ def test_set_value() -> None:
     # int
     a.set_value(2)
     assert a.value() == 2
+
+
+def test_equality_constraint() -> None:
+    args = [(1.0, 1.0), (1.0, 2.0), (2.0, 1.0)]
+
+    # double-Real
+    for lhs, rhs in args:
+        assert bool(float(lhs) == Real(rhs)) == (lhs == rhs)
+
+    # Real-double
+    for lhs, rhs in args:
+        assert bool(Real(lhs) == float(rhs)) == (lhs == rhs)
+
+    # Real-Real
+    for lhs, rhs in args:
+        assert bool(Real(lhs) == Real(rhs)) == (lhs == rhs)
+
+
+# The solver treats a < constraint the same as a <= constraint, but the
+# boolean conversion distinguishes them
+def test_inequality_constraint() -> None:
+    args = [(1.0, 1.0), (1.0, 2.0), (2.0, 1.0)]
+
+    # double-Real
+    for lhs, rhs in args:
+        assert bool(float(lhs) < Real(rhs)) == (lhs < rhs)
+        assert bool(float(lhs) <= Real(rhs)) == (lhs <= rhs)
+        assert bool(float(lhs) > Real(rhs)) == (lhs > rhs)
+        assert bool(float(lhs) >= Real(rhs)) == (lhs >= rhs)
+
+    # Real-Real
+    for lhs, rhs in args:
+        assert bool(Real(lhs) < Real(rhs)) == (lhs < rhs)
+        assert bool(Real(lhs) <= Real(rhs)) == (lhs <= rhs)
+        assert bool(Real(lhs) > Real(rhs)) == (lhs > rhs)
+        assert bool(Real(lhs) >= Real(rhs)) == (lhs >= rhs)
+
+
+def test_equality_constraint_concatenation() -> None:
+    eq1 = Real(1.0) == Real(1.0)
+    eq2 = Real(1.0) == Real(2.0)
+    eqs = EqualityConstraints([eq1, eq2])
+
+    assert bool(eq1)
+    assert not bool(eq2)
+    assert not bool(eqs)
+
+
+def test_inequality_constraint_concatenation() -> None:
+    ineq1 = Real(2.0) < Real(1.0)
+    ineq2 = Real(1.0) < Real(2.0)
+    ineqs = InequalityConstraints([ineq1, ineq2])
+
+    assert not bool(ineq1)
+    assert bool(ineq2)
+    assert not bool(ineqs)
+
+    # Each constraint keeps its own strictness
+    strict = Real(1.0) < Real(1.0)
+    non_strict = Real(1.0) <= Real(1.0)
+    assert not bool(InequalityConstraints([strict, non_strict]))
+    assert not bool(InequalityConstraints([non_strict, strict]))
+    assert bool(InequalityConstraints([non_strict, non_strict]))
+    assert bool(InequalityConstraints([ineq2, non_strict]))
 
 
 def test_numpy_array_operators() -> None:
