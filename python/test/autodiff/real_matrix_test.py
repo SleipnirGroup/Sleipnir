@@ -837,6 +837,115 @@ def test_constant_static_function() -> None:
             assert A[row, col].value() == 2.0
 
 
+def test_equality_constraint() -> None:
+    args = [(1.0, 1.0), (1.0, 2.0), (2.0, 1.0)]
+
+    # double-RealMatrix
+    for lhs, rhs in args:
+        assert bool(float(lhs) == RealMatrix([[rhs]])) == (lhs == rhs)
+
+    # Real-RealMatrix
+    for lhs, rhs in args:
+        assert bool(Real(lhs) == RealMatrix([[rhs]])) == (lhs == rhs)
+
+    # RealMatrix-double
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) == float(rhs)) == (lhs == rhs)
+
+    # RealMatrix-Real
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) == Real(rhs)) == (lhs == rhs)
+
+    # RealMatrix-RealMatrix
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) == RealMatrix([[rhs]])) == (lhs == rhs)
+
+    # np.array-RealMatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) == RealMatrix([[rhs]])) == (lhs == rhs)
+
+    # np.array-RealSubmatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) == RealMatrix([[rhs]])[:, :]) == (lhs == rhs)
+
+    # RealMatrix-np.array
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) == np.array([[rhs]])) == (lhs == rhs)
+
+    # RealSubmatrix-np.array
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]])[:, :] == np.array([[rhs]])) == (lhs == rhs)
+
+
+# The solver treats a < constraint the same as a <= constraint, but the
+# boolean conversion distinguishes them
+def test_inequality_constraint() -> None:
+    args = [(1.0, 1.0), (1.0, 2.0), (2.0, 1.0)]
+
+    # double-RealMatrix
+    for lhs, rhs in args:
+        assert bool(float(lhs) < RealMatrix([[rhs]])) == (lhs < rhs)
+        assert bool(float(lhs) <= RealMatrix([[rhs]])) == (lhs <= rhs)
+        assert bool(float(lhs) > RealMatrix([[rhs]])) == (lhs > rhs)
+        assert bool(float(lhs) >= RealMatrix([[rhs]])) == (lhs >= rhs)
+
+    # Real-RealMatrix
+    for lhs, rhs in args:
+        assert bool(Real(lhs) < RealMatrix([[rhs]])) == (lhs < rhs)
+        assert bool(Real(lhs) <= RealMatrix([[rhs]])) == (lhs <= rhs)
+        assert bool(Real(lhs) > RealMatrix([[rhs]])) == (lhs > rhs)
+        assert bool(Real(lhs) >= RealMatrix([[rhs]])) == (lhs >= rhs)
+
+    # RealMatrix-double
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) < float(rhs)) == (lhs < rhs)
+        assert bool(RealMatrix([[lhs]]) <= float(rhs)) == (lhs <= rhs)
+        assert bool(RealMatrix([[lhs]]) > float(rhs)) == (lhs > rhs)
+        assert bool(RealMatrix([[lhs]]) >= float(rhs)) == (lhs >= rhs)
+
+    # RealMatrix-Real
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) < Real(rhs)) == (lhs < rhs)
+        assert bool(RealMatrix([[lhs]]) <= Real(rhs)) == (lhs <= rhs)
+        assert bool(RealMatrix([[lhs]]) > Real(rhs)) == (lhs > rhs)
+        assert bool(RealMatrix([[lhs]]) >= Real(rhs)) == (lhs >= rhs)
+
+    # RealMatrix-RealMatrix
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) < RealMatrix([[rhs]])) == (lhs < rhs)
+        assert bool(RealMatrix([[lhs]]) <= RealMatrix([[rhs]])) == (lhs <= rhs)
+        assert bool(RealMatrix([[lhs]]) > RealMatrix([[rhs]])) == (lhs > rhs)
+        assert bool(RealMatrix([[lhs]]) >= RealMatrix([[rhs]])) == (lhs >= rhs)
+
+    # np.array-RealMatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) < RealMatrix([[rhs]])) == (lhs < rhs)
+        assert bool(np.array([[lhs]]) <= RealMatrix([[rhs]])) == (lhs <= rhs)
+        assert bool(np.array([[lhs]]) > RealMatrix([[rhs]])) == (lhs > rhs)
+        assert bool(np.array([[lhs]]) >= RealMatrix([[rhs]])) == (lhs >= rhs)
+
+    # np.array-RealSubmatrix
+    for lhs, rhs in args:
+        assert bool(np.array([[lhs]]) < RealMatrix([[rhs]])[:, :]) == (lhs < rhs)
+        assert bool(np.array([[lhs]]) <= RealMatrix([[rhs]])[:, :]) == (lhs <= rhs)
+        assert bool(np.array([[lhs]]) > RealMatrix([[rhs]])[:, :]) == (lhs > rhs)
+        assert bool(np.array([[lhs]]) >= RealMatrix([[rhs]])[:, :]) == (lhs >= rhs)
+
+    # RealMatrix-np.array
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]]) < np.array([[rhs]])) == (lhs < rhs)
+        assert bool(RealMatrix([[lhs]]) <= np.array([[rhs]])) == (lhs <= rhs)
+        assert bool(RealMatrix([[lhs]]) > np.array([[rhs]])) == (lhs > rhs)
+        assert bool(RealMatrix([[lhs]]) >= np.array([[rhs]])) == (lhs >= rhs)
+
+    # RealSubmatrix-np.array
+    for lhs, rhs in args:
+        assert bool(RealMatrix([[lhs]])[:, :] < np.array([[rhs]])) == (lhs < rhs)
+        assert bool(RealMatrix([[lhs]])[:, :] <= np.array([[rhs]])) == (lhs <= rhs)
+        assert bool(RealMatrix([[lhs]])[:, :] > np.array([[rhs]])) == (lhs > rhs)
+        assert bool(RealMatrix([[lhs]])[:, :] >= np.array([[rhs]])) == (lhs >= rhs)
+
+
 def test_cwise_map_free_function() -> None:
     A_value = np.array([[2.0, 3.0, 4.0], [5.0, 6.0, 7.0]])
     B_value = np.array([[8.0, 9.0, 10.0], [11.0, 12.0, 13.0]])

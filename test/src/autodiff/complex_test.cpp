@@ -1,9 +1,11 @@
 // Copyright (c) Sleipnir contributors
 
+#include <array>
 #include <complex>
 #include <concepts>
 #include <limits>
 #include <numbers>
+#include <tuple>
 
 #include <Eigen/Core>
 #include <catch2/catch_message.hpp>
@@ -289,6 +291,91 @@ TEMPLATE_TEST_CASE("Complex - Expression type", "[Complex]",
   // Mixed parts take the higher-order type
   CHECK(slp::Complex{z.real(), slp::Real<T>{T(1)}}.type() == LINEAR);
   CHECK(slp::Complex{z.real(), z.imag() * z.imag()}.type() == QUADRATIC);
+}
+
+TEMPLATE_TEST_CASE("Complex - Equality constraint", "[Complex]",
+                   FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  const std::array args{std::tuple{C{T(1), T(1)}, C{T(1), T(1)}},
+                        std::tuple{C{T(1), T(1)}, C{T(1), T(2)}},
+                        std::tuple{C{T(2), T(1)}, C{T(1), T(1)}}};
+
+  // std::complex-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs == slp::Complex{rhs}} == (lhs == rhs));
+  }
+
+  // std::complex-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs == slp::Real{rhs.real()}} == (lhs == C{rhs.real()}));
+  }
+
+  // T-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{lhs.real() == slp::Complex{rhs}} == (C{lhs.real()} == rhs));
+  }
+
+  // Complex-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex{lhs} == rhs} == (lhs == rhs));
+  }
+
+  // Complex-T
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex{lhs} == rhs.real()} == (lhs == C{rhs.real()}));
+  }
+
+  // Complex-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex{lhs} == slp::Complex{rhs}} == (lhs == rhs));
+  }
+
+  // Complex-Real
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Complex{lhs} == slp::Real{rhs.real()}} ==
+          (lhs == C{rhs.real()}));
+  }
+
+  // Real-std::complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs.real()} == rhs} == (C{lhs.real()} == rhs));
+  }
+
+  // Real-Complex
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::Real{lhs.real()} == slp::Complex{rhs}} ==
+          (C{lhs.real()} == rhs));
+  }
+
+  // The constraints equate the real and imaginary parts
+  CHECK((slp::Complex{C{T(1), T(2)}} == C{T(1), T(2)}).constraints.size() == 2);
+}
+
+TEMPLATE_TEST_CASE("Complex - Equality constraint concatenation", "[Complex]",
+                   FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  slp::EqualityConstraints eq1 =
+      slp::Complex{C{T(1), T(1)}} == slp::Complex{C{T(1), T(1)}};
+  slp::EqualityConstraints eq2 =
+      slp::Complex{C{T(1), T(1)}} == slp::Complex{C{T(1), T(2)}};
+  slp::EqualityConstraints eqs{eq1, eq2};
+
+  CHECK(eq1.constraints.size() == 2);
+  CHECK(eq2.constraints.size() == 2);
+  CHECK(eqs.constraints.size() == 4);
+
+  CHECK(eqs.constraints[0].value() == eq1.constraints[0].value());
+  CHECK(eqs.constraints[1].value() == eq1.constraints[1].value());
+  CHECK(eqs.constraints[2].value() == eq2.constraints[0].value());
+  CHECK(eqs.constraints[3].value() == eq2.constraints[1].value());
+
+  CHECK(bool{eq1});
+  CHECK_FALSE(bool{eq2});
+  CHECK_FALSE(bool{eqs});
 }
 
 TEMPLATE_TEST_CASE("Complex - Deduction", "[Complex]",

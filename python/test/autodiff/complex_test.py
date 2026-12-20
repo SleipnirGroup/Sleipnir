@@ -8,6 +8,7 @@ import pytest
 from numpy_scalar_util import check_numpy_scalar_arithmetic
 from sleipnir import autodiff
 from sleipnir.autodiff import Complex, ComplexMatrix, ExpressionType, Gradient, Real
+from sleipnir.optimization import EqualityConstraints
 
 # Machine epsilon for the binding's scalar type (double)
 ε = sys.float_info.epsilon
@@ -251,6 +252,56 @@ def test_expression_type() -> None:
     # Mixed parts take the higher-order type
     assert Complex(z.real(), Real(1.0)).type() == ExpressionType.LINEAR
     assert Complex(z.real(), z.imag() * z.imag()).type() == ExpressionType.QUADRATIC
+
+
+def test_equality_constraint() -> None:
+    args = [(1 + 1j, 1 + 1j), (1 + 1j, 1 + 2j), (2 + 1j, 1 + 1j)]
+
+    # complex-Complex
+    for lhs, rhs in args:
+        assert bool(lhs == Complex(rhs)) == (lhs == rhs)
+
+    # complex-Real
+    for lhs, rhs in args:
+        assert bool(lhs == Real(rhs.real)) == (lhs == rhs.real)
+
+    # float-Complex
+    for lhs, rhs in args:
+        assert bool(lhs.real == Complex(rhs)) == (lhs.real == rhs)
+
+    # Complex-complex
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == rhs) == (lhs == rhs)
+
+    # Complex-float
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == rhs.real) == (lhs == rhs.real)
+
+    # Complex-Complex
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == Complex(rhs)) == (lhs == rhs)
+
+    # Complex-Real
+    for lhs, rhs in args:
+        assert bool(Complex(lhs) == Real(rhs.real)) == (lhs == rhs.real)
+
+    # Real-complex
+    for lhs, rhs in args:
+        assert bool(Real(lhs.real) == rhs) == (lhs.real == rhs)
+
+    # Real-Complex
+    for lhs, rhs in args:
+        assert bool(Real(lhs.real) == Complex(rhs)) == (lhs.real == rhs)
+
+
+def test_equality_constraint_concatenation() -> None:
+    eq1 = Complex(1 + 1j) == Complex(1 + 1j)
+    eq2 = Complex(1 + 1j) == Complex(1 + 2j)
+    eqs = EqualityConstraints([eq1, eq2])
+
+    assert bool(eq1)
+    assert not bool(eq2)
+    assert not bool(eqs)
 
 
 def test_numpy_array_operators() -> None:
