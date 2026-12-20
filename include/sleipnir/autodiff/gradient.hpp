@@ -74,7 +74,9 @@ class Gradient {
   Jacobian<Scalar> m_jacobian;
 };
 
+// @cond Suppress Doxygen
 extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
 Gradient<double>;
+// @endcond
 
 }  // namespace slp

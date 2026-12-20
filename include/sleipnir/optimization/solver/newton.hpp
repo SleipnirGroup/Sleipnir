@@ -275,10 +275,12 @@ ExitStatus newton(
   }
 }
 
+// @cond Suppress Doxygen
 extern template SLEIPNIR_DLLEXPORT ExitStatus
 newton(const NewtonMatrixCallbacks<double>& matrix_callbacks,
        std::span<std::function<ControlFlow(const IterationInfo<double>& info)>>
            iteration_callbacks,
        const Options<double>& options, Eigen::VectorX<double>& x);
+// @endcond
 
 }  // namespace slp

@@ -135,9 +135,11 @@ class Pose2 : public SleipnirBase {
   Rotation2<Scalar> m_rotation;
 };
 
+// @cond Suppress Doxygen
 template <typename Derived>
 Pose2(const Eigen::MatrixBase<Derived>&, typename Derived::Scalar)
     -> Pose2<typename Derived::Scalar>;
+// @endcond
 
 /// Transforms a 2D point.
 ///

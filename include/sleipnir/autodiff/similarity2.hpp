@@ -169,6 +169,7 @@ class Similarity2 : public SleipnirBase {
   Real<Scalar> m_log_scale;
 };
 
+// @cond Suppress Doxygen
 template <typename Derived>
 Similarity2(const Eigen::MatrixBase<Derived>&, typename Derived::Scalar,
             typename Derived::Scalar) -> Similarity2<typename Derived::Scalar>;
@@ -176,6 +177,7 @@ Similarity2(const Eigen::MatrixBase<Derived>&, typename Derived::Scalar,
 template <typename Scalar>
 Similarity2(RealVector<Scalar>, Rotation2<Scalar>,
             std::type_identity_t<Real<Scalar>>) -> Similarity2<Scalar>;
+// @endcond
 
 /// Transforms a 2D point.
 ///

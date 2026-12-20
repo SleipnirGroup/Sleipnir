@@ -5315,6 +5315,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The magnitude of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_abs_2[] =
@@ -5328,6 +5331,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The absolute value of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_acos[] =
@@ -5339,6 +5345,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The arccosine of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_acos_2[] =
@@ -5349,6 +5358,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The arccosine of x.
 
 )doc";
 
@@ -5364,6 +5376,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The angle of x in radians.
+
 )doc";
 
 constexpr char mkd_doc_slp_asin[] =
@@ -5374,6 +5389,9 @@ Args:
 
 Template Args:
     Z: Complex type.
+
+Returns:
+    The arcsine of x.
 
 )doc";
 
@@ -5386,6 +5404,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The arcsine of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_atan[] =
@@ -5397,6 +5418,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The arctangent of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_atan_2[] =
@@ -5407,6 +5431,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The arctangent of x.
 
 )doc";
 
@@ -5420,6 +5447,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The angle of the point (x, y) in radians.
+
 )doc";
 
 constexpr char mkd_doc_slp_atan2_2[] =
@@ -5431,6 +5461,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The angle of the point (x, y) in radians.
 
 )doc";
 
@@ -5444,6 +5477,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The angle of the point (x, y) in radians.
+
 )doc";
 
 constexpr char mkd_doc_slp_block[] =
@@ -5454,6 +5490,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The assembled matrix.
 
 Precondition:
     Blocks in the same row have the same number of rows. In [[A, B],
@@ -5476,6 +5515,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The assembled matrix.
+
 Precondition:
     Blocks in the same row have the same number of rows. In [[A, B],
     [C]], A.rows() = B.rows().
@@ -5494,6 +5536,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The assembled matrix.
 
 Precondition:
     Blocks in the same row have the same number of rows. In [[A, B],
@@ -5515,6 +5560,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The assembled matrix.
 
 Precondition:
     Blocks in the same row have the same number of rows. In [[A, B],
@@ -5539,6 +5587,9 @@ Template Args:
     X: Type of the Real to bound.
     U: Upper bound type.
     Scalar: Scalar type.
+
+Returns:
+    The bound constraints.
 
 )doc";
 
@@ -5573,6 +5624,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The cube root of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_clamp[] =
@@ -5588,6 +5642,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    x clamped to [lo, hi].
+
 Precondition:
     lo ≤ hi.
 
@@ -5602,6 +5659,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The complex conjugate of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_cos[] =
@@ -5612,6 +5672,9 @@ Args:
 
 Template Args:
     Z: Complex type.
+
+Returns:
+    The cosine of x.
 
 )doc";
 
@@ -5624,6 +5687,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The cosine of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_cosh[] =
@@ -5635,6 +5701,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The hyperbolic cosine of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_cosh_2[] =
@@ -5645,6 +5714,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The hyperbolic cosine of x.
 
 )doc";
 
@@ -5882,6 +5954,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The error function of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_exp[] =
@@ -5892,6 +5967,9 @@ Args:
 
 Template Args:
     Z: Complex type.
+
+Returns:
+    e raised to the power x.
 
 )doc";
 
@@ -5925,6 +6003,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    e raised to the power x.
 
 )doc";
 
@@ -5986,6 +6067,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    √(x² + y²).
+
 )doc";
 
 constexpr char mkd_doc_slp_hypot_2[] =
@@ -5997,6 +6081,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    √(x² + y²).
 
 )doc";
 
@@ -6010,6 +6097,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    √(x² + y²).
+
 )doc";
 
 constexpr char mkd_doc_slp_hypot_4[] =
@@ -6022,6 +6112,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    √(x² + y² + z²).
 
 )doc";
 
@@ -6038,6 +6131,9 @@ Template Args:
     T: Type of the value selected when cond is satisfied.
     F: Type of the value selected when cond is violated.
 
+Returns:
+    t if cond is satisfied, otherwise f.
+
 )doc";
 
 constexpr char mkd_doc_slp_if_else_2[] =
@@ -6052,6 +6148,9 @@ Template Args:
     Scalar: Scalar type.
     T: Type of the value selected when cond is satisfied.
     F: Type of the value selected when cond is violated.
+
+Returns:
+    t if cond is satisfied, otherwise f.
 
 )doc";
 
@@ -6072,6 +6171,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    t if cond is satisfied, otherwise f.
 
 Precondition:
     cond is a single constraint.
@@ -6098,6 +6200,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    t if cond is satisfied, otherwise f.
+
 Precondition:
     cond is a single constraint.
 
@@ -6112,6 +6217,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The imaginary part of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_log[] =
@@ -6122,6 +6230,9 @@ Args:
 
 Template Args:
     Z: Complex type.
+
+Returns:
+    The natural logarithm of x.
 
 )doc";
 
@@ -6134,6 +6245,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The natural logarithm of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_log10[] =
@@ -6145,6 +6259,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The base-10 logarithm of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_log10_2[] =
@@ -6155,6 +6272,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The base-10 logarithm of x.
 
 )doc";
 
@@ -6179,6 +6299,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The greater of a and b.
+
 )doc";
 
 constexpr char mkd_doc_slp_max_2[] =
@@ -6193,6 +6316,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The greater of a and b.
 
 )doc";
 
@@ -6209,6 +6335,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The greater of a and b.
+
 )doc";
 
 constexpr char mkd_doc_slp_min[] =
@@ -6223,6 +6352,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The lesser of a and b.
 
 )doc";
 
@@ -6239,6 +6371,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The lesser of a and b.
+
 )doc";
 
 constexpr char mkd_doc_slp_min_3[] =
@@ -6253,6 +6388,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The lesser of a and b.
 
 )doc";
 
@@ -6556,6 +6694,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The equality constraints.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_2[] =
@@ -6569,6 +6710,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
     RHS: Right-hand side type.
+
+Returns:
+    The equality constraints.
 
 )doc";
 
@@ -6584,6 +6728,9 @@ Template Args:
     Scalar: Scalar type.
     LHS: Left-hand side type.
 
+Returns:
+    The equality constraints.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_4[] =
@@ -6597,6 +6744,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The equality constraints.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_5[] =
@@ -6609,6 +6759,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The equality constraints.
 
 )doc";
 
@@ -6624,6 +6777,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Returns:
+    The equality constraints.
 
 Precondition:
     lhs and rhs have the same dimensions.
@@ -6643,6 +6799,9 @@ Template Args:
     RHS: Right-hand side type.
     Scalar: Scalar type.
 
+Returns:
+    The equality constraints.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_8[] =
@@ -6657,6 +6816,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Returns:
+    The equality constraints.
 
 )doc";
 
@@ -6702,6 +6864,9 @@ Template Args:
     RHS: Right-hand side type.
     Scalar: Scalar type.
 
+Returns:
+    The equality constraint.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_12[] =
@@ -6716,6 +6881,9 @@ Template Args:
     RHS: Right-hand side type.
     Scalar: Scalar type.
 
+Returns:
+    The equality constraint.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_eq_13[] =
@@ -6729,6 +6897,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Returns:
+    The equality constraint.
 
 )doc";
 
@@ -6927,6 +7098,9 @@ Template Args:
     RHS: Right-hand side type.
     Scalar: Scalar type.
 
+Returns:
+    The inequality constraint.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_ge_2[] =
@@ -6941,6 +7115,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Returns:
+    The inequality constraint.
 
 )doc";
 
@@ -6957,6 +7134,9 @@ Template Args:
     RHS: Right-hand side type.
     Scalar: Scalar type.
 
+Returns:
+    The inequality constraint.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_gt[] =
@@ -6971,6 +7151,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Returns:
+    The inequality constraint.
 
 )doc";
 
@@ -6987,6 +7170,9 @@ Template Args:
     RHS: Right-hand side type.
     Scalar: Scalar type.
 
+Returns:
+    The inequality constraint.
+
 )doc";
 
 constexpr char mkd_doc_slp_operator_lt[] =
@@ -7001,6 +7187,9 @@ Template Args:
     LHS: Left-hand side type.
     RHS: Right-hand side type.
     Scalar: Scalar type.
+
+Returns:
+    The inequality constraint.
 
 )doc";
 
@@ -7741,6 +7930,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The complex number with the given magnitude and angle.
+
 )doc";
 
 constexpr char mkd_doc_slp_pow[] =
@@ -7753,6 +7945,9 @@ Args:
 Template Args:
     Base: Base type.
     Z: Complex type.
+
+Returns:
+    The base raised to the power.
 
 )doc";
 
@@ -7767,6 +7962,9 @@ Template Args:
     Z: Complex type.
     Power: Power type.
 
+Returns:
+    The base raised to the power.
+
 )doc";
 
 constexpr char mkd_doc_slp_pow_3[] =
@@ -7778,6 +7976,9 @@ Args:
 
 Template Args:
     Z: Complex type.
+
+Returns:
+    The base raised to the power.
 
 )doc";
 
@@ -7791,6 +7992,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The base raised to the power.
+
 )doc";
 
 constexpr char mkd_doc_slp_pow_5[] =
@@ -7803,6 +8007,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The base raised to the power.
+
 )doc";
 
 constexpr char mkd_doc_slp_pow_6[] =
@@ -7814,6 +8021,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The base raised to the power.
 
 )doc";
 
@@ -7850,6 +8060,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The real part of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_sign[] =
@@ -7860,6 +8073,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The sign of x.
 
 )doc";
 
@@ -7872,6 +8088,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The sine of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_sin_2[] =
@@ -7882,6 +8101,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The sine of x.
 
 )doc";
 
@@ -7894,6 +8116,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The hyperbolic sine of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_sinh_2[] =
@@ -7904,6 +8129,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The hyperbolic sine of x.
 
 )doc";
 
@@ -7950,6 +8178,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The square root of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_sqrt_2[] =
@@ -7963,6 +8194,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The square root of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_tan[] =
@@ -7973,6 +8207,9 @@ Args:
 
 Template Args:
     Z: Complex type.
+
+Returns:
+    The tangent of x.
 
 )doc";
 
@@ -7985,6 +8222,9 @@ Args:
 Template Args:
     Scalar: Scalar type.
 
+Returns:
+    The tangent of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_tanh[] =
@@ -7996,6 +8236,9 @@ Args:
 Template Args:
     Z: Complex type.
 
+Returns:
+    The hyperbolic tangent of x.
+
 )doc";
 
 constexpr char mkd_doc_slp_tanh_2[] =
@@ -8006,6 +8249,9 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+Returns:
+    The hyperbolic tangent of x.
 
 )doc";
 

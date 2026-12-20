@@ -429,6 +429,7 @@ class Real : public SleipnirBase {
   friend class Jacobian;
 };
 
+// @cond Suppress Doxygen
 template <typename Element, int Rows, int Cols>
 Real(Matrix<Element, Rows, Cols>) -> Real<typename Element::Scalar>;
 
@@ -437,6 +438,7 @@ Real(T) -> Real<T>;
 
 template <std::integral T>
 Real(T) -> Real<T>;
+// @endcond
 
 /// abs() for Reals.
 ///
@@ -444,6 +446,7 @@ Real(T) -> Real<T>;
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The absolute value of x.
 template <typename Scalar>
 Real<Scalar> abs(const Real<Scalar>& x) {
   return Real{detail::abs(x.expr)};
@@ -453,6 +456,7 @@ Real<Scalar> abs(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The arccosine of x.
 template <typename Scalar>
 Real<Scalar> acos(const Real<Scalar>& x) {
   return Real{detail::acos(x.expr)};
@@ -462,6 +466,7 @@ Real<Scalar> acos(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The arcsine of x.
 template <typename Scalar>
 Real<Scalar> asin(const Real<Scalar>& x) {
   return Real{detail::asin(x.expr)};
@@ -471,6 +476,7 @@ Real<Scalar> asin(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The arctangent of x.
 template <typename Scalar>
 Real<Scalar> atan(const Real<Scalar>& x) {
   return Real{detail::atan(x.expr)};
@@ -481,6 +487,7 @@ Real<Scalar> atan(const Real<Scalar>& x) {
 /// @tparam Scalar Scalar type.
 /// @param y The y argument.
 /// @param x The x argument.
+/// @return The angle of the point (x, y) in radians.
 template <typename Scalar>
 Real<Scalar> atan2(const RealScalarLike auto& y, const Real<Scalar>& x) {
   return Real{detail::atan2(Real<Scalar>(y).expr, x.expr)};
@@ -491,6 +498,7 @@ Real<Scalar> atan2(const RealScalarLike auto& y, const Real<Scalar>& x) {
 /// @tparam Scalar Scalar type.
 /// @param y The y argument.
 /// @param x The x argument.
+/// @return The angle of the point (x, y) in radians.
 template <typename Scalar>
 Real<Scalar> atan2(const Real<Scalar>& y, const RealScalarLike auto& x) {
   return Real{detail::atan2(y.expr, Real<Scalar>(x).expr)};
@@ -501,6 +509,7 @@ Real<Scalar> atan2(const Real<Scalar>& y, const RealScalarLike auto& x) {
 /// @tparam Scalar Scalar type.
 /// @param y The y argument.
 /// @param x The x argument.
+/// @return The angle of the point (x, y) in radians.
 template <typename Scalar>
 Real<Scalar> atan2(const Real<Scalar>& y, const Real<Scalar>& x) {
   return Real{detail::atan2(y.expr, x.expr)};
@@ -510,6 +519,7 @@ Real<Scalar> atan2(const Real<Scalar>& y, const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The cube root of x.
 template <typename Scalar>
 Real<Scalar> cbrt(const Real<Scalar>& x) {
   return Real{detail::cbrt(x.expr)};
@@ -524,6 +534,7 @@ Real<Scalar> cbrt(const Real<Scalar>& x) {
 /// @param lo The lower bound.
 /// @param hi The upper bound.
 /// @pre lo ≤ hi.
+/// @return x clamped to [lo, hi].
 template <typename Scalar>
 Real<Scalar> clamp(const Real<Scalar>& x,
                    const std::type_identity_t<Real<Scalar>>& lo,
@@ -535,6 +546,7 @@ Real<Scalar> clamp(const Real<Scalar>& x,
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The cosine of x.
 template <typename Scalar>
 Real<Scalar> cos(const Real<Scalar>& x) {
   return Real{detail::cos(x.expr)};
@@ -544,6 +556,7 @@ Real<Scalar> cos(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The hyperbolic cosine of x.
 template <typename Scalar>
 Real<Scalar> cosh(const Real<Scalar>& x) {
   return Real{detail::cosh(x.expr)};
@@ -553,6 +566,7 @@ Real<Scalar> cosh(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The error function of x.
 template <typename Scalar>
 Real<Scalar> erf(const Real<Scalar>& x) {
   return Real{detail::erf(x.expr)};
@@ -562,6 +576,7 @@ Real<Scalar> erf(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return e raised to the power x.
 template <typename Scalar>
 Real<Scalar> exp(const Real<Scalar>& x) {
   return Real{detail::exp(x.expr)};
@@ -572,6 +587,7 @@ Real<Scalar> exp(const Real<Scalar>& x) {
 /// @tparam Scalar Scalar type.
 /// @param x The x argument.
 /// @param y The y argument.
+/// @return √(x² + y²).
 template <typename Scalar>
 Real<Scalar> hypot(const RealScalarLike auto& x, const Real<Scalar>& y) {
   return Real{detail::hypot(Real<Scalar>(x).expr, y.expr)};
@@ -582,6 +598,7 @@ Real<Scalar> hypot(const RealScalarLike auto& x, const Real<Scalar>& y) {
 /// @tparam Scalar Scalar type.
 /// @param x The x argument.
 /// @param y The y argument.
+/// @return √(x² + y²).
 template <typename Scalar>
 Real<Scalar> hypot(const Real<Scalar>& x, const RealScalarLike auto& y) {
   return Real{detail::hypot(x.expr, Real<Scalar>(y).expr)};
@@ -592,6 +609,7 @@ Real<Scalar> hypot(const Real<Scalar>& x, const RealScalarLike auto& y) {
 /// @tparam Scalar Scalar type.
 /// @param x The x argument.
 /// @param y The y argument.
+/// @return √(x² + y²).
 template <typename Scalar>
 Real<Scalar> hypot(const Real<Scalar>& x, const Real<Scalar>& y) {
   return Real{detail::hypot(x.expr, y.expr)};
@@ -601,6 +619,7 @@ Real<Scalar> hypot(const Real<Scalar>& x, const Real<Scalar>& y) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The natural logarithm of x.
 template <typename Scalar>
 Real<Scalar> log(const Real<Scalar>& x) {
   return Real{detail::log(x.expr)};
@@ -610,6 +629,7 @@ Real<Scalar> log(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The base-10 logarithm of x.
 template <typename Scalar>
 Real<Scalar> log10(const Real<Scalar>& x) {
   return Real{detail::log10(x.expr)};
@@ -622,6 +642,7 @@ Real<Scalar> log10(const Real<Scalar>& x) {
 /// @tparam Scalar Scalar type.
 /// @param a The a argument.
 /// @param b The b argument.
+/// @return The greater of a and b.
 template <typename Scalar>
 Real<Scalar> max(const RealScalarLike auto& a, const Real<Scalar>& b) {
   return Real{detail::max(Real<Scalar>(a).expr, b.expr)};
@@ -634,6 +655,7 @@ Real<Scalar> max(const RealScalarLike auto& a, const Real<Scalar>& b) {
 /// @tparam Scalar Scalar type.
 /// @param a The a argument.
 /// @param b The b argument.
+/// @return The greater of a and b.
 template <typename Scalar>
 Real<Scalar> max(const Real<Scalar>& a, const RealScalarLike auto& b) {
   return Real{detail::max(a.expr, Real<Scalar>(b).expr)};
@@ -646,6 +668,7 @@ Real<Scalar> max(const Real<Scalar>& a, const RealScalarLike auto& b) {
 /// @tparam Scalar Scalar type.
 /// @param a The a argument.
 /// @param b The b argument.
+/// @return The greater of a and b.
 template <typename Scalar>
 Real<Scalar> max(const Real<Scalar>& a, const Real<Scalar>& b) {
   return Real{detail::max(a.expr, b.expr)};
@@ -658,6 +681,7 @@ Real<Scalar> max(const Real<Scalar>& a, const Real<Scalar>& b) {
 /// @tparam Scalar Scalar type.
 /// @param a The a argument.
 /// @param b The b argument.
+/// @return The lesser of a and b.
 template <typename Scalar>
 Real<Scalar> min(const RealScalarLike auto& a, const Real<Scalar>& b) {
   return Real{detail::min(Real<Scalar>(a).expr, b.expr)};
@@ -670,6 +694,7 @@ Real<Scalar> min(const RealScalarLike auto& a, const Real<Scalar>& b) {
 /// @tparam Scalar Scalar type.
 /// @param a The a argument.
 /// @param b The b argument.
+/// @return The lesser of a and b.
 template <typename Scalar>
 Real<Scalar> min(const Real<Scalar>& a, const RealScalarLike auto& b) {
   return Real{detail::min(a.expr, Real<Scalar>(b).expr)};
@@ -682,6 +707,7 @@ Real<Scalar> min(const Real<Scalar>& a, const RealScalarLike auto& b) {
 /// @tparam Scalar Scalar type.
 /// @param a The a argument.
 /// @param b The b argument.
+/// @return The lesser of a and b.
 template <typename Scalar>
 Real<Scalar> min(const Real<Scalar>& a, const Real<Scalar>& b) {
   return Real{detail::min(a.expr, b.expr)};
@@ -692,6 +718,7 @@ Real<Scalar> min(const Real<Scalar>& a, const Real<Scalar>& b) {
 /// @tparam Scalar Scalar type.
 /// @param base The base.
 /// @param power The power.
+/// @return The base raised to the power.
 template <typename Scalar>
 Real<Scalar> pow(const RealScalarLike auto& base, const Real<Scalar>& power) {
   return Real{detail::pow(Real<Scalar>(base).expr, power.expr)};
@@ -702,6 +729,7 @@ Real<Scalar> pow(const RealScalarLike auto& base, const Real<Scalar>& power) {
 /// @tparam Scalar Scalar type.
 /// @param base The base.
 /// @param power The power.
+/// @return The base raised to the power.
 template <typename Scalar>
 Real<Scalar> pow(const Real<Scalar>& base, const RealScalarLike auto& power) {
   return Real{detail::pow(base.expr, Real<Scalar>(power).expr)};
@@ -712,6 +740,7 @@ Real<Scalar> pow(const Real<Scalar>& base, const RealScalarLike auto& power) {
 /// @tparam Scalar Scalar type.
 /// @param base The base.
 /// @param power The power.
+/// @return The base raised to the power.
 template <typename Scalar>
 Real<Scalar> pow(const Real<Scalar>& base, const Real<Scalar>& power) {
   return Real{detail::pow(base.expr, power.expr)};
@@ -721,6 +750,7 @@ Real<Scalar> pow(const Real<Scalar>& base, const Real<Scalar>& power) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The sign of x.
 template <typename Scalar>
 Real<Scalar> sign(const Real<Scalar>& x) {
   return Real{detail::sign(x.expr)};
@@ -730,6 +760,7 @@ Real<Scalar> sign(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The sine of x.
 template <typename Scalar>
 Real<Scalar> sin(const Real<Scalar>& x) {
   return Real{detail::sin(x.expr)};
@@ -739,6 +770,7 @@ Real<Scalar> sin(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The hyperbolic sine of x.
 template <typename Scalar>
 Real<Scalar> sinh(const Real<Scalar>& x) {
   return Real{detail::sinh(x.expr)};
@@ -750,6 +782,7 @@ Real<Scalar> sinh(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The square root of x.
 template <typename Scalar>
 Real<Scalar> sqrt(const Real<Scalar>& x) {
   return Real{detail::sqrt(x.expr)};
@@ -759,6 +792,7 @@ Real<Scalar> sqrt(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The tangent of x.
 template <typename Scalar>
 Real<Scalar> tan(const Real<Scalar>& x) {
   return Real{detail::tan(x.expr)};
@@ -768,6 +802,7 @@ Real<Scalar> tan(const Real<Scalar>& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The hyperbolic tangent of x.
 template <typename Scalar>
 Real<Scalar> tanh(const Real<Scalar>& x) {
   return Real{detail::tanh(x.expr)};
@@ -779,6 +814,7 @@ Real<Scalar> tanh(const Real<Scalar>& x) {
 /// @param x The x argument.
 /// @param y The y argument.
 /// @param z The z argument.
+/// @return √(x² + y² + z²).
 template <typename Scalar>
 Real<Scalar> hypot(const Real<Scalar>& x, const Real<Scalar>& y,
                    const Real<Scalar>& z) {
@@ -790,6 +826,7 @@ Real<Scalar> hypot(const Real<Scalar>& x, const Real<Scalar>& y,
 // of the form lhs = rhs or lhs ≥ rhs and converts them to lhs - rhs = 0 or
 // lhs - rhs ≥ 0.
 
+// @cond Suppress Doxygen
 template <typename Scalar, RealScalarLike LHS, RealScalarLike RHS>
   requires SleipnirRealScalarLike<LHS, Scalar> ||
            SleipnirRealScalarLike<RHS, Scalar>
@@ -852,6 +889,7 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
 
   return constraints;
 }
+// @endcond
 
 /// A vector of equality constraints of the form cₑ(x) = 0.
 ///
@@ -964,6 +1002,7 @@ struct InequalityConstraints {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
@@ -980,6 +1019,7 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> && (!SleipnirType<LHS>) &&
@@ -996,6 +1036,7 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
@@ -1013,6 +1054,7 @@ auto operator==(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The inequality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> &&
@@ -1030,6 +1072,7 @@ auto operator<(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The inequality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> &&
@@ -1047,6 +1090,7 @@ auto operator<=(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The inequality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> &&
@@ -1064,6 +1108,7 @@ auto operator>(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The inequality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
@@ -1080,6 +1125,7 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The inequality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> && (!SleipnirType<LHS>) &&
@@ -1096,6 +1142,7 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The inequality constraint.
 template <typename LHS, typename RHS,
           typename Scalar = detail::operand_scalar_t<LHS, RHS>>
   requires detail::RealComparisonOperand<LHS, Scalar> && SleipnirType<LHS> &&
@@ -1117,6 +1164,7 @@ auto operator>=(LHS&& lhs, RHS&& rhs) {
 /// @param t Value selected when cond is satisfied.
 /// @param f Value selected when cond is violated.
 /// @pre cond is a single constraint.
+/// @return t if cond is satisfied, otherwise f.
 template <typename Scalar>
 Real<Scalar> if_else(const EqualityConstraints<Scalar>& cond,
                      const std::type_identity_t<Real<Scalar>>& t,
@@ -1142,6 +1190,7 @@ Real<Scalar> if_else(const EqualityConstraints<Scalar>& cond,
 /// @param t Value selected when cond is satisfied.
 /// @param f Value selected when cond is violated.
 /// @pre cond is a single constraint.
+/// @return t if cond is satisfied, otherwise f.
 template <typename Scalar>
 Real<Scalar> if_else(const InequalityConstraints<Scalar>& cond,
                      const std::type_identity_t<Real<Scalar>>& t,
@@ -1163,6 +1212,7 @@ Real<Scalar> if_else(const InequalityConstraints<Scalar>& cond,
 /// @param l Lower bound.
 /// @param x Real to bound.
 /// @param u Upper bound.
+/// @return The bound constraints.
 template <typename L, typename X, typename U,
           typename Scalar = typename std::decay_t<X>::Scalar>
   requires detail::RealComparisonOperand<L, Scalar> && SleipnirType<X> &&

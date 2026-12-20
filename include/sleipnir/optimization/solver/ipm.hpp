@@ -741,6 +741,7 @@ ExitStatus ipm(
   }
 }
 
+// @cond Suppress Doxygen
 extern template SLEIPNIR_DLLEXPORT ExitStatus
 ipm(const IPMMatrixCallbacks<double>& matrix_callbacks,
     std::span<std::function<ControlFlow(const IterationInfo<double>& info)>>
@@ -760,5 +761,6 @@ ipm(const IPMMatrixCallbacks<double>& matrix_callbacks,
     const Eigen::ArrayX<bool>& bound_constraint_mask,
 #endif
     IPMIterates<double>& iterates, double& μ, int& iterations);
+// @endcond
 
 }  // namespace slp

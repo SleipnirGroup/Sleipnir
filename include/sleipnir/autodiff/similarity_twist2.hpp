@@ -100,10 +100,12 @@ class SimilarityTwist2 : public SleipnirBase {
   Real<Scalar> m_log_scale;
 };
 
+// @cond Suppress Doxygen
 template <RealMatrixLike Linear>
 SimilarityTwist2(const Linear&, Real<typename Linear::Scalar>,
                  Real<typename Linear::Scalar>)
     -> SimilarityTwist2<typename Linear::Scalar>;
+// @endcond
 
 /// Scales a similarity twist.
 ///

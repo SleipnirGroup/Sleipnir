@@ -255,6 +255,7 @@ class IntrusiveSharedPtr {
 /// @tparam T Type of object for intrusive shared pointer.
 /// @tparam Args Types of constructor arguments.
 /// @param args Constructor arguments for T.
+/// @return The intrusive shared pointer.
 template <typename T, typename... Args>
 IntrusiveSharedPtr<T> make_intrusive_shared(Args&&... args) {
   return IntrusiveSharedPtr<T>{new T(std::forward<Args>(args)...)};
@@ -269,6 +270,7 @@ IntrusiveSharedPtr<T> make_intrusive_shared(Args&&... args) {
 /// @tparam Args Types of constructor arguments.
 /// @param alloc The allocator for T.
 /// @param args Constructor arguments for T.
+/// @return The intrusive shared pointer.
 template <typename T, typename Alloc, typename... Args>
 IntrusiveSharedPtr<T> allocate_intrusive_shared(Alloc alloc, Args&&... args) {
   auto ptr = std::allocator_traits<Alloc>::allocate(alloc, 1);

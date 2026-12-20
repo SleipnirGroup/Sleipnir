@@ -556,6 +556,7 @@ ExitStatus sqp(
   }
 }
 
+// @cond Suppress Doxygen
 extern template SLEIPNIR_DLLEXPORT ExitStatus
 sqp(const SQPMatrixCallbacks<double>& matrix_callbacks,
     std::span<std::function<ControlFlow(const IterationInfo<double>& info)>>
@@ -567,5 +568,6 @@ sqp(const SQPMatrixCallbacks<double>& matrix_callbacks,
     std::span<std::function<ControlFlow(const IterationInfo<double>& info)>>
         iteration_callbacks,
     const Options<double>& options, SQPIterates<double>& iterates);
+// @endcond
 
 }  // namespace slp

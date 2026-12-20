@@ -82,9 +82,11 @@ class Twist2 : public SleipnirBase {
   Real<Scalar> m_angular;
 };
 
+// @cond Suppress Doxygen
 template <RealMatrixLike Linear>
 Twist2(const Linear&, Real<typename Linear::Scalar>)
     -> Twist2<typename Linear::Scalar>;
+// @endcond
 
 /// Scales a twist.
 ///

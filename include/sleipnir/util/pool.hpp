@@ -170,11 +170,13 @@ class PoolAllocator {
 };
 
 /// Returns a global pool memory resource.
+/// @return The global pool memory resource.
 SLEIPNIR_DLLEXPORT PoolResource& global_pool_resource();
 
 /// Returns an allocator for a global pool memory resource.
 ///
 /// @tparam T The type of object in the pool.
+/// @return The allocator.
 template <typename T>
 PoolAllocator<T> global_pool_allocator() {
   return PoolAllocator<T>{&global_pool_resource()};

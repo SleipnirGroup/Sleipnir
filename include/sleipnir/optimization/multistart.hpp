@@ -44,6 +44,7 @@ struct MultistartResult {
 ///     guess and returns a MultistartResult.
 /// @param initial_guesses A list of decision variable initial guesses to try.
 /// @pre initial_guesses is non-empty.
+/// @return The solution with the lowest cost.
 template <typename Scalar, typename DecisionVariables>
 MultistartResult<Scalar, DecisionVariables> multistart(
     function_ref<MultistartResult<Scalar, DecisionVariables>(

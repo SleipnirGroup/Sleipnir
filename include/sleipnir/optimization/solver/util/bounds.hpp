@@ -52,6 +52,8 @@ struct Bounds {
 ///     evaluated anywhere.
 /// @pre decision_variables.size() = A_i.cols().
 /// @pre inequality_constraints.size() = A_i.rows().
+/// @return Which constraints are bound constraints, the tightest bounds on each
+///     decision variable, and the indices of conflicting bounds.
 template <typename Scalar>
 Bounds<Scalar> get_bounds(std::span<Real<Scalar>> decision_variables,
                           std::span<Real<Scalar>> inequality_constraints,

@@ -291,6 +291,7 @@ class Similarity3 : public SleipnirBase {
   Real<Scalar> m_log_scale;
 };
 
+// @cond Suppress Doxygen
 template <typename Derived>
 Similarity3(const Eigen::MatrixBase<Derived>&,
             const Eigen::Quaternion<typename Derived::Scalar>&,
@@ -299,6 +300,7 @@ Similarity3(const Eigen::MatrixBase<Derived>&,
 template <typename Scalar>
 Similarity3(RealVector<Scalar>, Rotation3<Scalar>,
             std::type_identity_t<Real<Scalar>>) -> Similarity3<Scalar>;
+// @endcond
 
 /// Transforms a 3D point.
 ///

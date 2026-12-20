@@ -22,6 +22,7 @@ namespace slp {
 ///
 /// @tparam Scalar Scalar type.
 /// @param g Cost function gradient ∇f.
+/// @return The ∞-norm of the KKT condition errors.
 template <typename Scalar>
 Scalar kkt_error_inf_norm(const Eigen::SparseVector<Scalar>& g) {
   // The KKT conditions from docs/algorithms.md:
@@ -34,6 +35,7 @@ Scalar kkt_error_inf_norm(const Eigen::SparseVector<Scalar>& g) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param g Cost function gradient ∇f.
+/// @return The 1-norm of the KKT condition errors.
 template <typename Scalar>
 Scalar kkt_error_one_norm(const Eigen::SparseVector<Scalar>& g) {
   // The KKT conditions from docs/algorithms.md:
@@ -51,6 +53,7 @@ Scalar kkt_error_one_norm(const Eigen::SparseVector<Scalar>& g) {
 /// @param first_derivatives Cost function gradient and equality constraint
 ///     Jacobian.
 /// @param tolerance Solver tolerance.
+/// @return The ∞-norm of the KKT condition errors.
 template <typename Scalar>
 Scalar kkt_error_inf_norm(const SQPIterates<Scalar>& iterates,
                           const SQPFunctionValues<Scalar>& function_values,
@@ -106,6 +109,7 @@ Scalar kkt_error_inf_norm(const SQPIterates<Scalar>& iterates,
 /// @param function_values Cost function and equality constraint values.
 /// @param first_derivatives Cost function gradient and equality constraint
 ///     Jacobian.
+/// @return The 1-norm of the KKT condition errors.
 template <typename Scalar>
 Scalar kkt_error_one_norm(
     const SQPIterates<Scalar>& iterates,
@@ -132,6 +136,7 @@ Scalar kkt_error_one_norm(
 /// @param first_derivatives Cost function gradient and constraint Jacobians.
 /// @param μ Barrier parameter.
 /// @param tolerance Solver tolerance.
+/// @return The ∞-norm of the KKT condition errors.
 template <typename Scalar>
 Scalar kkt_error_inf_norm(const IPMIterates<Scalar>& iterates,
                           const IPMFunctionValues<Scalar>& function_values,
@@ -206,6 +211,7 @@ Scalar kkt_error_inf_norm(const IPMIterates<Scalar>& iterates,
 /// @param function_values Cost function and constraint values.
 /// @param first_derivatives Cost function gradient and constraint Jacobians.
 /// @param μ Barrier parameter.
+/// @return The 1-norm of the KKT condition errors.
 template <typename Scalar>
 Scalar kkt_error_one_norm(const IPMIterates<Scalar>& iterates,
                           const IPMFunctionValues<Scalar>& function_values,
@@ -238,6 +244,7 @@ Scalar kkt_error_one_norm(const IPMIterates<Scalar>& iterates,
 /// @tparam Scalar Scalar type.
 /// @param scaling Problem scaling.
 /// @param g Scaled cost function gradient d_f·∇f.
+/// @return The ∞-norm of the unscaled KKT condition errors.
 template <typename Scalar>
 Scalar unscaled_kkt_error_inf_norm(const ProblemScaling<Scalar>& scaling,
                                    const Eigen::SparseVector<Scalar>& g) {
@@ -262,6 +269,7 @@ Scalar unscaled_kkt_error_inf_norm(const ProblemScaling<Scalar>& scaling,
 /// @param first_derivatives Scaled cost function gradient and equality
 ///     constraint Jacobian.
 /// @param tolerance Solver tolerance.
+/// @return The ∞-norm of the unscaled KKT condition errors.
 template <typename Scalar>
 Scalar unscaled_kkt_error_inf_norm(
     const ProblemScaling<Scalar>& scaling, const SQPIterates<Scalar>& iterates,
@@ -300,6 +308,7 @@ Scalar unscaled_kkt_error_inf_norm(
 ///     Jacobians.
 /// @param μ Scaled barrier parameter.
 /// @param tolerance Solver tolerance.
+/// @return The ∞-norm of the unscaled KKT condition errors.
 template <typename Scalar>
 Scalar unscaled_kkt_error_inf_norm(
     const ProblemScaling<Scalar>& scaling, const IPMIterates<Scalar>& iterates,

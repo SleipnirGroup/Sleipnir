@@ -94,8 +94,10 @@ class function_ref<R(Args...)> {
   R (*callback_)(Storage, Args...);
 };
 
+// @cond Suppress Doxygen
 template <class F>
   requires std::is_function_v<F>
 function_ref(F*) -> function_ref<F>;
+// @endcond
 
 }  // namespace slp
