@@ -5542,6 +5542,28 @@ Template Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_cauchy_loss[] =
+R"doc(Returns the Cauchy loss of a squared residual, c² log(1 + r²/c²).
+
+The loss is r² for r ≪ c, and residuals much larger than c barely
+affect the solution. The loss isn't convex in r for r > c.
+
+Args:
+    r_sq: The squared residual r², such as a vector residual's squared
+          norm.
+    c: The scale.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The loss.
+
+Precondition:
+    c > 0.
+
+)doc";
+
 constexpr char mkd_doc_slp_cbrt[] =
 R"doc(cbrt() for Reals.
 
@@ -5929,6 +5951,28 @@ scale parts.
 
 Returns:
     The similarity transform.
+
+)doc";
+
+constexpr char mkd_doc_slp_geman_mcclure_loss[] =
+R"doc(Returns the Geman–McClure loss of a squared residual, c²r²/(c² + r²).
+
+The loss is r² for r ≪ c, and residuals much larger than c have almost
+no effect on the solution. The loss isn't convex in r for r > c/√3.
+
+Args:
+    r_sq: The squared residual r², such as a vector residual's squared
+          norm.
+    c: The scale.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The loss.
+
+Precondition:
+    c > 0.
 
 )doc";
 
@@ -7770,6 +7814,30 @@ Args:
 
 Template Args:
     Scalar: Scalar type.
+
+)doc";
+
+constexpr char mkd_doc_slp_pseudo_huber_loss[] =
+R"doc(Returns the pseudo-Huber loss of a squared residual, 2δ²(√(1 + r²/δ²)
+− 1).
+
+The loss is r² for r ≪ δ, and a large residual's pull on the solution,
+the loss's derivative with respect to r, approaches 2δ. The loss is
+convex in r.
+
+Args:
+    r_sq: The squared residual r², such as a vector residual's squared
+          norm.
+    δ: The scale.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The loss.
+
+Precondition:
+    δ > 0.
 
 )doc";
 

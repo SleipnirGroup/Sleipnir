@@ -19,29 +19,41 @@ initial guess (a two-step version of graduated non-convexity; Yang et al.,
 """
 
 import math
-from collections.abc import Callable
+from enum import Enum
 
 import numpy as np
 from scipy.spatial.transform import Rotation
-from sleipnir.autodiff import Pose3, Real, Rotation3, sqrt
-from sleipnir.optimization import ExitStatus, Problem
+from sleipnir.autodiff import Pose3, Rotation3
+from sleipnir.optimization import (
+    ExitStatus,
+    Problem,
+    geman_mcclure_loss,
+    pseudo_huber_loss,
+)
+
+
+class Loss(Enum):
+    """A loss function of a corner's squared reprojection error."""
+
+    LEAST_SQUARES = 0
+    PSEUDO_HUBER = 1
+    GEMAN_MCCLURE = 2
 
 
 def solve(
     field2points: list[np.ndarray],
     point_observations: list[tuple[float, float]],
-    loss: Callable[[Real], Real],
+    loss: Loss,
     initial_field2robot: Pose3,
 ) -> Pose3:
     """
-    Finds the robot pose that minimizes the sum of loss(r²) over the corners,
-    where r is a corner's reprojection error in pixels, starting from the given
-    initial guess.
+    Finds the robot pose that minimizes the sum of a loss function of the
+    corners' squared reprojection errors, starting from the given initial guess.
 
     Args:
         field2points: The corners in field space.
         point_observations: The pixel locations the corners were seen at.
-        loss: The loss function of a corner's squared reprojection error.
+        loss: The loss function.
         initial_field2robot: The initial guess of the robot pose.
 
     Returns:
@@ -69,6 +81,13 @@ def solve(
 
     camera2field = (field2robot * robot2camera).inverse()
 
+    # The pseudo-Huber loss's scale is at least the detection noise, which is
+    # about 1 px for AprilTags
+    δ = 1.0
+
+    # The Geman–McClure loss's scale is a few times the detection noise
+    c = 2.0
+
     J = 0
     for field2point, observation in zip(field2points, point_observations):
         # point's coordinates in camera frame
@@ -86,7 +105,13 @@ def solve(
         u_err = u - u_observed
         v_err = v - v_observed
 
-        J += loss(u_err**2 + v_err**2)
+        r_sq = u_err**2 + v_err**2
+        if loss == Loss.LEAST_SQUARES:
+            J += r_sq
+        elif loss == Loss.PSEUDO_HUBER:
+            J += pseudo_huber_loss(r_sq, δ)
+        else:
+            J += geman_mcclure_loss(r_sq, c)
 
     problem.minimize(J)
 
@@ -130,37 +155,17 @@ def main() -> None:
     true_position = np.array([0.2, -0.1, 0.5])
     true_rotation = Rotation.from_euler("ZYX", [10.0, -5.0, 3.0], degrees=True)
 
-    # Least squares
-    def least_squares(r_sq: Real) -> Real:
-        return r_sq
-
-    # Pseudo-Huber loss, δ²(√(1 + r²/δ²) − 1). It's r²/2 for r ≪ δ and grows
-    # like δ|r| for r ≫ δ, so a corner's pull on the pose is at most δ. Unlike
-    # the exact Huber loss, it's smooth everywhere, so Newton's method converges
-    # quickly. Corners within δ of the fit get least squares weight, so δ should
-    # be at least the detection noise, which is about 1 px for AprilTags.
-    δ = 1.0
-
-    def huber(r_sq: Real) -> Real:
-        return δ**2 * (sqrt(1.0 + r_sq / δ**2) - 1.0)
-
-    # Geman–McClure loss, r²/(c² + r²). It's r²/c² for r ≪ c and levels off at 1
-    # for r ≫ c, so a corner's pull on the pose falls off like c²/r³. c is a few
-    # times the detection noise.
-    c = 2.0
-
-    def geman_mcclure(r_sq: Real) -> Real:
-        return r_sq / (c**2 + r_sq)
-
     # The least squares and Huber fits start from the field origin with no
     # rotation. The Geman–McClure fit starts from the Huber fit.
     field_origin = Pose3(np.zeros((3, 1)), Rotation3(1.0, 0.0, 0.0, 0.0))
     least_squares_field2robot = solve(
-        field2points, point_observations, least_squares, field_origin
+        field2points, point_observations, Loss.LEAST_SQUARES, field_origin
     )
-    huber_field2robot = solve(field2points, point_observations, huber, field_origin)
+    huber_field2robot = solve(
+        field2points, point_observations, Loss.PSEUDO_HUBER, field_origin
+    )
     geman_mcclure_field2robot = solve(
-        field2points, point_observations, geman_mcclure, huber_field2robot
+        field2points, point_observations, Loss.GEMAN_MCCLURE, huber_field2robot
     )
 
     for name, field2robot in [

@@ -16,7 +16,6 @@
 // as the initial guess (a two-step version of graduated non-convexity; Yang et
 // al., "Graduated Non-Convexity for Robust Spatial Perception", RA-L 2020).
 
-#include <functional>
 #include <numbers>
 #include <print>
 #include <ranges>
@@ -29,22 +28,31 @@
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
-/// Finds the robot pose that minimizes the sum of loss(r²) over the corners,
-/// where r is a corner's reprojection error in pixels, starting from the given
-/// initial guess.
+/// A loss function of a corner's squared reprojection error.
+enum class Loss {
+  /// Least squares.
+  LEAST_SQUARES,
+  /// Pseudo-Huber loss.
+  PSEUDO_HUBER,
+  /// Geman–McClure loss.
+  GEMAN_MCCLURE
+};
+
+/// Finds the robot pose that minimizes the sum of a loss function of the
+/// corners' squared reprojection errors, starting from the given initial guess.
 ///
 /// @param field2points The corners in field space.
 /// @param point_observations The pixel locations the corners were seen at.
-/// @param loss The loss function of a corner's squared reprojection error.
+/// @param loss The loss function.
 /// @param initial_field2robot The initial guess of the robot pose.
 /// @return The robot pose.
 /// @throws std::runtime_error if the solver failed.
 slp::Pose3<double> solve(
     const std::vector<Eigen::Vector3d>& field2points,
-    const std::vector<std::pair<double, double>>& point_observations,
-    std::function<slp::Real<double>(const slp::Real<double>&)> loss,
+    const std::vector<std::pair<double, double>>& point_observations, Loss loss,
     slp::Pose3<double> initial_field2robot) {
   slp::Problem<double> problem;
 
@@ -70,6 +78,13 @@ slp::Pose3<double> solve(
 
   auto camera2field = (field2robot * robot2camera).inverse();
 
+  // The pseudo-Huber loss's scale is at least the detection noise, which is
+  // about 1 px for AprilTags
+  constexpr double δ = 1.0;
+
+  // The Geman–McClure loss's scale is a few times the detection noise
+  constexpr double c = 2.0;
+
   slp::Real J = 0.0;
   for (const auto& [field2point, observation] :
        std::views::zip(field2points, point_observations)) {
@@ -88,7 +103,14 @@ slp::Pose3<double> solve(
     auto u_err = u - u_observed;
     auto v_err = v - v_observed;
 
-    J += loss(u_err * u_err + v_err * v_err);
+    auto r_sq = u_err * u_err + v_err * v_err;
+    if (loss == Loss::LEAST_SQUARES) {
+      J += r_sq;
+    } else if (loss == Loss::PSEUDO_HUBER) {
+      J += slp::pseudo_huber_loss(r_sq, δ);
+    } else {
+      J += slp::geman_mcclure_loss(r_sq, c);
+    }
   }
 
   problem.minimize(J);
@@ -134,37 +156,16 @@ int main() {
       Eigen::AngleAxisd{3.0 * std::numbers::pi / 180.0,
                         Eigen::Vector3d::UnitX()}};
 
-  // Least squares
-  auto least_squares = [](const slp::Real<double>& r_sq) { return r_sq; };
-
-  // Pseudo-Huber loss, δ²(√(1 + r²/δ²) − 1). It's r²/2 for r ≪ δ and grows like
-  // δ|r| for r ≫ δ, so a corner's pull on the pose is at most δ. Unlike the
-  // exact Huber loss, it's smooth everywhere, so Newton's method converges
-  // quickly. Corners within δ of the fit get least squares weight, so δ should
-  // be at least the detection noise, which is about 1 px for AprilTags.
-  constexpr double δ = 1.0;
-  auto huber = [](const slp::Real<double>& r_sq) {
-    return δ * δ * (slp::sqrt(1.0 + r_sq / (δ * δ)) - 1.0);
-  };
-
-  // Geman–McClure loss, r²/(c² + r²). It's r²/c² for r ≪ c and levels off at 1
-  // for r ≫ c, so a corner's pull on the pose falls off like c²/r³. c is a few
-  // times the detection noise.
-  constexpr double c = 2.0;
-  auto geman_mcclure = [](const slp::Real<double>& r_sq) {
-    return r_sq / (c * c + r_sq);
-  };
-
   // The least squares and Huber fits start from the field origin with no
   // rotation. The Geman–McClure fit starts from the Huber fit.
   const slp::Pose3 field_origin{Eigen::Vector3d::Zero(),
                                 Eigen::Quaterniond::Identity()};
-  auto least_squares_field2robot =
-      solve(field2points, point_observations, least_squares, field_origin);
+  auto least_squares_field2robot = solve(field2points, point_observations,
+                                         Loss::LEAST_SQUARES, field_origin);
   auto huber_field2robot =
-      solve(field2points, point_observations, huber, field_origin);
-  auto geman_mcclure_field2robot =
-      solve(field2points, point_observations, geman_mcclure, huber_field2robot);
+      solve(field2points, point_observations, Loss::PSEUDO_HUBER, field_origin);
+  auto geman_mcclure_field2robot = solve(
+      field2points, point_observations, Loss::GEMAN_MCCLURE, huber_field2robot);
 
   for (auto [name, field2robot] :
        {std::pair{"Least squares", least_squares_field2robot},

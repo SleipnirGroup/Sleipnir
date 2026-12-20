@@ -14,8 +14,8 @@ import math
 import sys
 
 import numpy as np
-from sleipnir.autodiff import Real, log
-from sleipnir.optimization import ExitStatus, Problem
+from sleipnir.autodiff import Real
+from sleipnir.optimization import ExitStatus, Problem, cauchy_loss
 
 
 def main() -> None:
@@ -67,7 +67,7 @@ def main() -> None:
     J = Real(0.0)
     for p in points:
         r = n.dot(p) - d
-        J += c**2 * log(1 + r**2 / c**2)
+        J += cauchy_loss(r * r, c)
     problem.minimize(J)
 
     # The normal is within 15° of vertical

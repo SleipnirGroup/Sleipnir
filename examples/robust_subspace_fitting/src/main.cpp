@@ -21,6 +21,7 @@
 #include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <unsupported/Eigen/MatrixFunctions>  // IWYU pragma: keep
 
@@ -211,7 +212,7 @@ int main() {
   for (int i = 0; i < Y.rows(); ++i) {
     Eigen::Vector4d y = Y.row(i).transpose();
     auto r = y - X * (X.T() * y);
-    J += c * c * slp::log(1.0 + r.squared_norm() / (c * c));
+    J += slp::cauchy_loss(r.squared_norm(), c);
   }
   problem.minimize(J);
 

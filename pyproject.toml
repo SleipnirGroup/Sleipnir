@@ -24,6 +24,7 @@ dev = [
     "pytest>=9.1.1",
     "scipy-stubs",
 ]
+docs = ["matplotlib", "numpy"]
 docstrings = ["pybind11-mkdoc~=3.0.0"]
 
 [tool.py-build-cmake.cmake]
@@ -61,6 +62,7 @@ abi3_minimum_cpython_version = 312
 files = [
   "benchmarks",
   "docs/generate_website.py",
+  "docs/graphs",
   "python/postprocess_stubs.py",
   "python/test",
   "tools",
