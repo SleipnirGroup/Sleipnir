@@ -17,14 +17,10 @@ def optimal_double_integrator_inputs(
     subject to double integrator kinematics with timestep dt, starting and
     ending at rest at 0 and r respectively, |vₖ| ≤ 1, and |aₖ| ≤ 1.
 
-    Parameter ``r``:
-        Reference position.
-
-    Parameter ``dt``:
-        Timestep.
-
-    Parameter ``N``:
-        Number of timesteps.
+    Args:
+        r: Reference position.
+        dt: Timestep.
+        N: Number of timesteps.
     """
     v_max = 1.0
     a_max = 1.0

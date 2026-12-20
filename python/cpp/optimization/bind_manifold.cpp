@@ -40,20 +40,12 @@ It must satisfy Rₓ(0) = x, and its Jacobian ∂R/∂p at p = 0 must have full
 column rank. Rₓ(αp) should move x a distance proportional to α‖p‖, like an
 exponential map.
 
-Parameter ``rows``:
-    The number of rows in the point's matrix.
-
-Parameter ``cols``:
-    The number of columns in the point's matrix.
-
-Parameter ``x``:
-    The point on the manifold.
-
-Parameter ``α``:
-    The step size [0, 1].
-
-Parameter ``p``:
-    The tangent vector.
+Args:
+    rows: The number of rows in the point's matrix.
+    cols: The number of columns in the point's matrix.
+    x: The point on the manifold.
+    α: The step size [0, 1].
+    p: The tangent vector.
 
 Returns:
     The retracted point, whose entries are read in row-major order.)doc");
@@ -71,17 +63,11 @@ Returns:
 It must satisfy logₓ(Rₓ(p)) = p for p near 0. ‖logₓ(y)‖ should be the
 geodesic distance from x to y.
 
-Parameter ``rows``:
-    The number of rows in the point's matrix.
-
-Parameter ``cols``:
-    The number of columns in the point's matrix.
-
-Parameter ``x``:
-    The point on the manifold the tangent space is at.
-
-Parameter ``y``:
-    The other point on the manifold.
+Args:
+    rows: The number of rows in the point's matrix.
+    cols: The number of columns in the point's matrix.
+    x: The point on the manifold the tangent space is at.
+    y: The other point on the manifold.
 
 Returns:
     The tangent vector.)doc");

@@ -11,20 +11,12 @@ def optimal_flywheel_trajectory(
     |uₖ| ≤ u_max, where 0 < A < 1, B > 0, r > 0, and u_max ≥ (1 − A)r/B
     (the input that holds xₖ = r).
 
-    Parameter ``A``:
-        Discrete state transition.
-
-    Parameter ``B``:
-        Discrete input gain.
-
-    Parameter ``r``:
-        Reference state.
-
-    Parameter ``u_max``:
-        Input bound.
-
-    Parameter ``N``:
-        Number of timesteps.
+    Args:
+        A: Discrete state transition.
+        B: Discrete input gain.
+        r: Reference state.
+        u_max: Input bound.
+        N: Number of timesteps.
     """
     # Every xₖ increases with each of u₀, …, uₖ₋₁, so each cost term is
     # minimized by driving xₖ as close to r as the input bound allows.
