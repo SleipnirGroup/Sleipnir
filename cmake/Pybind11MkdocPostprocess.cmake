@@ -1,5 +1,6 @@
-# Replaces pybind11_mkdoc's docstring pointers with constexpr arrays and adds an
-# include guard
+# Replaces pybind11_mkdoc's docstring pointers with constexpr arrays, removes
+# @htmlinclude commands, which only the C++ docs can render, and adds an include
+# guard
 #
 # Usage: cmake -DFILE=<docstrings.hpp> -P Pybind11MkdocPostprocess.cmake
 
@@ -10,4 +11,5 @@ string(
     contents
     "${contents}"
 )
+string(REGEX REPLACE "\n@htmlinclude [^\n]*\n" "" contents "${contents}")
 file(WRITE ${FILE} "#pragma once\n\n${contents}")

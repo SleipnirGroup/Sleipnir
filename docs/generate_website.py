@@ -76,6 +76,10 @@ def main() -> None:
     shutil.rmtree("build", ignore_errors=True)
     Path("build/html/docs").mkdir(parents=True, exist_ok=True)
 
+    subprocess.run(
+        [sys.executable, "graphs/robust_loss.py", "--noninteractive"], check=True
+    )
+
     if "--doxygen-only" not in sys.argv:
         clear_python_workspace()
         prep_python_api_docs()

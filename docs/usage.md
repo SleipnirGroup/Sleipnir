@@ -545,6 +545,14 @@ A separate dt for each timestep with equality constraints between them also work
 
 Don't use a single dt variable. With cost N·dt, dt is poorly scaled and can fail. With cost dt, the cost shrinks by N, so the solver's absolute tolerance stops it before the optimum.
 
+### Robust fitting
+
+A least squares fit lets measurements that don't fit the model, like a misdetected corner or a lidar return from furniture in front of a wall, pull the solution toward them. A robust loss of each squared residual limits that pull. Sleipnir provides `cauchy_loss()`, `geman_mcclure_loss()`, and `pseudo_huber_loss()`. Each one matches least squares for residuals much smaller than its scale, so choose a scale a few times the measurement noise. A smaller scale treats inliers as outliers, and a larger one lets outliers back in.
+
+@htmlinclude robust-loss.svg
+
+The plot shows each loss and its pull on the solution, the loss's derivative with respect to the residual r. The pseudo-Huber loss is convex in r, but its pull levels off instead of falling, so outliers still bias the fit. The Cauchy and Geman–McClure losses' pull falls toward zero for large residuals, but the losses aren't convex. From a poor initial guess, the solver can converge to a fit where the inliers look like outliers. To avoid this, solve with the pseudo-Huber loss first and use its solution as the initial guess, like [robust_multitag](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/robust_multitag) does. [plane_fitting](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/plane_fitting) and [robust_subspace_fitting](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/robust_subspace_fitting) use the Cauchy loss, in C++ and Python.
+
 ### Manifold optimization
 
 Use manifold decision variables for unit vectors, rotations, poses, and similarity transforms instead of constraining plain vectors and matrices. See [manifolds.md](manifolds.md) for a tutorial.

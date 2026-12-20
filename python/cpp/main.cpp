@@ -31,6 +31,7 @@
 #include <sleipnir/optimization/ocp/timestep_method.hpp>
 #include <sleipnir/optimization/ocp/transcription_method.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
 
@@ -113,6 +114,13 @@ NB_MODULE(_sleipnir, m) {
             },
             "l"_a, "x"_a, "u"_a, DOC(slp, bounds));
       });
+
+  optimization.def("cauchy_loss", &cauchy_loss<double>, "r_sq"_a, "c"_a,
+                   DOC(slp, cauchy_loss));
+  optimization.def("geman_mcclure_loss", &geman_mcclure_loss<double>, "r_sq"_a,
+                   "c"_a, DOC(slp, geman_mcclure_loss));
+  optimization.def("pseudo_huber_loss", &pseudo_huber_loss<double>, "r_sq"_a,
+                   "δ"_a, DOC(slp, pseudo_huber_loss));
 
   nb::enum_<ExitStatus> exit_status{optimization, "ExitStatus",
                                     DOC(slp, ExitStatus)};

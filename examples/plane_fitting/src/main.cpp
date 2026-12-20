@@ -16,6 +16,7 @@
 #include <Eigen/Core>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
 int main() {
@@ -57,7 +58,7 @@ int main() {
   slp::Real J = 0.0;
   for (const auto& p : points) {
     auto r = n.dot(p) - d;
-    J += c * c * slp::log(1.0 + r * r / (c * c));
+    J += slp::cauchy_loss(r * r, c);
   }
   problem.minimize(J);
 

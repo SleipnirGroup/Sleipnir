@@ -17,8 +17,14 @@ from typing import override
 import numpy as np
 from numpy.typing import NDArray
 from scipy.linalg import expm
-from sleipnir.autodiff import Real, RealMatrix, RealSubmatrix, log
-from sleipnir.optimization import ExitStatus, Manifold, ManifoldPoint, Problem
+from sleipnir.autodiff import Real, RealMatrix, RealSubmatrix
+from sleipnir.optimization import (
+    ExitStatus,
+    Manifold,
+    ManifoldPoint,
+    Problem,
+    cauchy_loss,
+)
 
 
 class Subspace:
@@ -194,7 +200,7 @@ def main() -> None:
     for row in Y:
         y = row.reshape(4, 1)
         r = y - X @ (X.T @ y)
-        J += c**2 * log(1 + r.squared_norm() / c**2)
+        J += cauchy_loss(r.squared_norm(), c)
     problem.minimize(J)
 
     if problem.solve(diagnostics=True) != ExitStatus.SUCCESS:
