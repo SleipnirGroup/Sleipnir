@@ -25,8 +25,8 @@ def rounding_tolerance(multiple: float) -> float:
     termination tolerance, so use solution_tolerance() for those, even if their
     error is usually much smaller.
 
-    Parameter ``multiple``:
-        Error bound in multiples of machine epsilon.
+    Args:
+        multiple: Error bound in multiples of machine epsilon.
     """
     return multiple * ε
 
@@ -70,11 +70,9 @@ def solution_tolerance(
     but how much smaller depends on the iterates' path, which varies across
     platforms.
 
-    Parameter ``multiple``:
-        Error bound in multiples of tol or √tol.
-
-    Parameter ``type``:
-        How the solution error depends on tol.
+    Args:
+        multiple: Error bound in multiples of tol or √tol.
+        type: How the solution error depends on tol.
     """
     if type == SolutionType.DEGENERATE:
         return multiple * math.sqrt(TOLERANCE)
