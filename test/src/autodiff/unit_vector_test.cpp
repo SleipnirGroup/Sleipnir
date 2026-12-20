@@ -1,9 +1,16 @@
 // Copyright (c) Sleipnir contributors
 
+// GCC reports the fixed-size 3x3 SelfAdjointEigenSolver's eigenvalues as
+// maybe-uninitialized after construction, which computes them
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
 #include <cmath>
 #include <concepts>
 
 #include <Eigen/Core>
+#include <Eigen/Eigenvalues>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
@@ -152,6 +159,71 @@ TEMPLATE_TEST_CASE("UnitVector - Equality constraint", "[UnitVector]",
   T norm = hypot(slp::Real{opposite.constraints[0]}.value(),
                  slp::Real{opposite.constraints[1]}.value());
   CHECK(norm > T(3));
+}
+
+TEMPLATE_TEST_CASE("UnitVector - Equality constraint with a constant direction",
+                   "[UnitVector]", SCALAR_TYPES) {
+  using T = TestType;
+
+  const Eigen::Matrix3<T> A{
+      {T(2), T(-1), T(0.5)}, {T(-1), T(3), T(0.25)}, {T(0.5), T(0.25), T(1)}};
+
+  // The direction is nearly opposite the initial value e₁
+  const Eigen::Vector3<T> d{T(-1), T(0.2), T(-0.1)};
+
+  slp::Problem<T> problem;
+  auto n = problem.unit_vector_decision_variable(3);
+  problem.minimize(n.T() * A * n);
+  problem.subject_to(n == d);
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  Eigen::Vector3<T> n_value = n.value();
+  CHECK_THAT(n_value, WithinAbs(Eigen::Vector3<T>{d.normalized()},
+                                solution_tolerance<T>(1)));
+}
+
+TEMPLATE_TEST_CASE(
+    "UnitVector - Equality constraint between two decision variables",
+    "[UnitVector]", SCALAR_TYPES) {
+  using T = TestType;
+
+  const Eigen::Matrix3<T> A{
+      {T(2), T(-1), T(0.5)}, {T(-1), T(3), T(0.25)}, {T(0.5), T(0.25), T(1)}};
+
+  slp::Problem<T> problem;
+  auto a = problem.unit_vector_decision_variable(3);
+  auto b = problem.unit_vector_decision_variable(3);
+  a.set_value(Eigen::Vector3<T>{T(1), T(0.3), T(0)});
+  b.set_value(Eigen::Vector3<T>{T(0.2), T(1), T(0.4)});
+  problem.minimize(a.T() * A * a + b.T() * A * b);
+  problem.subject_to(a == b);
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  Eigen::SelfAdjointEigenSolver<Eigen::Matrix3<T>> eigensolver{A};
+  Eigen::Vector3<T> a_value = a.value();
+  Eigen::Vector3<T> b_value = b.value();
+  CHECK_THAT(a_value.dot(b_value), WithinAbs(T(1), solution_tolerance<T>(1)));
+  CHECK_THAT(a_value.dot(A * a_value),
+             WithinAbs(eigensolver.eigenvalues()[0], solution_tolerance<T>(1)));
+}
+
+TEMPLATE_TEST_CASE("UnitVector - Tolerance", "[UnitVector]", SCALAR_TYPES) {
+  using T = TestType;
+
+  using std::cos;
+
+  // The cost pulls the vector toward e₃, and the constraint keeps it within
+  // 0.3 rad of e₁
+  slp::Problem<T> problem;
+  auto n = problem.unit_vector_decision_variable(3);
+  problem.minimize(-n[2]);
+  problem.subject_to(n.dot(Eigen::Vector3<T>::UnitX()) >= cos(T(0.3)));
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  CHECK_THAT(n.value(0), WithinAbs(cos(T(0.3)), solution_tolerance<T>(1)));
 }
 
 TEMPLATE_TEST_CASE("UnitVector - Parameter", "[UnitVector]", SCALAR_TYPES) {

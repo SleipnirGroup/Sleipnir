@@ -12,8 +12,8 @@ from sleipnir.autodiff import (
     Rotation3,
     UnitVector,
 )
-from sleipnir.optimization import Problem
-from tolerance import rounding_tolerance
+from sleipnir.optimization import ExitStatus, Problem
+from tolerance import rounding_tolerance, solution_tolerance
 
 
 def test_rotation3_default_and_set_value() -> None:
@@ -85,6 +85,33 @@ def test_rotation3_operations() -> None:
     rotated_p = q1 * p_value.reshape(3, 1)
     assert isinstance(rotated_p, RealMatrix)
     assert rotated_p.value().ravel() == pytest.approx(q1_value.apply(p_value))
+
+
+def test_rotation3_tolerance() -> None:
+    # The cost pulls the rotation toward 2 rad about an axis, and the constraint
+    # keeps it within 0.4 rad of the identity
+    q_target_axis = np.array([1.0, 1.0, 0.0])
+    q_target = Rotation.from_rotvec(2.0 * q_target_axis / np.linalg.norm(q_target_axis))
+    target = Rotation3(*q_target.as_quat(scalar_first=True))
+
+    problem = Problem()
+    q = problem.rotation3_decision_variable()
+
+    q_dot = (
+        q.w() * target.w()
+        + q.x() * target.x()
+        + q.y() * target.y()
+        + q.z() * target.z()
+    )
+    problem.minimize(-q_dot * q_dot)
+    error = q.relative_to(Rotation3(1.0, 0.0, 0.0, 0.0)).to_vector()
+    problem.subject_to(error.squared_norm() <= 0.4 * 0.4)
+
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    assert 2 * math.acos(abs(q.value()[0])) == pytest.approx(
+        0.4, abs=solution_tolerance(1)
+    )
 
 
 def test_rotation3_relative_to() -> None:

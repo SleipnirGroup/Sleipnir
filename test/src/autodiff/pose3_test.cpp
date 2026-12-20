@@ -1,5 +1,6 @@
 // Copyright (c) Sleipnir contributors
 
+#include <cmath>
 #include <concepts>
 
 #include <Eigen/Core>
@@ -10,9 +11,11 @@
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
+#include "tolerance.hpp"
 
 TEMPLATE_TEST_CASE("Pose3 - Default value and set_value", "[Pose3]",
                    SCALAR_TYPES) {
@@ -93,10 +96,27 @@ TEMPLATE_TEST_CASE("Pose3 - Operations", "[Pose3]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Pose3 - Equality constraint", "[Pose3]", SCALAR_TYPES) {
   using T = TestType;
 
-  const Eigen::Quaternion<T> q{
-      Eigen::AngleAxis<T>{T(0.5), Eigen::Vector3<T>::UnitZ()}};
-  slp::Pose3 pose{Eigen::Vector3<T>{T(1), T(2), T(3)}, q};
-  CHECK((pose == pose).constraints.size() == 6);
+  using std::abs;
+
+  const Eigen::Quaternion<T> q_target{Eigen::AngleAxis<T>{
+      T(2.9), Eigen::Vector3<T>{T(1), T(-2), T(0.5)}.normalized()}};
+  const slp::Pose3 target{Eigen::Vector3<T>{T(1), T(-0.5), T(2)}, q_target};
+
+  slp::Problem<T> problem;
+  auto pose = problem.pose3_decision_variable();
+
+  auto constraint = pose == target;
+  CHECK(constraint.constraints.size() == 6);
+
+  problem.subject_to(constraint);
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  Eigen::Vector3<T> t = pose.translation().value();
+  CHECK_THAT(t, WithinAbs(Eigen::Vector3<T>{T(1), T(-0.5), T(2)},
+                          solution_tolerance<T>(1)));
+  CHECK_THAT(abs(pose.rotation().value().dot(q_target)),
+             WithinAbs(T(1), solution_tolerance<T>(1)));
 }
 
 TEMPLATE_TEST_CASE("Pose3 - relative_to()", "[Pose3]", SCALAR_TYPES) {

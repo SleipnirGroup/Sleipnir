@@ -14,6 +14,7 @@
 #include <sleipnir/autodiff/rotation2.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
 #include <sleipnir/optimization/problem.hpp>
+#include <sleipnir/optimization/solver/exit_status.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
@@ -110,6 +111,52 @@ TEMPLATE_TEST_CASE("Rotation2 - Equality constraint", "[Rotation2]",
   REQUIRE(c.constraints.size() == 1);
   CHECK_THAT(c.constraints[0].value(),
              WithinAbs(T(6) - T(2 * std::numbers::pi), tolerance));
+}
+
+TEMPLATE_TEST_CASE("Rotation2 - Equality constraint from the opposite heading",
+                   "[Rotation2]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+  auto pose = problem.pose2_decision_variable();
+
+  // The initial heading is 0, opposite the constrained heading
+  problem.minimize(
+      (pose.translation() - Eigen::Vector2<T>{T(1), T(2)}).squared_norm());
+  problem.subject_to(pose.rotation() == slp::Rotation2{T(std::numbers::pi)});
+
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONLINEAR);
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  using std::abs;
+  CHECK_THAT(abs(pose.rotation().value()),
+             WithinAbs(T(std::numbers::pi), solution_tolerance<T>(1)));
+  CHECK_THAT(pose.translation()[0].value(),
+             WithinAbs(T(1), solution_tolerance<T>(1)));
+}
+
+TEMPLATE_TEST_CASE("Rotation2 - Tolerance wrapping past pi", "[Rotation2]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  using std::cos;
+  using std::sin;
+
+  // The allowed headings are 3 ± 0.3 rad, which wraps past π. The cost pulls
+  // the heading toward −2.5 rad, past the upper end at 3.3 rad.
+  slp::Problem<T> problem;
+  auto z = problem.rotation2_decision_variable();
+  z.set_value(T(3));
+  problem.minimize(-(z.cos() * cos(T(-2.5)) + z.sin() * sin(T(-2.5))));
+  auto error = z.relative_to(slp::Rotation2{T(3)}).angle();
+  problem.subject_to(slp::bounds(T(-0.3), error, T(0.3)));
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  // The active bound's multiplier is |sin(3.3 + 2.5)| ≈ 0.46, so the
+  // interior-point slack at convergence is about tolerance/0.46
+  CHECK_THAT(z.value(), WithinAbs(T(3.3 - 2 * std::numbers::pi),
+                                  solution_tolerance<T>(5)));
 }
 
 TEMPLATE_TEST_CASE("Rotation2 - relative_to()", "[Rotation2]", SCALAR_TYPES) {
