@@ -23,6 +23,7 @@ must be within the IMU's accuracy of the world's up axis.
 import math
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
@@ -34,6 +35,23 @@ from sleipnir.autodiff import (
     UnitVector,
 )
 from sleipnir.optimization import ExitStatus, Problem
+
+
+@dataclass
+class Edge[Transform]:
+    """
+    A relative transform measured between keyframes i and j, expressed in
+    keyframe i's frame.
+
+    Attributes:
+        i: The index of keyframe i.
+        j: The index of keyframe j.
+        measurement: The measured relative transform.
+    """
+
+    i: int
+    j: int
+    measurement: Transform
 
 
 def main() -> None:
@@ -79,17 +97,19 @@ def main() -> None:
     # Visual odometry measures the relative position and rotation between
     # consecutive keyframes in the earlier keyframe's map units. It assumes the
     # scale stays the same, so it measures a relative scale of 1.
-    sim3_edges = []
+    sim3_edges: list[Edge[Similarity3]] = []
     for i in range(N - 1):
         relative = true_world2keyframe[i + 1].relative_to(true_world2keyframe[i])
         sim3_edges.append(
-            (i, i + 1, Similarity3(relative.translation(), relative.rotation(), 0.0))
+            Edge(
+                i, i + 1, Similarity3(relative.translation(), relative.rotation(), 0.0)
+            )
         )
 
     # The loop closure aligns the last keyframe's map with the first keyframe's
     # map, which also measures their scale ratio.
     sim3_edges.append(
-        (N - 1, 0, true_world2keyframe[0].relative_to(true_world2keyframe[N - 1]))
+        Edge(N - 1, 0, true_world2keyframe[0].relative_to(true_world2keyframe[N - 1]))
     )
 
     # Each measurement has Gaussian noise in its own frame, with standard
@@ -99,11 +119,11 @@ def main() -> None:
     σ_angular = 0.01
     σ_log_scale = 0.01
     rng = np.random.RandomState(42)
-    for k, (i, j, measurement) in enumerate(sim3_edges):
+    for edge in sim3_edges:
         linear = rng.normal(0.0, σ_linear, (3, 1))
         angular = rng.normal(0.0, σ_angular, (3, 1))
         noise = SimilarityTwist3(linear, angular, rng.normal(0.0, σ_log_scale))
-        sim3_edges[k] = (i, j, measurement * noise.exp())
+        edge.measurement = edge.measurement * noise.exp()
 
     # The IMU measures the world's up axis in each keyframe's frame, with noise
     # of 0.2° per axis before normalization
@@ -116,15 +136,19 @@ def main() -> None:
 
     # The SE(3) pose graph uses the same measurements without the scale
     se3_edges = [
-        (i, j, Pose3(measurement.translation(), measurement.rotation()))
-        for i, j, measurement in sim3_edges
+        Edge(
+            edge.i,
+            edge.j,
+            Pose3(edge.measurement.translation(), edge.measurement.rotation()),
+        )
+        for edge in sim3_edges
     ]
 
     # Chains the odometry for the initial guess. The first keyframe defines the
     # world frame.
     odometry = [true_world2keyframe[0]]
     for i in range(N - 1):
-        odometry.append(odometry[i] * sim3_edges[i][2])
+        odometry.append(odometry[i] * sim3_edges[i].measurement)
 
     def rms_position_error(position: Callable[[int], npt.NDArray[np.float64]]) -> float:
         """Root mean square position error of a trajectory against the truth."""
@@ -174,9 +198,11 @@ def main() -> None:
     # deviation, so the cost is the measurements' negative log-likelihood up to
     # a constant.
     J = 0.0
-    for i, j, measurement in se3_edges:
+    for edge in se3_edges:
         error = (
-            world2keyframe[j].relative_to(world2keyframe[i]).relative_to(measurement)
+            world2keyframe[edge.j]
+            .relative_to(world2keyframe[edge.i])
+            .relative_to(edge.measurement)
         ).log()
         J += (
             error.linear().squared_norm() / σ_linear**2
@@ -216,9 +242,11 @@ def main() -> None:
     # noise's standard deviation, so the cost is the measurements' negative
     # log-likelihood up to a constant.
     J = 0.0
-    for i, j, measurement in sim3_edges:
+    for edge in sim3_edges:
         error = (
-            world2keyframe[j].relative_to(world2keyframe[i]).relative_to(measurement)
+            world2keyframe[edge.j]
+            .relative_to(world2keyframe[edge.i])
+            .relative_to(edge.measurement)
         ).log()
         J += (
             error.linear().squared_norm() / σ_linear**2
