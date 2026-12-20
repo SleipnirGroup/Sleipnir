@@ -344,6 +344,12 @@ def test_sparse_matrix_multiplication() -> None:
         assert np.array_equal((B.T @ A).value(), B_dense.T @ A_dense)
         assert np.array_equal((B[:, :1].T @ A).value(), B_dense[:, :1].T @ A_dense)
 
+    # 1-D arrays aren't matrices
+    v = np.array([1.0, 2.0])
+    for lhs in [B, B[:, :]]:
+        with pytest.raises(TypeError):
+            _ = lhs @ v
+
 
 def test_compound_assignment_operators() -> None:
     A1 = RealMatrix([[1]])

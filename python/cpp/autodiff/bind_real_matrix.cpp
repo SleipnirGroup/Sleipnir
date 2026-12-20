@@ -1,7 +1,6 @@
 // Copyright (c) Sleipnir contributors
 
 #include <nanobind/eigen/dense.h>
-#include <nanobind/eigen/sparse.h>
 #include <nanobind/make_iterator.h>
 #include <nanobind/nanobind.h>
 #include <nanobind/operators.h>
@@ -35,6 +34,7 @@
 #include "real_scalar.hpp"
 #include "real_scalar_comparisons.hpp"
 #include "real_vector_caster.hpp"
+#include "scipy_sparse_matrix.hpp"
 #include "slice_tuple.hpp"
 #include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
@@ -538,14 +538,13 @@ void bind_real_matrix(nb::module_& autodiff,
       },
       "a"_a, "b"_a, DOC(slp, cross));
 
-  // RealMatrix multiplication with SciPy sparse matrices on the right. These
-  // come after every other overload because the sparse caster converts scalars
-  // to 1x1 matrices. SciPy sparse matrices on the left don't defer to reflected
-  // operators.
+  // RealMatrix multiplication with SciPy sparse matrices on the right. SciPy
+  // sparse matrices on the left don't defer to reflected operators.
   cls.def(
       "__matmul__",
-      [](const RealMatrix<double>& lhs,
-         const Eigen::SparseMatrix<double>& rhs) { return lhs * rhs; },
+      [](const RealMatrix<double>& lhs, const SciPySparseMatrix<double>& rhs) {
+        return lhs * rhs.value;
+      },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 4));
 }
 

@@ -19,20 +19,20 @@ from tolerance import rounding_tolerance
 def test_twist3_exp_and_log() -> None:
     # Moving along x and z while turning about z at rate ω traces a helix
     for ω in [0.0, 1e-9, 0.5, 1.5, 3.0]:
-        twist = Twist3(np.array([2.0, 0.0, 1.0]), np.array([0.0, 0.0, ω]))
+        twist = Twist3(np.array([[2.0], [0.0], [1.0]]), np.array([[0.0], [0.0], [ω]]))
         pose = twist.exp()
 
         if ω == 0.0:
-            expected_translation = np.array([2.0, 0.0, 1.0])
+            expected_translation = np.array([[2.0], [0.0], [1.0]])
         else:
             expected_translation = np.array(
-                [2 * math.sin(ω) / ω, 4 * math.sin(ω / 2) ** 2 / ω, 1.0]
+                [[2 * math.sin(ω) / ω], [4 * math.sin(ω / 2) ** 2 / ω], [1.0]]
             )
-        assert pose.translation().value().ravel() == pytest.approx(
+        assert pose.translation().value() == pytest.approx(
             expected_translation, abs=rounding_tolerance(10)
         )
 
-    ξ = Twist3(np.array([1.0, -2.0, 0.5]), np.array([0.3, -1.2, 2.0]))
+    ξ = Twist3(np.array([[1.0], [-2.0], [0.5]]), np.array([[0.3], [-1.2], [2.0]]))
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
         ξ.exp().to_matrix().value()
@@ -46,7 +46,7 @@ def test_twist3_exp_and_log() -> None:
     pose_axis = np.array([1.0, 1.0, 1.0])
     pose_rotation = Rotation.from_rotvec(2.9 * pose_axis / np.linalg.norm(pose_axis))
     pose = Pose3(
-        np.array([3.0, 1.0, -2.0]),
+        np.array([[3.0], [1.0], [-2.0]]),
         Rotation3(*pose_rotation.as_quat(scalar_first=True)),
     )
     assert pose.log().exp().to_matrix().value() == pytest.approx(
@@ -87,15 +87,15 @@ def test_twist3_derivatives_at_zero_and_across_the_series_switch() -> None:
 
     # The series and closed forms agree on either side of the switch at θ = 1
     # and θ = 2
-    axis = np.array([1.0, -2.0, 0.5])
+    axis = np.array([[1.0], [-2.0], [0.5]])
     axis /= np.linalg.norm(axis)
     linear.set_value(np.array([[0.3], [-1.0], [2.0]]))
     for θ in [1.0, 2.0]:
-        angular.set_value((θ * (1 - 4 * ε) * axis).reshape(3, 1))
+        angular.set_value(θ * (1 - 4 * ε) * axis)
         J_series = J.value().todense()
         H_series = H.value().todense()
 
-        angular.set_value((θ * (1 + 4 * ε) * axis).reshape(3, 1))
+        angular.set_value(θ * (1 + 4 * ε) * axis)
         J_closed = J.value().todense()
         H_closed = H.value().todense()
 

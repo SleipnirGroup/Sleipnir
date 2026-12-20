@@ -50,24 +50,24 @@ def test_similarity3_parameter() -> None:
 
     cost = Real(0.0)
     for p in points:
-        cost += (similarity * p - target * p).squared_norm()
+        cost += (similarity @ p - target @ p).squared_norm()
     problem.minimize(cost)
 
     for t, angle, axis, log_scale in [
-        ([1.0, -0.5, 2.0], 0.7, [0.2, 1.0, -0.4], 0.3),
-        ([-1.0, 2.0, 0.0], 2.5, [1.0, 0.0, 0.5], -0.2),
+        (np.array([[1.0], [-0.5], [2.0]]), 0.7, [0.2, 1.0, -0.4], 0.3),
+        (np.array([[-1.0], [2.0], [0.0]]), 2.5, [1.0, 0.0, 0.5], -0.2),
     ]:
         q = Rotation.from_rotvec(angle * np.array(axis) / np.linalg.norm(axis)).as_quat(
             scalar_first=True
         )
-        target.translation().set_value(np.array(t).reshape(3, 1))
+        target.translation().set_value(t)
         target.rotation().set_value(*q)
         target.log_scale().set_value(log_scale)
 
         assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-        assert similarity.translation().value().ravel() == pytest.approx(
-            np.array(t), abs=solution_tolerance(1)
+        assert similarity.translation().value() == pytest.approx(
+            t, abs=solution_tolerance(1)
         )
         assert abs(similarity.rotation().value() @ q) == pytest.approx(
             1.0, abs=solution_tolerance(1)
@@ -82,14 +82,14 @@ def test_similarity3_operations() -> None:
     q2_axis = np.array([0.0, -1.0, 3.0])
     q1 = Rotation.from_rotvec(0.7 * q1_axis / np.linalg.norm(q1_axis))
     q2 = Rotation.from_rotvec(-2.1 * q2_axis / np.linalg.norm(q2_axis))
-    t1 = np.array([1.0, 2.0, 3.0])
-    t2 = np.array([-0.5, 0.25, 1.5])
+    t1 = np.array([[1.0], [2.0], [3.0]])
+    t2 = np.array([[-0.5], [0.25], [1.5]])
     s1 = 1.5
     s2 = 0.4
 
     problem = Problem()
     similarity1 = problem.similarity3_decision_variable()
-    similarity1.translation().set_value(t1.reshape(3, 1))
+    similarity1.translation().set_value(t1)
     similarity1.rotation().set_value(*q1.as_quat(scalar_first=True))
     similarity1.log_scale().set_value(math.log(s1))
     similarity2 = Similarity3(
@@ -99,7 +99,7 @@ def test_similarity3_operations() -> None:
     def to_numpy(t: np.ndarray, q: Rotation, s: float) -> np.ndarray:
         result = np.identity(4)
         result[:3, :3] = s * q.as_matrix()
-        result[:3, 3] = t
+        result[:3, 3:] = t
         return result
 
     T1 = to_numpy(t1, q1, s1)
@@ -112,9 +112,9 @@ def test_similarity3_operations() -> None:
         np.identity(4)
     )
 
-    p = np.array([0.3, -1.2, 0.8])
-    expected = (T1 @ np.append(p, 1.0))[:3]
-    assert (similarity1 * p.reshape(3, 1)).value().ravel() == pytest.approx(expected)
+    p = np.array([[0.3], [-1.2], [0.8]])
+    expected = (T1 @ np.vstack([p, [[1.0]]]))[:3]
+    assert (similarity1 @ p).value() == pytest.approx(expected)
 
 
 def test_similarity3_equality_constraint() -> None:
@@ -122,9 +122,8 @@ def test_similarity3_equality_constraint() -> None:
     q_target = Rotation.from_rotvec(
         2.5 * q_target_axis / np.linalg.norm(q_target_axis)
     ).as_quat(scalar_first=True)
-    target = Similarity3(
-        np.array([1.0, -0.5, 2.0]), Rotation3(*q_target), math.log(2.0)
-    )
+    t_target = np.array([[1.0], [-0.5], [2.0]])
+    target = Similarity3(t_target, Rotation3(*q_target), math.log(2.0))
 
     problem = Problem()
     similarity = problem.similarity3_decision_variable()
@@ -132,8 +131,8 @@ def test_similarity3_equality_constraint() -> None:
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert similarity.translation().value().ravel() == pytest.approx(
-        np.array([1.0, -0.5, 2.0]), abs=solution_tolerance(1)
+    assert similarity.translation().value() == pytest.approx(
+        t_target, abs=solution_tolerance(1)
     )
     assert abs(similarity.rotation().value() @ q_target) == pytest.approx(
         1.0, abs=solution_tolerance(1)
@@ -148,12 +147,12 @@ def test_similarity3_relative_to() -> None:
     qb_axis = np.array([0.0, -1.0, 3.0])
     qb = Rotation.from_rotvec(-1.2 * qb_axis / np.linalg.norm(qb_axis))
     similarity1 = Similarity3(
-        np.array([1.0, 2.0, 3.0]),
+        np.array([[1.0], [2.0], [3.0]]),
         Rotation3(*qa.as_quat(scalar_first=True)),
         math.log(1.5),
     )
     similarity2 = Similarity3(
-        np.array([-3.0, 1.0, 0.5]),
+        np.array([[-3.0], [1.0], [0.5]]),
         Rotation3(*qb.as_quat(scalar_first=True)),
         math.log(0.4),
     )

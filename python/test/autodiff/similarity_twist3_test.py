@@ -25,8 +25,8 @@ def test_similarity_twist3_exp_and_log() -> None:
     #
     # where Ω is the cross product matrix of ω. scipy.linalg.expm()'s error is
     # up to a few hundred ε times the result's largest entry.
-    axis = np.array([1.0, -2.0, 0.5]) / np.linalg.norm([1.0, -2.0, 0.5])
-    v = np.array([1.0, -2.0, 0.5])
+    axis = np.array([[1.0], [-2.0], [0.5]]) / np.linalg.norm([1.0, -2.0, 0.5])
+    v = np.array([[1.0], [-2.0], [0.5]])
     for σ, θ in [
         (0.0, 0.0),
         (1e-9, 1e-9),
@@ -38,27 +38,26 @@ def test_similarity_twist3_exp_and_log() -> None:
     ]:
         ω = θ * axis
         twist = SimilarityTwist3(v, ω, σ)
+        ω_x, ω_y, ω_z = ω.ravel()
         G = np.zeros((4, 4))
         G[:3, :3] = σ * np.identity(3) + np.array(
-            [[0.0, -ω[2], ω[1]], [ω[2], 0.0, -ω[0]], [-ω[1], ω[0], 0.0]]
+            [[0.0, -ω_z, ω_y], [ω_z, 0.0, -ω_x], [-ω_y, ω_x, 0.0]]
         )
-        G[:3, 3] = v
+        G[:3, 3:] = v
         expected = scipy.linalg.expm(G)
         assert twist.exp().to_matrix().value() == pytest.approx(
             expected, abs=rounding_tolerance(1000) * np.abs(expected).max()
         )
 
         log = twist.exp().log()
-        assert log.linear().value().ravel() == pytest.approx(
-            v, abs=rounding_tolerance(100)
-        )
-        assert log.angular().value().ravel() == pytest.approx(
-            ω, abs=rounding_tolerance(100)
-        )
+        assert log.linear().value() == pytest.approx(v, abs=rounding_tolerance(100))
+        assert log.angular().value() == pytest.approx(ω, abs=rounding_tolerance(100))
         assert log.log_scale().value() == pytest.approx(σ, abs=rounding_tolerance(10))
 
     # exp() of a twist is a one-parameter subgroup, so exp(ξ) = exp(ξ/2)²
-    ξ = SimilarityTwist3(np.array([1.0, -2.0, 0.5]), np.array([0.3, -1.2, 2.0]), 0.7)
+    ξ = SimilarityTwist3(
+        np.array([[1.0], [-2.0], [0.5]]), np.array([[0.3], [-1.2], [2.0]]), 0.7
+    )
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
         ξ.exp().to_matrix().value()
@@ -67,7 +66,9 @@ def test_similarity_twist3_exp_and_log() -> None:
     # exp(log(S)) = S
     q = Rotation.from_rotvec(2.9 * np.ones(3) / np.sqrt(3.0))
     similarity = Similarity3(
-        np.array([3.0, 1.0, -2.0]), Rotation3(*q.as_quat(scalar_first=True)), 0.2
+        np.array([[3.0], [1.0], [-2.0]]),
+        Rotation3(*q.as_quat(scalar_first=True)),
+        0.2,
     )
     assert similarity.log().exp().to_matrix().value() == pytest.approx(
         similarity.to_matrix().value()
@@ -119,7 +120,7 @@ def test_similarity_twist3_derivatives_at_zero_and_across_the_series_switches() 
 
     # The series and closed forms agree on either side of each switch:
     # σ² + θ² = 1, θ² = σ², and σ² = 1
-    axis = np.array([1.0, -2.0, 0.5])
+    axis = np.array([[1.0], [-2.0], [0.5]])
     axis /= np.linalg.norm(axis)
     linear.set_value(np.array([[0.3], [-1.0], [2.0]]))
     for σ, θ, vary_θ in [
@@ -131,7 +132,7 @@ def test_similarity_twist3_derivatives_at_zero_and_across_the_series_switches() 
         J_values = []
         H_values = []
         for factor in [1 - 4 * ε, 1 + 4 * ε]:
-            angular.set_value(((θ * factor if vary_θ else θ) * axis).reshape(3, 1))
+            angular.set_value((θ * factor if vary_θ else θ) * axis)
             log_scale.set_value(σ if vary_θ else σ * factor)
             J_values.append(J.value().todense())
             H_values.append(H.value().todense())

@@ -12,23 +12,23 @@ def test_twist2_exp_and_log() -> None:
     # Moving at speed v while turning at rate ω traces a circular arc of radius
     # v/ω
     for ω in [0.0, 1e-9, 0.5, 1.5, 3.0]:
-        twist = Twist2(np.array([2.0, 0.0]), ω)
+        twist = Twist2(np.array([[2.0], [0.0]]), ω)
         pose = twist.exp()
 
         if ω == 0.0:
-            expected_translation = np.array([2.0, 0.0])
+            expected_translation = np.array([[2.0], [0.0]])
         else:
             expected_translation = np.array(
-                [2 * math.sin(ω) / ω, 4 * math.sin(ω / 2) ** 2 / ω]
+                [[2 * math.sin(ω) / ω], [4 * math.sin(ω / 2) ** 2 / ω]]
             )
-        assert pose.translation().value().ravel() == pytest.approx(
+        assert pose.translation().value() == pytest.approx(
             expected_translation, abs=rounding_tolerance(10)
         )
         assert pose.rotation().value() == pytest.approx(ω, abs=rounding_tolerance(10))
 
     # exp() of a twist is a one-parameter subgroup, so exp(ξ) = exp(ξ/2)², and
     # log() inverts it for angular parts in (−π, π]
-    ξ = Twist2(np.array([1.0, -2.0]), 2.5)
+    ξ = Twist2(np.array([[1.0], [-2.0]]), 2.5)
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
         ξ.exp().to_matrix().value()

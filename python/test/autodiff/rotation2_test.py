@@ -50,7 +50,8 @@ def test_rotation2_operations() -> None:
     z1 = problem.rotation2_decision_variable()
     v = problem.unit_vector_decision_variable(2)
     z1.set_value(0.7)
-    v.set_value(np.array([0.6, 0.8]))
+    v_value = np.array([[0.6], [0.8]])
+    v.set_value(v_value)
     z2 = Rotation2(-2.1)
 
     # Composition adds angles, and inversion negates them
@@ -62,13 +63,13 @@ def test_rotation2_operations() -> None:
     assert z1.to_matrix().value() == pytest.approx(R)
 
     # Rotating a UnitVector returns a UnitVector
-    rotated_v = z1 * v
+    rotated_v = z1 @ v
     assert isinstance(rotated_v, UnitVector)
-    assert rotated_v.value() == pytest.approx(R @ np.array([0.6, 0.8]))
+    assert rotated_v.value() == pytest.approx(R @ v_value)
 
     # Rotating a vector returns a vector
     p = np.array([[1.5], [-2.0]])
-    rotated_p = z1 * p
+    rotated_p = z1 @ p
     assert isinstance(rotated_p, RealMatrix)
     assert rotated_p.value() == pytest.approx(R @ p)
 

@@ -43,17 +43,20 @@ def test_pose2_parameter() -> None:
 
     cost = Real(0.0)
     for p in points:
-        cost += (pose * p - target * p).squared_norm()
+        cost += (pose @ p - target @ p).squared_norm()
     problem.minimize(cost)
 
-    for xy, angle in [([1.0, -0.5], 0.4), ([-2.0, 3.0], 2.8)]:
-        target.translation().set_value(np.array(xy).reshape(2, 1))
+    for xy, angle in [
+        (np.array([[1.0], [-0.5]]), 0.4),
+        (np.array([[-2.0], [3.0]]), 2.8),
+    ]:
+        target.translation().set_value(xy)
         target.rotation().set_value(angle)
 
         assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-        assert pose.translation().value().ravel() == pytest.approx(
-            np.array(xy), abs=solution_tolerance(1)
+        assert pose.translation().value() == pytest.approx(
+            xy, abs=solution_tolerance(1)
         )
         assert pose.rotation().value() == pytest.approx(
             angle, abs=solution_tolerance(1)
@@ -65,7 +68,7 @@ def test_pose2_operations() -> None:
     pose1 = problem.pose2_decision_variable()
     pose1.translation().set_value(np.array([[1.0], [2.0]]))
     pose1.rotation().set_value(0.7)
-    pose2 = Pose2(np.array([-0.5, 0.25]), -2.1)
+    pose2 = Pose2(np.array([[-0.5], [0.25]]), -2.1)
 
     def to_numpy(x: float, y: float, θ: float) -> np.ndarray:
         return np.array(
@@ -90,15 +93,15 @@ def test_pose2_operations() -> None:
     pose2_from_parts = Pose2(RealMatrix([[-0.5], [0.25]]), Rotation2(-2.1))
     assert pose2_from_parts.to_matrix().value() == pytest.approx(T2)
 
-    p = np.array([0.3, -1.2])
-    expected = (T1 @ np.append(p, 1.0))[:2]
-    assert (pose1 * p.reshape(2, 1)).value().ravel() == pytest.approx(expected)
+    p = np.array([[0.3], [-1.2]])
+    expected = (T1 @ np.vstack([p, [[1.0]]]))[:2]
+    assert (pose1 @ p).value() == pytest.approx(expected)
 
 
 def test_pose2_relative_to() -> None:
     # other * this.relative_to(other) = this
-    pose1 = Pose2(np.array([1.0, 2.0]), 0.5)
-    pose2 = Pose2(np.array([-3.0, 1.0]), 2.5)
+    pose1 = Pose2(np.array([[1.0], [2.0]]), 0.5)
+    pose2 = Pose2(np.array([[-3.0], [1.0]]), 2.5)
     assert (pose2 * pose1.relative_to(pose2)).to_matrix().value() == pytest.approx(
         pose1.to_matrix().value()
     )

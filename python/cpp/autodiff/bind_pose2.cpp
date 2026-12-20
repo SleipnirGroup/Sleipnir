@@ -8,6 +8,7 @@
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/rotation2.hpp>
 #include <sleipnir/autodiff/twist2.hpp>
+#include <sleipnir/util/assert.hpp>
 
 #include "docstrings.hpp"
 #include "real_vector_caster.hpp"
@@ -21,13 +22,18 @@ void bind_pose2(nb::class_<Pose2<double>>& cls) {
 
   using P = Pose2<double>;
 
-  cls.def(nb::init<const Eigen::Vector2d&, double>(), "translation"_a,
-          "angle"_a, DOC(slp, Pose2, Pose2));
+  cls.def(
+      "__init__",
+      [](P* self, const Eigen::MatrixXd& translation, double angle) {
+        slp_assert(translation.rows() == 2 && translation.cols() == 1);
+        new (self) P{Eigen::Vector2d{translation}, angle};
+      },
+      "translation"_a, "angle"_a, DOC(slp, Pose2, Pose2));
   cls.def(nb::init<const RealMatrix<double>&, Rotation2<double>>(),
           "translation"_a, "rotation"_a, DOC(slp, Pose2, Pose2, 2));
   cls.def(
       "__init__",
-      [](P* self, const Eigen::Vector2d& translation,
+      [](P* self, const Eigen::MatrixXd& translation,
          const Rotation2<double>& rotation) {
         new (self) P{RealVector<double>{translation}, rotation};
       },
@@ -48,11 +54,11 @@ void bind_pose2(nb::class_<Pose2<double>>& cls) {
       "__mul__", [](const P& lhs, const P& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 10));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const P& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 9));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const P& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 9));
   cls.def(

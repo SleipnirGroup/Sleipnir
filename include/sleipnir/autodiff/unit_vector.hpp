@@ -118,7 +118,7 @@ class UnitVector : public SleipnirBase {
     Scalar norm = values.norm();
     slp_assert(norm > Scalar(0));
     for (int row = 0; row < values.rows(); ++row) {
-      m_storage[row] = Real{values[row] / norm};
+      m_storage[row] = Real{values[row, 0] / norm};
     }
   }
 

@@ -28,7 +28,7 @@ void bind_similarity3(nb::class_<Similarity3<double>>& cls) {
       DOC(slp, Similarity3, Similarity3, 2));
   cls.def(
       "__init__",
-      [](S* self, const Eigen::Vector3d& translation,
+      [](S* self, const Eigen::MatrixXd& translation,
          const Rotation3<double>& rotation, const Real<double>& log_scale) {
         new (self) S{RealVector<double>{translation}, rotation, log_scale};
       },
@@ -54,11 +54,11 @@ void bind_similarity3(nb::class_<Similarity3<double>>& cls) {
       "__mul__", [](const S& lhs, const S& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 20));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const S& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 21));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const S& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 21));
   cls.def(

@@ -13,14 +13,14 @@ def test_pose2_integration() -> None:
     # component, with the least effort
     N = 20
     dt = 0.1
-    target = Pose2(np.array([2.0, 1.0]), math.pi)
+    target = Pose2(np.array([[2.0], [1.0]]), math.pi)
 
     problem = Problem()
     poses = [problem.pose2_decision_variable() for _ in range(N + 1)]
     v = [problem.real_decision_variable() for _ in range(N)]
     ω = [problem.real_decision_variable() for _ in range(N)]
 
-    problem.subject_to(poses[0] == Pose2(np.zeros(2), 0.0))
+    problem.subject_to(poses[0] == Pose2(np.zeros((2, 1)), 0.0))
     problem.subject_to(poses[N] == target)
     J = Real(0.0)
     for k in range(N):

@@ -25,9 +25,9 @@ void bind_similarity_twist2(nb::class_<SimilarityTwist2<double>>& cls) {
           "log_scale"_a, DOC(slp, SimilarityTwist2, SimilarityTwist2));
   cls.def(
       "__init__",
-      [](T* self, const Eigen::Vector2d& linear, const V& angular,
+      [](T* self, const Eigen::MatrixXd& linear, const V& angular,
          const V& log_scale) {
-        new (self) T{RealMatrix{linear}, angular, log_scale};
+        new (self) T{RealVector<double>{linear}, angular, log_scale};
       },
       "linear"_a, "angular"_a, "log_scale"_a,
       DOC(slp, SimilarityTwist2, SimilarityTwist2));

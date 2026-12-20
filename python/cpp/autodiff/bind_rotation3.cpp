@@ -32,8 +32,8 @@ void bind_rotation3(nb::class_<Rotation3<double>>& cls) {
           DOC(slp, Rotation3, Rotation3, 2));
   cls.def(
       "__init__",
-      [](UQ* self, const Eigen::Vector3d& rvec) {
-        new (self) UQ{RealMatrix{rvec}};
+      [](UQ* self, const Eigen::MatrixXd& rvec) {
+        new (self) UQ{RealVector<double>{rvec}};
       },
       "rvec"_a, DOC(slp, Rotation3, Rotation3, 2));
 
@@ -70,15 +70,15 @@ void bind_rotation3(nb::class_<Rotation3<double>>& cls) {
       "__mul__", [](const UQ& lhs, const UQ& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 16));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const UQ& lhs, const UnitVector<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 18));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const UQ& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 17));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const UQ& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 17));
   cls.def(

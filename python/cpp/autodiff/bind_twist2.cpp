@@ -25,8 +25,8 @@ void bind_twist2(nb::class_<Twist2<double>>& cls) {
           DOC(slp, Twist2, Twist2));
   cls.def(
       "__init__",
-      [](T* self, const Eigen::Vector2d& linear, const V& angular) {
-        new (self) T{RealMatrix{linear}, angular};
+      [](T* self, const Eigen::MatrixXd& linear, const V& angular) {
+        new (self) T{RealVector<double>{linear}, angular};
       },
       "linear"_a, "angular"_a, DOC(slp, Twist2, Twist2));
 

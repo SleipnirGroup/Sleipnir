@@ -26,9 +26,10 @@ void bind_similarity_twist3(nb::class_<SimilarityTwist3<double>>& cls) {
           DOC(slp, SimilarityTwist3, SimilarityTwist3));
   cls.def(
       "__init__",
-      [](T* self, const Eigen::Vector3d& linear, const Eigen::Vector3d& angular,
+      [](T* self, const Eigen::MatrixXd& linear, const Eigen::MatrixXd& angular,
          const V& log_scale) {
-        new (self) T{RealMatrix{linear}, RealMatrix{angular}, log_scale};
+        new (self) T{RealVector<double>{linear}, RealVector<double>{angular},
+                     log_scale};
       },
       "linear"_a, "angular"_a, "log_scale"_a,
       DOC(slp, SimilarityTwist3, SimilarityTwist3));
