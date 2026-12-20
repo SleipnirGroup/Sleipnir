@@ -26,6 +26,7 @@ MATPOWER's runopf('case9') solves the same problem.
 
 import math
 import sys
+from dataclasses import dataclass
 
 import numpy as np
 from sleipnir import autodiff
@@ -33,37 +34,73 @@ from sleipnir.autodiff import Real
 from sleipnir.optimization import ExitStatus, Problem, bounds
 
 
+@dataclass
+class Bus:
+    # Load in MW and MVAr
+    P_load: float
+    Q_load: float
+
+
+@dataclass
+class Generator:
+    bus: int
+    # Real power limits in MW
+    P_min: float
+    P_max: float
+    # Reactive power limits in MVAr
+    Q_min: float
+    Q_max: float
+    # Cost c₂P² + c₁P + c₀ in $/h with P in MW
+    c2: float
+    c1: float
+    c0: float
+
+
+@dataclass
+class Branch:
+    from_: int
+    to: int
+    # Series resistance and reactance
+    r: float
+    x: float
+    # Total line charging susceptance
+    b: float
+    # Apparent power limit in MVA
+    rating: float
+
+
 def main() -> None:
     base_MVA = 100.0
 
-    # Load in MW and MVAr at each bus
-    P_load = np.array([0, 0, 0, 0, 90, 0, 100, 0, 125])
-    Q_load = np.array([0, 0, 0, 0, 30, 0, 35, 0, 50])
-
-    # Generators: bus, P limits in MW, Q limits in MVAr, and cost c₂P² + c₁P + c₀
-    # in $/h with P in MW
+    buses = [
+        Bus(0, 0),
+        Bus(0, 0),
+        Bus(0, 0),
+        Bus(0, 0),
+        Bus(90, 30),
+        Bus(0, 0),
+        Bus(100, 35),
+        Bus(0, 0),
+        Bus(125, 50),
+    ]
     generators = [
-        # bus, P_min, P_max, Q_min, Q_max, c2, c1, c0
-        (0, 10, 250, -300, 300, 0.11, 5, 150),
-        (1, 10, 300, -300, 300, 0.085, 1.2, 600),
-        (2, 10, 270, -300, 300, 0.1225, 1, 335),
+        Generator(0, 10, 250, -300, 300, 0.11, 5, 150),
+        Generator(1, 10, 300, -300, 300, 0.085, 1.2, 600),
+        Generator(2, 10, 270, -300, 300, 0.1225, 1, 335),
     ]
-
-    # Branches: from bus, to bus, series resistance and reactance, total line
-    # charging susceptance, and apparent power limit in MVA
     branches = [
-        (0, 3, 0, 0.0576, 0, 250),
-        (3, 4, 0.017, 0.092, 0.158, 250),
-        (4, 5, 0.039, 0.17, 0.358, 150),
-        (2, 5, 0, 0.0586, 0, 300),
-        (5, 6, 0.0119, 0.1008, 0.209, 150),
-        (6, 7, 0.0085, 0.072, 0.149, 250),
-        (7, 1, 0, 0.0625, 0, 250),
-        (7, 8, 0.032, 0.161, 0.306, 250),
-        (8, 3, 0.01, 0.085, 0.176, 250),
+        Branch(0, 3, 0, 0.0576, 0, 250),
+        Branch(3, 4, 0.017, 0.092, 0.158, 250),
+        Branch(4, 5, 0.039, 0.17, 0.358, 150),
+        Branch(2, 5, 0, 0.0586, 0, 300),
+        Branch(5, 6, 0.0119, 0.1008, 0.209, 150),
+        Branch(6, 7, 0.0085, 0.072, 0.149, 250),
+        Branch(7, 1, 0, 0.0625, 0, 250),
+        Branch(7, 8, 0.032, 0.161, 0.306, 250),
+        Branch(8, 3, 0.01, 0.085, 0.176, 250),
     ]
 
-    n_bus = len(P_load)
+    n_bus = len(buses)
     n_gen = len(generators)
     n_branch = len(branches)
 
@@ -85,11 +122,11 @@ def main() -> None:
     C_to = np.zeros((n_branch, n_bus))
     y_series = np.zeros(n_branch, dtype=np.complex128)
     y_shunt = np.zeros(n_branch, dtype=np.complex128)
-    for k, (f, t, r, x, b, _) in enumerate(branches):
-        C_from[k, f] = 1
-        C_to[k, t] = 1
-        y_series[k] = 1 / complex(r, x)
-        y_shunt[k] = 1j * b / 2
+    for k, branch in enumerate(branches):
+        C_from[k, branch.from_] = 1
+        C_to[k, branch.to] = 1
+        y_series[k] = 1 / complex(branch.r, branch.x)
+        y_shunt[k] = 1j * branch.b / 2
 
     Y_from = np.diag(y_series + y_shunt) @ C_from - np.diag(y_series) @ C_to
     Y_to = -np.diag(y_series) @ C_from + np.diag(y_series + y_shunt) @ C_to
@@ -97,10 +134,10 @@ def main() -> None:
 
     # Maps generator outputs to the buses they inject into
     C_gen = np.zeros((n_bus, n_gen))
-    for g, gen in enumerate(generators):
-        C_gen[gen[0], g] = 1
+    for g, generator in enumerate(generators):
+        C_gen[generator.bus, g] = 1
 
-    S_load = ((P_load + 1j * Q_load) / base_MVA).reshape(-1, 1)
+    S_load = np.array([[complex(bus.P_load, bus.Q_load)] for bus in buses]) / base_MVA
 
     problem = Problem()
 
@@ -111,9 +148,9 @@ def main() -> None:
 
     # Generator fuel cost
     cost = Real(0.0)
-    for g, (_, _, _, _, _, c2, c1, c0) in enumerate(generators):
+    for g, generator in enumerate(generators):
         P = S_gen[g].real() * base_MVA
-        cost += c2 * P * P + c1 * P + c0
+        cost += generator.c2 * P * P + generator.c1 * P + generator.c0
     problem.minimize(cost)
 
     # Bus 1's voltage angle is the zero reference
@@ -129,15 +166,27 @@ def main() -> None:
     problem.subject_to(V_abs2 <= 1.1**2)
 
     # Generator output limits
-    for g, (_, P_min, P_max, Q_min, Q_max, _, _, _) in enumerate(generators):
-        problem.subject_to(bounds(P_min / base_MVA, S_gen[g].real(), P_max / base_MVA))
-        problem.subject_to(bounds(Q_min / base_MVA, S_gen[g].imag(), Q_max / base_MVA))
+    for g, generator in enumerate(generators):
+        problem.subject_to(
+            bounds(
+                generator.P_min / base_MVA,
+                S_gen[g].real(),
+                generator.P_max / base_MVA,
+            )
+        )
+        problem.subject_to(
+            bounds(
+                generator.Q_min / base_MVA,
+                S_gen[g].imag(),
+                generator.Q_max / base_MVA,
+            )
+        )
 
     # Apparent power flowing into each end of each branch is within its rating
     S_from = (C_from @ V) * (Y_from @ V).conj()
     S_to = (C_to @ V) * (Y_to @ V).conj()
     for k, branch in enumerate(branches):
-        rating = branch[5] / base_MVA
+        rating = branch.rating / base_MVA
         for S in (S_from[k], S_to[k]):
             problem.subject_to(S.real() * S.real() + S.imag() * S.imag() <= rating**2)
 
