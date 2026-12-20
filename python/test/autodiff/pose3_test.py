@@ -68,3 +68,16 @@ def test_pose3_operations() -> None:
     p = np.array([0.3, -1.2, 0.8])
     expected = (T1 @ np.append(p, 1.0))[:3]
     assert (pose1 * p.reshape(3, 1)).value().ravel() == pytest.approx(expected)
+
+
+def test_pose3_relative_to() -> None:
+    # other * this.relative_to(other) = this
+    qa_axis = np.array([1.0, 2.0, 0.0])
+    qa = Rotation.from_rotvec(0.5 * qa_axis / np.linalg.norm(qa_axis))
+    qb_axis = np.array([0.0, -1.0, 3.0])
+    qb = Rotation.from_rotvec(-1.2 * qb_axis / np.linalg.norm(qb_axis))
+    pose1 = Pose3(np.array([1.0, 2.0, 3.0]), Rotation3(*qa.as_quat(scalar_first=True)))
+    pose2 = Pose3(np.array([-3.0, 1.0, 0.5]), Rotation3(*qb.as_quat(scalar_first=True)))
+    assert (pose2 * pose1.relative_to(pose2)).to_matrix().value() == pytest.approx(
+        pose1.to_matrix().value()
+    )

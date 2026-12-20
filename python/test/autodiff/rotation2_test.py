@@ -73,6 +73,13 @@ def test_rotation2_operations() -> None:
     assert rotated_p.value() == pytest.approx(R @ p)
 
 
+def test_rotation2_relative_to() -> None:
+    # The relative angle wraps only when the rotations are opposite
+    z1 = Rotation2(3.0)
+    z2 = Rotation2(-3.0)
+    assert z1.relative_to(z2).value() == pytest.approx(6.0 - 2 * math.pi)
+
+
 def test_rotation2_angle_gradient() -> None:
     problem = Problem()
     z = problem.rotation2_decision_variable()
@@ -85,3 +92,21 @@ def test_rotation2_angle_gradient() -> None:
         assert g.value().todense() == pytest.approx(
             np.array([[-math.sin(θ)], [math.cos(θ)]]), abs=rounding_tolerance(5)
         )
+
+
+def test_rotation2_from_variable_angle() -> None:
+    problem = Problem()
+    θ = problem.real_decision_variable()
+    θ.set_value(2.5)
+    z = Rotation2(θ)
+
+    assert z.value() == pytest.approx(2.5)
+    assert z.angle().value() == pytest.approx(2.5)
+
+    # The rotation depends on θ
+    θ.set_value(-1.0)
+    assert z.value() == pytest.approx(-1.0)
+    assert z.cos().value() == pytest.approx(math.cos(-1.0))
+
+    # Constants still use the float constructor
+    assert Rotation2(0.5).value() == pytest.approx(0.5)

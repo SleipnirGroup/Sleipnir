@@ -1,28 +1,11 @@
 import math
+import sys
 
 import numpy as np
 import pytest
-from sleipnir.autodiff import Rotation2, Twist2
+from sleipnir.autodiff import Hessian, Jacobian, RealMatrix, Twist2, block
 from sleipnir.optimization import EqualityConstraints, Problem
 from tolerance import rounding_tolerance
-
-
-def test_rotation2_from_variable_angle() -> None:
-    problem = Problem()
-    θ = problem.real_decision_variable()
-    θ.set_value(2.5)
-    z = Rotation2(θ)
-
-    assert z.value() == pytest.approx(2.5)
-    assert z.angle().value() == pytest.approx(2.5)
-
-    # The rotation depends on θ
-    θ.set_value(-1.0)
-    assert z.value() == pytest.approx(-1.0)
-    assert z.cos().value() == pytest.approx(math.cos(-1.0))
-
-    # Constants still use the float constructor
-    assert Rotation2(0.5).value() == pytest.approx(0.5)
 
 
 def test_twist2_exp_and_log() -> None:
@@ -60,3 +43,49 @@ def test_twist2_exp_and_log() -> None:
     assert isinstance(sum, Twist2)
     assert sum.linear().value() == pytest.approx(np.array([[3.0], [-6.0]]))
     assert isinstance(ξ == 2.0 * ξ, EqualityConstraints)
+
+
+def test_twist2_derivatives_at_zero_and_across_the_series_switch() -> None:
+    ε = sys.float_info.epsilon
+
+    problem = Problem()
+    linear = problem.real_decision_variable(2)
+    angular = problem.real_decision_variable()
+    wrt = RealMatrix([[linear[0]], [linear[1]], [angular]])
+
+    ξ = Twist2(linear, angular)
+    pose = ξ.exp()
+    twist = pose.log()
+
+    # A function that depends on every series
+    out = block(
+        [[pose.translation()], [twist.linear()], [RealMatrix([[twist.angular()]])]]
+    )
+    f = pose.translation().squared_norm() + twist.linear().squared_norm()
+
+    J = Jacobian(out, wrt)
+    H = Hessian(f, wrt)
+
+    # At zero, exp() is the identity to first order, so the translation's
+    # Jacobian is [I 0], and log(exp(ξ)) = ξ has Jacobian I
+    linear.set_value(np.zeros((2, 1)))
+    angular.set_value(0.0)
+    J_expected = np.zeros((5, 3))
+    J_expected[:2, :2] = np.identity(2)
+    J_expected[2:, :] = np.identity(3)
+    assert J.value().todense() == pytest.approx(J_expected, abs=rounding_tolerance(1))
+    assert np.isfinite(H.value().todense()).all()
+
+    # The series and closed forms agree on either side of the switch at θ = ±1
+    linear.set_value(np.array([[0.3], [-1.0]]))
+    for θ in [-1.0, 1.0]:
+        angular.set_value(θ * (1 - 4 * ε))
+        J_series = J.value().todense()
+        H_series = H.value().todense()
+
+        angular.set_value(θ * (1 + 4 * ε))
+        J_closed = J.value().todense()
+        H_closed = H.value().todense()
+
+        assert J_series == pytest.approx(J_closed, abs=rounding_tolerance(100))
+        assert H_series == pytest.approx(H_closed, abs=rounding_tolerance(500))

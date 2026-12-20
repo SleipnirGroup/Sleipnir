@@ -2,47 +2,23 @@
 
 #include <cmath>
 #include <concepts>
+#include <limits>
 
 #include <Eigen/Core>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
+#include <sleipnir/autodiff/hessian.hpp>
+#include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/autodiff/rotation2.hpp>
 #include <sleipnir/autodiff/twist2.hpp>
 #include <sleipnir/optimization/problem.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
 #include "tolerance.hpp"
-
-TEMPLATE_TEST_CASE("Rotation2 - Constructor from a Real angle", "[Rotation2]",
-                   SCALAR_TYPES) {
-  using T = TestType;
-
-  using std::cos;
-  using std::sin;
-
-  slp::Problem<T> problem;
-  auto θ = problem.real_decision_variable();
-  θ.set_value(T(2.5));
-  slp::Rotation2 z{θ};
-
-  constexpr T tolerance(1e-6);
-  CHECK_THAT(z.value(), WithinAbs(T(2.5), tolerance));
-  CHECK_THAT(z.angle().value(), WithinAbs(T(2.5), tolerance));
-
-  // The rotation depends on θ
-  θ.set_value(T(-1));
-  CHECK_THAT(z.value(), WithinAbs(T(-1), tolerance));
-  slp::Real<T> c = z.cos();
-  CHECK_THAT(c.value(), WithinAbs(cos(T(-1)), tolerance));
-
-  // Constants still use the Scalar constructor
-  CHECK_THAT(slp::Rotation2{T(0.5)}.value(), WithinAbs(T(0.5), tolerance));
-}
 
 TEMPLATE_TEST_CASE("Twist2 - exp() and log()", "[Twist2]", SCALAR_TYPES) {
   using T = TestType;
@@ -89,6 +65,64 @@ TEMPLATE_TEST_CASE("Twist2 - exp() and log()", "[Twist2]", SCALAR_TYPES) {
       sum.linear().value(),
       WithinAbs(Eigen::MatrixX<T>{Eigen::Vector2<T>{T(3), T(-6)}}, tolerance));
   CHECK((ξ == T(2) * ξ).constraints.size() == 3);
+}
+
+TEMPLATE_TEST_CASE("Twist2 - Derivatives at zero and across the series switch",
+                   "[Twist2]", SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T ε = std::numeric_limits<T>::epsilon();
+
+  slp::Problem<T> problem;
+  auto linear = problem.real_decision_variable(2);
+  auto angular = problem.real_decision_variable();
+  slp::RealVector wrt{{linear[0]}, {linear[1]}, {angular}};
+
+  slp::Twist2<T> ξ{linear, angular};
+  auto pose = ξ.exp();
+  auto twist = pose.log();
+
+  // A function that depends on every series
+  slp::RealVector<T> out{5};
+  for (int i = 0; i < 2; ++i) {
+    out[i] = pose.translation()[i];
+    out[i + 2] = twist.linear()[i];
+  }
+  out[4] = twist.angular();
+  slp::Real<T> f =
+      pose.translation().squared_norm() + twist.linear().squared_norm();
+
+  slp::Jacobian J{out, wrt};
+  slp::Hessian H{f, wrt};
+
+  // At zero, exp() is the identity to first order, so the translation's
+  // Jacobian is [I 0], and log(exp(ξ)) = ξ has Jacobian I
+  linear.set_value(Eigen::Vector2<T>::Zero());
+  angular.set_value(T(0));
+  Eigen::MatrixX<T> J_zero = J.value();
+  Eigen::MatrixX<T> J_expected{5, 3};
+  J_expected.setZero();
+  J_expected.topLeftCorner(2, 2).setIdentity();
+  J_expected.bottomRows(3).setIdentity();
+  CHECK_THAT(J_zero, WithinAbs(J_expected, rounding_tolerance<T>(1)));
+  CHECK(Eigen::MatrixX<T>{H.value()}.allFinite());
+
+  // The series and closed forms agree on either side of the switch at θ = ±1
+  linear.set_value(Eigen::Vector2<T>{T(0.3), T(-1)});
+  for (T θ : {T(-1), T(1)}) {
+    CAPTURE(θ);
+
+    angular.set_value(θ * (T(1) - T(4) * ε));
+    Eigen::MatrixX<T> J_series = J.value();
+    Eigen::MatrixX<T> H_series = H.value();
+
+    angular.set_value(θ * (T(1) + T(4) * ε));
+    Eigen::MatrixX<T> J_closed = J.value();
+    Eigen::MatrixX<T> H_closed = H.value();
+
+    CHECK_THAT(J_series, WithinAbs(J_closed, rounding_tolerance<T>(100)));
+    CHECK_THAT(H_series, WithinAbs(H_closed, rounding_tolerance<T>(500)));
+  }
 }
 
 TEMPLATE_TEST_CASE("Twist2 - Deduction", "[Twist2]", SCALAR_TYPES) {

@@ -93,3 +93,12 @@ def test_pose2_operations() -> None:
     p = np.array([0.3, -1.2])
     expected = (T1 @ np.append(p, 1.0))[:2]
     assert (pose1 * p.reshape(2, 1)).value().ravel() == pytest.approx(expected)
+
+
+def test_pose2_relative_to() -> None:
+    # other * this.relative_to(other) = this
+    pose1 = Pose2(np.array([1.0, 2.0]), 0.5)
+    pose2 = Pose2(np.array([-3.0, 1.0]), 2.5)
+    assert (pose2 * pose1.relative_to(pose2)).to_matrix().value() == pytest.approx(
+        pose1.to_matrix().value()
+    )

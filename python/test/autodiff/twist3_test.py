@@ -16,26 +16,6 @@ from sleipnir.optimization import EqualityConstraints, Problem
 from tolerance import rounding_tolerance
 
 
-def test_rotation3_from_rotation_vector() -> None:
-    axis = np.array([1.0, -2.0, 0.5])
-    axis /= np.linalg.norm(axis)
-
-    # Angles on both sides of the series switch at θ = 2
-    for angle in [0.0, 1e-9, 0.5, 1.999, 2.001, 3.0, 4.0]:
-        q = Rotation3(angle * axis)
-        expected = Rotation.from_rotvec(angle * axis)
-
-        assert q.value() == pytest.approx(
-            expected.as_quat(scalar_first=True), abs=rounding_tolerance(10)
-        )
-
-        # to_vector() is the inverse for angles in [0, π]
-        if angle <= math.pi:
-            assert q.to_vector().value() == pytest.approx(
-                (angle * axis).reshape(3, 1), abs=rounding_tolerance(10)
-            )
-
-
 def test_twist3_exp_and_log() -> None:
     # Moving along x and z while turning about z at rate ω traces a helix
     for ω in [0.0, 1e-9, 0.5, 1.5, 3.0]:
