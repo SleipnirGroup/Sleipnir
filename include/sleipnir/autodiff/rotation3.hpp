@@ -112,9 +112,6 @@ class Rotation3 : public SleipnirBase {
 
   /// Sets the rotation's value to a quaternion, which is normalized.
   ///
-  /// This is only meaningful for rotations created by
-  /// Problem::rotation3_decision_variable() or Problem::rotation3_parameter().
-  ///
   /// @param q The value.
   /// @pre q has nonzero norm.
   void set_value(const Eigen::Quaternion<Scalar>& q) {
