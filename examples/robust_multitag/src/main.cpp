@@ -7,10 +7,10 @@
 // least squares fit of the reprojection error lets that one corner pull the
 // whole pose off. A Huber loss grows only linearly for large errors, so the
 // misdetected corner's pull on the pose is bounded, but it still biases the
-// pose. A Geman–McClure loss levels off for large errors, so a corner far from
+// pose. A Geman-McClure loss levels off for large errors, so a corner far from
 // the fit has almost no pull, and the other seven corners determine the pose.
 //
-// The Geman–McClure loss isn't convex, so a poor initial guess can converge to
+// The Geman-McClure loss isn't convex, so a poor initial guess can converge to
 // a wrong pose: far from the fit every corner looks like an outlier. The Huber
 // loss is convex in the reprojection error, so its fit is solved first and used
 // as the initial guess (a two-step version of graduated non-convexity; Yang et
@@ -39,7 +39,7 @@ enum class Loss {
   LEAST_SQUARES,
   /// Pseudo-Huber loss.
   PSEUDO_HUBER,
-  /// Geman–McClure loss.
+  /// Geman-McClure loss.
   GEMAN_MCCLURE
 };
 
@@ -95,7 +95,7 @@ slp::Pose3<double> solve(
   // about 1 px for AprilTags
   constexpr double δ = 1.0;
 
-  // The Geman–McClure loss's scale is a few times the detection noise
+  // The Geman-McClure loss's scale is a few times the detection noise
   constexpr double c = 2.0;
 
   slp::Real J = 0.0;
@@ -175,7 +175,7 @@ int main() {
   tag_observations[1].row(3) += Eigen::RowVector2d{24.0, 18.0};
 
   // The least squares and Huber fits start from the field origin with no
-  // rotation. The Geman–McClure fit starts from the Huber fit.
+  // rotation. The Geman-McClure fit starts from the Huber fit.
   const slp::Pose3 field_origin{Eigen::Vector3d::Zero(),
                                 Eigen::Quaterniond::Identity()};
   auto least_squares_field2robot =
@@ -190,7 +190,7 @@ int main() {
   for (auto [name, field2robot] :
        {std::pair{"Least squares", least_squares_field2robot},
         std::pair{"Huber", huber_field2robot},
-        std::pair{"Geman–McClure", geman_mcclure_field2robot}}) {
+        std::pair{"Geman-McClure", geman_mcclure_field2robot}}) {
     Eigen::Vector3d robot_position = field2robot.translation().value();
     auto q = field2robot.rotation().value();
 
