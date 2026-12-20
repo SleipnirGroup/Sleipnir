@@ -1439,6 +1439,7 @@ class Matrix : public SleipnirBase {
 // The Eigen guides take their argument by value so they tie with the
 // implicit guides of the element constructors on conversions and win as
 // user-defined guides.
+// @cond Suppress Doxygen
 template <typename Derived>
   requires(std::derived_from<Derived, Eigen::MatrixBase<Derived>> ||
            std::derived_from<Derived, Eigen::DiagonalBase<Derived>>) &&
@@ -1454,6 +1455,7 @@ Matrix(Derived) -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
 template <typename Scalar>
 Matrix(const RealMatrix<Scalar>&, const RealMatrix<Scalar>&)
     -> Matrix<Complex<Scalar>>;
+// @endcond
 
 /// Matrix multiplication operator.
 ///
@@ -1939,6 +1941,7 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
 /// @pre lhs and rhs have the same dimensions.
+/// @return The equality constraints.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<LHS>>
   requires detail::ComplexMatrixOperands<LHS, RHS, Scalar>
@@ -1959,6 +1962,7 @@ EqualityConstraints<Scalar> operator==(const LHS& lhs, const RHS& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<LHS>>
   requires detail::ComplexMatrixScalarOperands<LHS, RHS, Scalar>
@@ -1977,6 +1981,7 @@ EqualityConstraints<Scalar> operator==(const LHS& lhs, const RHS& rhs) {
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename LHS, typename RHS,
           typename Scalar = detail::complex_matrix_scalar_t<RHS>>
   requires detail::ComplexMatrixScalarOperands<RHS, LHS, Scalar>
@@ -2090,6 +2095,7 @@ Matrix assemble_blocks(const List& list) {
 ///     A.rows() = B.rows().
 /// @pre Every block row has the same number of columns. In [[A, B], [C]],
 ///     [A, B].cols() = C.cols().
+/// @return The assembled matrix.
 template <typename Scalar>
 RealMatrix<Scalar> block(
     std::initializer_list<std::initializer_list<RealMatrix<Scalar>>> list) {
@@ -2106,6 +2112,7 @@ RealMatrix<Scalar> block(
 ///     A.rows() = B.rows().
 /// @pre Every block row has the same number of columns. In [[A, B], [C]],
 ///     [A, B].cols() = C.cols().
+/// @return The assembled matrix.
 template <typename Scalar>
 RealMatrix<Scalar> block(
     const gch::small_vector<gch::small_vector<RealMatrix<Scalar>>>& list) {
@@ -2120,6 +2127,7 @@ RealMatrix<Scalar> block(
 ///     A.rows() = B.rows().
 /// @pre Every block row has the same number of columns. In [[A, B], [C]],
 ///     [A, B].cols() = C.cols().
+/// @return The assembled matrix.
 template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
     std::initializer_list<std::initializer_list<ComplexMatrix<Scalar>>> list) {
@@ -2136,6 +2144,7 @@ ComplexMatrix<Scalar> block(
 ///     A.rows() = B.rows().
 /// @pre Every block row has the same number of columns. In [[A, B], [C]],
 ///     [A, B].cols() = C.cols().
+/// @return The assembled matrix.
 template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
     const gch::small_vector<gch::small_vector<ComplexMatrix<Scalar>>>& list) {

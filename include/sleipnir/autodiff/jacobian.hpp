@@ -170,10 +170,12 @@ class Jacobian {
   gch::small_vector<int> m_nonlinear_rows;
 };
 
+// @cond Suppress Doxygen
 template <SleipnirType Expressions, SleipnirType Wrt>
 Jacobian(Expressions, Wrt) -> Jacobian<typename Expressions::Scalar>;
 
 extern template class EXPORT_TEMPLATE_DECLARE(SLEIPNIR_DLLEXPORT)
 Jacobian<double>;
+// @endcond
 
 }  // namespace slp

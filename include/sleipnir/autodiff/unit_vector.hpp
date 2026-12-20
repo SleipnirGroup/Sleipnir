@@ -271,9 +271,11 @@ class UnitVector : public SleipnirBase {
       : m_storage{std::move(storage)} {}
 };
 
+// @cond Suppress Doxygen
 template <typename Derived>
 UnitVector(const Eigen::MatrixBase<Derived>&)
     -> UnitVector<typename Derived::Scalar>;
+// @endcond
 
 namespace detail {
 

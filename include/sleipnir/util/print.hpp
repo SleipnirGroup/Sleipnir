@@ -15,6 +15,10 @@ namespace slp {
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
 
 /// Wrapper around std::print() that squelches write failure exceptions.
+///
+/// @tparam T The argument types.
+/// @param fmt The format string.
+/// @param args The arguments to format.
 template <typename... T>
 void print(std::format_string<T...> fmt, T&&... args) {
   try {
@@ -24,6 +28,11 @@ void print(std::format_string<T...> fmt, T&&... args) {
 }
 
 /// Wrapper around std::print() that squelches write failure exceptions.
+///
+/// @tparam T The argument types.
+/// @param f The file to print to.
+/// @param fmt The format string.
+/// @param args The arguments to format.
 template <typename... T>
 void print(std::FILE* f, std::format_string<T...> fmt, T&&... args) {
   try {
@@ -33,6 +42,10 @@ void print(std::FILE* f, std::format_string<T...> fmt, T&&... args) {
 }
 
 /// Wrapper around std::println() that squelches write failure exceptions.
+///
+/// @tparam T The argument types.
+/// @param fmt The format string.
+/// @param args The arguments to format.
 template <typename... T>
 void println(std::format_string<T...> fmt, T&&... args) {
   try {
@@ -42,6 +55,11 @@ void println(std::format_string<T...> fmt, T&&... args) {
 }
 
 /// Wrapper around std::println() that squelches write failure exceptions.
+///
+/// @tparam T The argument types.
+/// @param f The file to print to.
+/// @param fmt The format string.
+/// @param args The arguments to format.
 template <typename... T>
 void println(std::FILE* f, std::format_string<T...> fmt, T&&... args) {
   try {

@@ -333,6 +333,7 @@ class Complex : public SleipnirBase {
   Real<Scalar> m_imag;
 };
 
+// @cond Suppress Doxygen
 template <typename Element, int Rows, int Cols>
 Complex(Matrix<Element, Rows, Cols>) -> Complex<typename Element::Scalar>;
 
@@ -347,6 +348,7 @@ Complex(Real<Scalar>) -> Complex<Scalar>;
 
 template <typename Scalar>
 Complex(Real<Scalar>, Real<Scalar>) -> Complex<Scalar>;
+// @endcond
 
 /// abs() for Complexes: the magnitude √(a² + b²).
 ///
@@ -354,6 +356,7 @@ Complex(Real<Scalar>, Real<Scalar>) -> Complex<Scalar>;
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The magnitude of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Real<typename Z::Scalar> abs(const Z& x) {
@@ -364,6 +367,7 @@ Real<typename Z::Scalar> abs(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The arccosine of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z acos(const Z& x) {
@@ -379,6 +383,7 @@ Z acos(const Z& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The angle of x in radians.
 template <typename Scalar>
 Real<Scalar> arg(const Complex<Scalar>& x) {
   return atan2(x.imag(), x.real());
@@ -388,6 +393,7 @@ Real<Scalar> arg(const Complex<Scalar>& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The arcsine of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z asin(const Z& x) {
@@ -403,6 +409,7 @@ Z asin(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The arctangent of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z atan(const Z& x) {
@@ -418,6 +425,7 @@ Z atan(const Z& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The complex conjugate of x.
 template <typename Scalar>
 Complex<Scalar> conj(const Complex<Scalar>& x) {
   return Complex{x.real(), -x.imag()};
@@ -427,6 +435,7 @@ Complex<Scalar> conj(const Complex<Scalar>& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The cosine of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z cos(const Z& x) {
@@ -438,6 +447,7 @@ Z cos(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The hyperbolic cosine of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z cosh(const Z& x) {
@@ -449,6 +459,7 @@ Z cosh(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return e raised to the power x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z exp(const Z& x) {
@@ -462,6 +473,7 @@ Z exp(const Z& x) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The imaginary part of x.
 template <typename Scalar>
 Real<Scalar> imag(const Complex<Scalar>& x) {
   return x.imag();
@@ -471,6 +483,7 @@ Real<Scalar> imag(const Complex<Scalar>& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The natural logarithm of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z log(const Z& x) {
@@ -481,6 +494,7 @@ Z log(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The base-10 logarithm of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z log10(const Z& x) {
@@ -494,6 +508,7 @@ Z log10(const Z& x) {
 /// @tparam Scalar Scalar type.
 /// @param magnitude The magnitude r.
 /// @param angle The angle θ in radians.
+/// @return The complex number with the given magnitude and angle.
 template <typename Scalar>
 Complex<Scalar> polar(const Real<Scalar>& magnitude,
                       const std::type_identity_t<Real<Scalar>>& angle) {
@@ -506,6 +521,7 @@ Complex<Scalar> polar(const Real<Scalar>& magnitude,
 /// @tparam Z Complex type.
 /// @param base The base.
 /// @param power The power.
+/// @return The base raised to the power.
 template <typename Base, typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar> &&
            detail::ComplexOperand<Base, typename Z::Scalar> &&
@@ -522,6 +538,7 @@ Z pow(const Base& base, const Z& power) {
 /// @tparam Power Power type.
 /// @param base The base.
 /// @param power The power.
+/// @return The base raised to the power.
 template <typename Z, typename Power>
   requires detail::SleipnirComplex<Z, typename Z::Scalar> &&
            detail::ComplexOperand<Power, typename Z::Scalar> &&
@@ -563,6 +580,7 @@ Z pow(const Z& base, const Power& power) {
 /// @tparam Z Complex type.
 /// @param base The base.
 /// @param power The power.
+/// @return The base raised to the power.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z pow(const Z& base, const Z& power) {
@@ -573,6 +591,7 @@ Z pow(const Z& base, const Z& power) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param x The argument.
+/// @return The real part of x.
 template <typename Scalar>
 Real<Scalar> real(const Complex<Scalar>& x) {
   return x.real();
@@ -582,6 +601,7 @@ Real<Scalar> real(const Complex<Scalar>& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The sine of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z sin(const Z& x) {
@@ -593,6 +613,7 @@ Z sin(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The hyperbolic sine of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z sinh(const Z& x) {
@@ -606,6 +627,7 @@ Z sinh(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The square root of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z sqrt(const Z& x) {
@@ -618,6 +640,7 @@ Z sqrt(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The tangent of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z tan(const Z& x) {
@@ -634,6 +657,7 @@ Z tan(const Z& x) {
 ///
 /// @tparam Z Complex type.
 /// @param x The argument.
+/// @return The hyperbolic tangent of x.
 template <typename Z>
   requires detail::SleipnirComplex<Z, typename Z::Scalar>
 Z tanh(const Z& x) {
@@ -748,6 +772,7 @@ Complex<Scalar> operator-(const std::complex<Scalar>& lhs,
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename Scalar>
 EqualityConstraints<Scalar> operator==(const Complex<Scalar>& lhs,
                                        const Complex<Scalar>& rhs) {
@@ -761,6 +786,7 @@ EqualityConstraints<Scalar> operator==(const Complex<Scalar>& lhs,
 /// @tparam RHS Right-hand side type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename Scalar, detail::ComplexOperand<Scalar> RHS>
   requires(!detail::SleipnirComplex<RHS, Scalar>)
 EqualityConstraints<Scalar> operator==(const Complex<Scalar>& lhs,
@@ -775,6 +801,7 @@ EqualityConstraints<Scalar> operator==(const Complex<Scalar>& lhs,
 /// @tparam LHS Left-hand side type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename Scalar, detail::ComplexOperand<Scalar> LHS>
   requires(!detail::SleipnirComplex<LHS, Scalar>)
 EqualityConstraints<Scalar> operator==(const LHS& lhs,
@@ -788,6 +815,7 @@ EqualityConstraints<Scalar> operator==(const LHS& lhs,
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename Scalar>
 EqualityConstraints<Scalar> operator==(const Real<Scalar>& lhs,
                                        const std::complex<Scalar>& rhs) {
@@ -800,6 +828,7 @@ EqualityConstraints<Scalar> operator==(const Real<Scalar>& lhs,
 /// @tparam Scalar Scalar type.
 /// @param lhs Left-hand side.
 /// @param rhs Right-hand side.
+/// @return The equality constraints.
 template <typename Scalar>
 EqualityConstraints<Scalar> operator==(const std::complex<Scalar>& lhs,
                                        const Real<Scalar>& rhs) {
@@ -814,6 +843,7 @@ EqualityConstraints<Scalar> operator==(const std::complex<Scalar>& lhs,
 /// @param cond A scalar equality constraint.
 /// @param t Value selected when cond is satisfied.
 /// @param f Value selected when cond is violated.
+/// @return t if cond is satisfied, otherwise f.
 template <typename Scalar, detail::ComplexOperand<Scalar> T,
           detail::ComplexOperand<Scalar> F>
   requires ComplexLike<T> || ComplexLike<F>
@@ -833,6 +863,7 @@ Complex<Scalar> if_else(const EqualityConstraints<Scalar>& cond, const T& t,
 /// @param cond A scalar inequality constraint.
 /// @param t Value selected when cond is satisfied.
 /// @param f Value selected when cond is violated.
+/// @return t if cond is satisfied, otherwise f.
 template <typename Scalar, detail::ComplexOperand<Scalar> T,
           detail::ComplexOperand<Scalar> F>
   requires ComplexLike<T> || ComplexLike<F>

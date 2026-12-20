@@ -37,6 +37,8 @@ enum class IterationType : uint8_t {
 
 /// Converts std::chrono::duration to a number of milliseconds rounded to three
 /// decimals.
+/// @param duration The duration.
+/// @return The number of milliseconds.
 template <typename Rep, typename Period = std::ratio<1>>
 constexpr double to_ms(const std::chrono::duration<Rep, Period>& duration) {
   using std::chrono::duration_cast;
@@ -48,6 +50,7 @@ constexpr double to_ms(const std::chrono::duration<Rep, Period>& duration) {
 ///
 /// @tparam Scalar Scalar type.
 /// @param value Value.
+/// @return The rendered value.
 template <typename Scalar>
 std::string power_of_10(Scalar value) {
   if (value == Scalar(0)) {
@@ -159,6 +162,10 @@ void print_c_i_local_infeasibility_error(const Eigen::VectorX<Scalar>& c_i,
 #endif
 
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
+/// Prints bound constraint global infeasibility error.
+///
+/// @param conflicting_lower_upper_bound_indices Pairs of inequality constraint
+///     indices whose lower bound is greater than their upper bound.
 inline void print_bound_constraint_global_infeasibility_error(
     const std::span<const std::pair<Eigen::Index, Eigen::Index>>
         conflicting_lower_upper_bound_indices) {
@@ -318,6 +325,7 @@ class IterateDiagnosticsTable {
 ///
 /// @tparam Width Width of the histogram in characters.
 /// @param value Normalized value from 0 to 1.
+/// @return The histogram.
 template <int Width>
   requires(Width > 0)
 std::string histogram(double value) {

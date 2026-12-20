@@ -139,10 +139,12 @@ class Pose3 : public SleipnirBase {
   Rotation3<Scalar> m_rotation;
 };
 
+// @cond Suppress Doxygen
 template <typename Derived>
 Pose3(const Eigen::MatrixBase<Derived>&,
       const Eigen::Quaternion<typename Derived::Scalar>&)
     -> Pose3<typename Derived::Scalar>;
+// @endcond
 
 /// Transforms a 3D point.
 ///
