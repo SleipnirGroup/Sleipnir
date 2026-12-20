@@ -47,7 +47,7 @@ def test_similarity2_operations() -> None:
     similarity1.translation().set_value(np.array([[1.0], [2.0]]))
     similarity1.rotation().set_value(0.7)
     similarity1.log_scale().set_value(math.log(1.5))
-    similarity2 = Similarity2(np.array([-0.5, 0.25]), -2.1, 0.4)
+    similarity2 = Similarity2(np.array([[-0.5], [0.25]]), -2.1, 0.4)
 
     def to_numpy(x: float, y: float, θ: float, s: float) -> np.ndarray:
         return np.array(
@@ -75,13 +75,14 @@ def test_similarity2_operations() -> None:
     )
     assert similarity2_from_parts.to_matrix().value() == pytest.approx(T2)
 
-    p = np.array([0.3, -1.2])
-    expected = (T1 @ np.append(p, 1.0))[:2]
-    assert (similarity1 * p.reshape(2, 1)).value().ravel() == pytest.approx(expected)
+    p = np.array([[0.3], [-1.2]])
+    expected = (T1 @ np.vstack([p, [[1.0]]]))[:2]
+    assert (similarity1 @ p).value() == pytest.approx(expected)
 
 
 def test_similarity2_equality_constraint() -> None:
-    target = Similarity2(np.array([2.0, -1.0]), 3.0, 0.5)
+    t_target = np.array([[2.0], [-1.0]])
+    target = Similarity2(t_target, 3.0, 0.5)
 
     problem = Problem()
     similarity = problem.similarity2_decision_variable()
@@ -89,8 +90,8 @@ def test_similarity2_equality_constraint() -> None:
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert similarity.translation().value().ravel() == pytest.approx(
-        np.array([2.0, -1.0]), abs=solution_tolerance(1)
+    assert similarity.translation().value() == pytest.approx(
+        t_target, abs=solution_tolerance(1)
     )
     assert similarity.rotation().value() == pytest.approx(
         3.0, abs=solution_tolerance(1)
@@ -100,8 +101,8 @@ def test_similarity2_equality_constraint() -> None:
 
 def test_similarity2_relative_to() -> None:
     # other * this.relative_to(other) = this
-    similarity1 = Similarity2(np.array([1.0, 2.0]), 0.5, 1.5)
-    similarity2 = Similarity2(np.array([-3.0, 1.0]), 2.5, 0.4)
+    similarity1 = Similarity2(np.array([[1.0], [2.0]]), 0.5, 1.5)
+    similarity2 = Similarity2(np.array([[-3.0], [1.0]]), 2.5, 0.4)
     assert (
         similarity2 * similarity1.relative_to(similarity2)
     ).to_matrix().value() == pytest.approx(similarity1.to_matrix().value())

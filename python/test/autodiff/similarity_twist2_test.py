@@ -24,7 +24,7 @@ def test_similarity_twist2_exp_and_log() -> None:
     #
     # scipy.linalg.expm()'s error is up to a few hundred ε times the result's
     # largest entry.
-    v = np.array([1.0, -2.0])
+    v = np.array([[1.0], [-2.0]])
     for σ, θ in [
         (0.0, 0.0),
         (1e-9, -1e-9),
@@ -35,28 +35,26 @@ def test_similarity_twist2_exp_and_log() -> None:
         (2.0, 3.0),
     ]:
         twist = SimilarityTwist2(v, θ, σ)
-        G = np.array([[σ, -θ, v[0]], [θ, σ, v[1]], [0.0, 0.0, 0.0]])
+        G = np.array([[σ, -θ, v[0, 0]], [θ, σ, v[1, 0]], [0.0, 0.0, 0.0]])
         expected = scipy.linalg.expm(G)
         assert twist.exp().to_matrix().value() == pytest.approx(
             expected, abs=rounding_tolerance(1000) * np.abs(expected).max()
         )
 
         log = twist.exp().log()
-        assert log.linear().value().ravel() == pytest.approx(
-            v, abs=rounding_tolerance(100)
-        )
+        assert log.linear().value() == pytest.approx(v, abs=rounding_tolerance(100))
         assert log.angular().value() == pytest.approx(θ, abs=rounding_tolerance(10))
         assert log.log_scale().value() == pytest.approx(σ, abs=rounding_tolerance(10))
 
     # exp() of a twist is a one-parameter subgroup, so exp(ξ) = exp(ξ/2)²
-    ξ = SimilarityTwist2(np.array([1.0, -2.0]), 2.5, 0.7)
+    ξ = SimilarityTwist2(np.array([[1.0], [-2.0]]), 2.5, 0.7)
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
         ξ.exp().to_matrix().value()
     )
 
     # exp(log(S)) = S
-    similarity = Similarity2(np.array([3.0, 1.0]), -2.9, 0.2)
+    similarity = Similarity2(np.array([[3.0], [1.0]]), -2.9, 0.2)
     assert similarity.log().exp().to_matrix().value() == pytest.approx(
         similarity.to_matrix().value()
     )

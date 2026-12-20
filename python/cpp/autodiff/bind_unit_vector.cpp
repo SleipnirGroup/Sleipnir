@@ -57,7 +57,7 @@ void bind_unit_vector(nb::module_& autodiff, nb::class_<UV>& cls) {
 
   cls.def(
       "__init__",
-      [](UV* self, Eigen::VectorXd values) { new (self) UV{values}; },
+      [](UV* self, Eigen::MatrixXd values) { new (self) UV{values}; },
       "values"_a, DOC(slp, UnitVector, UnitVector));
 
   cls.def("rows", &UV::rows, DOC(slp, UnitVector, rows));
@@ -87,18 +87,19 @@ void bind_unit_vector(nb::module_& autodiff, nb::class_<UV>& cls) {
 
   cls.def("value", nb::overload_cast<int>(&UV::value), "row"_a,
           DOC(slp, UnitVector, value));
-  cls.def("value", nb::overload_cast<>(&UV::value),
-          DOC(slp, UnitVector, value, 2));
+  cls.def(
+      "value", [](UV& self) -> Eigen::MatrixXd { return self.value(); },
+      DOC(slp, UnitVector, value, 2));
   cls.def(
       "set_value",
-      [](UV& self, Eigen::VectorXd values) { self.set_value(values); },
+      [](UV& self, Eigen::MatrixXd values) { self.set_value(values); },
       "values"_a, DOC(slp, UnitVector, set_value));
 
   cls.def_prop_ro("T", &UV::T, DOC(slp, UnitVector, T));
   cls.def("dot", &UV::dot, "rhs"_a, DOC(slp, UnitVector, dot));
   cls.def(
       "dot",
-      [](const UV& self, Eigen::VectorXd rhs) { return self.dot(VM(rhs)); },
+      [](const UV& self, Eigen::MatrixXd rhs) { return self.dot(VM(rhs)); },
       "rhs"_a, DOC(slp, UnitVector, dot));
 
   cls.def("__neg__", [](const UV& self) { return -self; });
@@ -167,7 +168,7 @@ void bind_unit_vector(nb::module_& autodiff, nb::class_<UV>& cls) {
     } else if constexpr (std::same_as<T, Eigen::MatrixXd>) {
       cls.def(
           "__eq__",
-          [](const UV& lhs, Eigen::VectorXd rhs) { return lhs == rhs; },
+          [](const UV& lhs, Eigen::MatrixXd rhs) { return lhs == rhs; },
           nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 23));
     }
     cls.def(
@@ -195,7 +196,7 @@ void bind_unit_vector(nb::module_& autodiff, nb::class_<UV>& cls) {
   cls.def(
       "__eq__",
       [](const UV& lhs, nb::handle rhs) -> EqualityConstraints<double> {
-        if (Eigen::VectorXd values; nb::try_cast(rhs, values)) {
+        if (Eigen::MatrixXd values; nb::try_cast(rhs, values)) {
           return lhs == values;
         }
         throw nb::type_error(

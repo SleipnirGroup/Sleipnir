@@ -25,7 +25,7 @@ void bind_pose3(nb::class_<Pose3<double>>& cls) {
           "translation"_a, "rotation"_a, DOC(slp, Pose3, Pose3, 2));
   cls.def(
       "__init__",
-      [](P* self, const Eigen::Vector3d& translation,
+      [](P* self, const Eigen::MatrixXd& translation,
          const Rotation3<double>& rotation) {
         new (self) P{RealVector<double>{translation}, rotation};
       },
@@ -46,11 +46,11 @@ void bind_pose3(nb::class_<Pose3<double>>& cls) {
       "__mul__", [](const P& lhs, const P& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 10));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const P& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 11));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const P& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 11));
   cls.def(

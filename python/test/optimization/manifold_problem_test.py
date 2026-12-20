@@ -43,15 +43,20 @@ def check_iterates_on_manifold(problem: Problem, offset: int, size: int) -> None
 
 @pytest.mark.parametrize(
     "x0",
-    [[1.0, 0.0, 0.0], [-1.0, 0.2, 0.1], [0.1, 1.0, -0.3], [0.5, -0.5, 0.7]],
+    [
+        np.array([[1.0], [0.0], [0.0]]),
+        np.array([[-1.0], [0.2], [0.1]]),
+        np.array([[0.1], [1.0], [-0.3]]),
+        np.array([[0.5], [-0.5], [0.7]]),
+    ],
 )
-def test_sphere_rayleigh_quotient(x0: list[float]) -> None:
+def test_sphere_rayleigh_quotient(x0: np.ndarray) -> None:
     A = RAYLEIGH_MATRIX
     eigenvalues, eigenvectors = np.linalg.eigh(A)
 
     problem = Problem()
     n = problem.unit_vector_decision_variable(3)
-    n.set_value(np.array(x0))
+    n.set_value(x0)
 
     problem.minimize(n.T @ A @ n)
     check_iterates_on_manifold(problem, 0, 3)
@@ -63,10 +68,10 @@ def test_sphere_rayleigh_quotient(x0: list[float]) -> None:
 
     n_value = n.value()
     assert np.linalg.norm(n_value) == pytest.approx(1.0, abs=rounding_tolerance(10))
-    assert n_value @ A @ n_value == pytest.approx(
+    assert n_value.T @ A @ n_value == pytest.approx(
         eigenvalues[0], abs=solution_tolerance(1)
     )
-    assert abs(n_value @ eigenvectors[:, 0]) == pytest.approx(
+    assert abs(n_value.T @ eigenvectors[:, :1]) == pytest.approx(
         1.0, abs=solution_tolerance(1)
     )
 
@@ -88,7 +93,7 @@ def test_sphere_with_constraints_matches_unit_norm_equality_constraint(
     # Manifold formulation
     manifold_problem = Problem()
     n = manifold_problem.unit_vector_decision_variable(3)
-    n.set_value(x0.ravel())
+    n.set_value(x0)
     manifold_problem.minimize(n.T @ A @ n)
     add_constraint(manifold_problem, n)
     check_iterates_on_manifold(manifold_problem, 0, 3)
@@ -105,7 +110,7 @@ def test_sphere_with_constraints_matches_unit_norm_equality_constraint(
 
     assert constrained_problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert n.value() == pytest.approx(m.value().ravel(), abs=solution_tolerance(10))
+    assert n.value() == pytest.approx(m.value(), abs=solution_tolerance(10))
 
 
 @pytest.mark.parametrize("initial_angle", [0.0, 1.0, 3.0])
@@ -131,7 +136,7 @@ def test_wahba(initial_angle: float) -> None:
     cost = Real(0.0)
     for v in body_vectors:
         w = q_true.as_matrix() @ v
-        cost += (q * v - w).squared_norm()
+        cost += (q @ v - w).squared_norm()
     problem.minimize(cost)
     check_iterates_on_manifold(problem, 0, 4)
 
@@ -182,7 +187,7 @@ def test_2d_point_set_registration() -> None:
     R_true = np.array(
         [[math.cos(θ_true), -math.sin(θ_true)], [math.sin(θ_true), math.cos(θ_true)]]
     )
-    t_true = np.array([1.0, -0.5])
+    t_true = np.array([[1.0], [-0.5]])
 
     points = [
         np.array([[1.0], [0.0]]),
@@ -198,19 +203,20 @@ def test_2d_point_set_registration() -> None:
 
     cost = Real(0.0)
     for p in points:
-        measured = R_true @ p + t_true.reshape(2, 1)
-        cost += (z * p + t - measured).squared_norm()
+        measured = R_true @ p + t_true
+        cost += (z @ p + t - measured).squared_norm()
     problem.minimize(cost)
     check_iterates_on_manifold(problem, 0, 2)
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
     assert z.value() == pytest.approx(θ_true, abs=solution_tolerance(1))
-    assert t.value().ravel() == pytest.approx(t_true, abs=solution_tolerance(1))
+    assert t.value() == pytest.approx(t_true, abs=solution_tolerance(1))
 
 
 def test_se2_point_set_registration() -> None:
-    pose_true = Pose2(np.array([1.0, -0.5]), 2.8)
+    t_true = np.array([[1.0], [-0.5]])
+    pose_true = Pose2(t_true, 2.8)
 
     points = [
         np.array([[1.0], [0.0]]),
@@ -225,23 +231,23 @@ def test_se2_point_set_registration() -> None:
 
     cost = Real(0.0)
     for p in points:
-        measured = (pose_true * p).value()
-        cost += (pose * p - measured).squared_norm()
+        measured = (pose_true @ p).value()
+        cost += (pose @ p - measured).squared_norm()
     problem.minimize(cost)
     check_iterates_on_manifold(problem, 2, 2)
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
     assert pose.rotation().value() == pytest.approx(2.8, abs=solution_tolerance(1))
-    assert pose.translation().value().ravel() == pytest.approx(
-        np.array([1.0, -0.5]), abs=solution_tolerance(1)
+    assert pose.translation().value() == pytest.approx(
+        t_true, abs=solution_tolerance(1)
     )
 
 
 def test_se3_point_set_registration() -> None:
     q_true_axis = np.array([0.2, 1.0, -0.4])
     q_true = Rotation.from_rotvec(2.5 * q_true_axis / np.linalg.norm(q_true_axis))
-    t_true = np.array([1.0, -0.5, 2.0])
+    t_true = np.array([[1.0], [-0.5], [2.0]])
 
     points = [
         np.array([[1.0], [0.0], [0.0]]),
@@ -256,14 +262,14 @@ def test_se3_point_set_registration() -> None:
     # The measurements are of the points in the pose's frame
     cost = Real(0.0)
     for p in points:
-        measured = q_true.inv().apply(p.ravel() - t_true).reshape(3, 1)
-        cost += (pose.inverse() * p - measured).squared_norm()
+        measured = q_true.inv().as_matrix() @ (p - t_true)
+        cost += (pose.inverse() @ p - measured).squared_norm()
     problem.minimize(cost)
     check_iterates_on_manifold(problem, 3, 4)
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert pose.translation().value().ravel() == pytest.approx(
+    assert pose.translation().value() == pytest.approx(
         t_true, abs=solution_tolerance(1)
     )
     assert abs(
@@ -272,7 +278,8 @@ def test_se3_point_set_registration() -> None:
 
 
 def test_sim2_point_set_registration() -> None:
-    similarity_true = Similarity2(np.array([1.0, -0.5]), 2.8, 2.5)
+    t_true = np.array([[1.0], [-0.5]])
+    similarity_true = Similarity2(t_true, 2.8, 2.5)
 
     points = [
         np.array([[1.0], [0.0]]),
@@ -287,8 +294,8 @@ def test_sim2_point_set_registration() -> None:
 
     cost = Real(0.0)
     for p in points:
-        measured = (similarity_true * p).value()
-        cost += (similarity * p - measured).squared_norm()
+        measured = (similarity_true @ p).value()
+        cost += (similarity @ p - measured).squared_norm()
     problem.minimize(cost)
     check_iterates_on_manifold(problem, 2, 2)
 
@@ -297,8 +304,8 @@ def test_sim2_point_set_registration() -> None:
     assert similarity.rotation().value() == pytest.approx(
         2.8, abs=solution_tolerance(1)
     )
-    assert similarity.translation().value().ravel() == pytest.approx(
-        np.array([1.0, -0.5]), abs=solution_tolerance(1)
+    assert similarity.translation().value() == pytest.approx(
+        t_true, abs=solution_tolerance(1)
     )
     assert similarity.scale().value() == pytest.approx(2.5, abs=solution_tolerance(1))
 
@@ -306,7 +313,7 @@ def test_sim2_point_set_registration() -> None:
 def test_sim3_point_set_registration() -> None:
     q_true_axis = np.array([0.2, 1.0, -0.4])
     q_true = Rotation.from_rotvec(2.5 * q_true_axis / np.linalg.norm(q_true_axis))
-    t_true = np.array([1.0, -0.5, 2.0])
+    t_true = np.array([[1.0], [-0.5], [2.0]])
     s_true = 0.3
 
     points = [
@@ -321,14 +328,14 @@ def test_sim3_point_set_registration() -> None:
 
     cost = Real(0.0)
     for p in points:
-        measured = (s_true * q_true.apply(p.ravel()) + t_true).reshape(3, 1)
-        cost += (similarity * p - measured).squared_norm()
+        measured = s_true * q_true.as_matrix() @ p + t_true
+        cost += (similarity @ p - measured).squared_norm()
     problem.minimize(cost)
     check_iterates_on_manifold(problem, 3, 4)
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert similarity.translation().value().ravel() == pytest.approx(
+    assert similarity.translation().value() == pytest.approx(
         t_true, abs=solution_tolerance(1)
     )
     assert abs(
@@ -342,7 +349,7 @@ def test_sim3_point_set_registration() -> None:
 def test_pose_estimation_with_inequality_constraints() -> None:
     q_true_axis = np.array([0.2, 1.0, -0.4])
     q_true = Rotation.from_rotvec(1.2 * q_true_axis / np.linalg.norm(q_true_axis))
-    t_true = np.array([1.0, -0.5, 2.0])
+    t_true = np.array([[1.0], [-0.5], [2.0]])
 
     points = [
         np.array([[1.0], [0.0], [0.0]]),
@@ -357,8 +364,8 @@ def test_pose_estimation_with_inequality_constraints() -> None:
 
     cost = Real(0.0)
     for p in points:
-        measured = q_true.as_matrix() @ p + t_true.reshape(3, 1)
-        cost += (q * p + t - measured).squared_norm()
+        measured = q_true.as_matrix() @ p + t_true
+        cost += (q @ p + t - measured).squared_norm()
     problem.minimize(cost)
 
     # The translation bound is active, so the solution moves off the

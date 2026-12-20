@@ -403,6 +403,12 @@ def test_sparse_matrix_multiplication() -> None:
         assert np.array_equal((B.T @ A).value(), B_dense.T @ A_dense)
         assert np.array_equal((B[:, :1].T @ A).value(), B_dense[:, :1].T @ A_dense)
 
+    # 1-D arrays aren't matrices
+    v = np.array([1.0, 2j])
+    for lhs in [B, B[:, :]]:
+        with pytest.raises(TypeError):
+            _ = lhs @ v
+
     # Real sparse matrices
     R_dense = np.array([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0], [-1.0, 0.0, 4.0]])
     R = scipy.sparse.csc_matrix(R_dense)

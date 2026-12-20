@@ -114,7 +114,7 @@ robot = problem.pose2_decision_variable()
 robot.translation().set_value(np.array([[-0.1], [0.0]]))
 robot.rotation().set_value(0.2)
 
-goal = Pose2(np.array([3.0, 1.0]), math.pi / 2)
+goal = Pose2(np.array([[3.0], [1.0]]), math.pi / 2)
 problem.minimize((robot.translation() - goal.translation()).squared_norm())
 problem.subject_to(robot.rotation() == goal.rotation())
 
@@ -214,7 +214,7 @@ camera2field = (field2robot * robot2camera).inverse()
 
 J = 0
 for field2point, (u_observed, v_observed) in zip(field2points, point_observations):
-    camera2point = camera2field * field2point.reshape(3, 1)
+    camera2point = camera2field @ field2point
     u = fx * camera2point[0] / camera2point[2] + cx
     v = fy * camera2point[1] / camera2point[2] + cy
     J += (u - u_observed) ** 2 + (v - v_observed) ** 2
@@ -275,7 +275,7 @@ problem.subject_to(n[2] >= std::cos(15.0 * std::numbers::pi / 180.0));
 
 ```py
 n = problem.unit_vector_decision_variable(3)
-n.set_value(np.array([0.0, 0.0, 1.0]))
+n.set_value(np.array([[0.0], [0.0], [1.0]]))
 d = problem.real_decision_variable()
 
 c = 0.02
@@ -317,7 +317,7 @@ problem.subject_to(n.dot(d) >= math.cos(tol))
 
 ### Poses
 
-A pose is a translation t and a rotation R. It maps a point p to Rp + t. Poses compose, invert, and compare like rotations. `pose * p` transforms a point, and `rotation * v` rotates a vector or unit vector. `==` between two poses constrains their translations equal and their rotations equal.
+A pose is a translation t and a rotation R. It maps a point p to Rp + t. Poses compose, invert, and compare like rotations. `pose * p` transforms a point, and `rotation * v` rotates a vector or unit vector (`@` in Python). `==` between two poses constrains their translations equal and their rotations equal.
 
 ### Twists
 

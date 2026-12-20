@@ -31,8 +31,8 @@ def main() -> None:
     # List of points in field space to reproject. Each one is a 3x1 vector of
     # (x, y, z).
     field2points = [
-        np.array([2, 0 - 0.08255, 0.4]),
-        np.array([2, 0 + 0.08255, 0.4]),
+        np.array([[2], [0 - 0.08255], [0.4]]),
+        np.array([[2], [0 + 0.08255], [0.4]]),
     ]
 
     # List of points we saw the target at. These are exactly what we expect for
@@ -50,9 +50,9 @@ def main() -> None:
     for field2point, observation in zip(field2points, point_observations):
         # Point's coordinates in robot frame. The robot is on the floor, so only
         # the point's x and y change.
-        robot2point_xy = robot2field * field2point[:2].reshape(2, 1)
+        robot2point_xy = robot2field @ field2point[:2]
         robot2point = RealMatrix(
-            [[robot2point_xy[0]], [robot2point_xy[1]], [field2point[2]]]
+            [[robot2point_xy[0]], [robot2point_xy[1]], [field2point[2, 0]]]
         )
 
         # Point's coordinates in camera frame

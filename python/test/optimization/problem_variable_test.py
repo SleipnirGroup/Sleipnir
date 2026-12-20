@@ -303,7 +303,7 @@ def test_parameter_manifold_types() -> None:
 
     problem.add_callback(callback)
 
-    n.set_value(np.array([0.0, 1.0, 0.0]))
+    n.set_value(np.array([[0.0], [1.0], [0.0]]))
     pose.translation().set_value(np.array([[2.0], [0.0], [0.0]]))
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
     assert x.value() == pytest.approx(3.0, abs=solution_tolerance(1))

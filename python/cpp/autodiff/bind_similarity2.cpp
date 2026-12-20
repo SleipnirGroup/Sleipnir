@@ -9,6 +9,7 @@
 #include <sleipnir/autodiff/rotation2.hpp>
 #include <sleipnir/autodiff/similarity2.hpp>
 #include <sleipnir/autodiff/similarity_twist2.hpp>
+#include <sleipnir/util/assert.hpp>
 
 #include "docstrings.hpp"
 #include "real_vector_caster.hpp"
@@ -22,15 +23,22 @@ void bind_similarity2(nb::class_<Similarity2<double>>& cls) {
 
   using S = Similarity2<double>;
 
-  cls.def(nb::init<const Eigen::Vector2d&, double, double>(), "translation"_a,
-          "angle"_a, "scale"_a, DOC(slp, Similarity2, Similarity2));
+  cls.def(
+      "__init__",
+      [](S* self, const Eigen::MatrixXd& translation, double angle,
+         double scale) {
+        slp_assert(translation.rows() == 2 && translation.cols() == 1);
+        new (self) S{Eigen::Vector2d{translation}, angle, scale};
+      },
+      "translation"_a, "angle"_a, "scale"_a,
+      DOC(slp, Similarity2, Similarity2));
   cls.def(
       nb::init<const RealMatrix<double>&, Rotation2<double>, Real<double>>(),
       "translation"_a, "rotation"_a, "log_scale"_a,
       DOC(slp, Similarity2, Similarity2, 2));
   cls.def(
       "__init__",
-      [](S* self, const Eigen::Vector2d& translation,
+      [](S* self, const Eigen::MatrixXd& translation,
          const Rotation2<double>& rotation, const Real<double>& log_scale) {
         new (self) S{RealVector<double>{translation}, rotation, log_scale};
       },
@@ -56,11 +64,11 @@ void bind_similarity2(nb::class_<Similarity2<double>>& cls) {
       "__mul__", [](const S& lhs, const S& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 20));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const S& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 19));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const S& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 19));
   cls.def(

@@ -43,15 +43,15 @@ void bind_rotation2(nb::class_<Rotation2<double>>& cls) {
       "__mul__", [](const UC& lhs, const UC& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 13));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const UC& lhs, const UnitVector<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 15));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const UC& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 14));
   cls.def(
-      "__mul__",
+      "__matmul__",
       [](const UC& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 14));
   cls.def(

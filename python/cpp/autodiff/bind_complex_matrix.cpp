@@ -1,7 +1,6 @@
 // Copyright (c) Sleipnir contributors
 
 #include <nanobind/eigen/dense.h>
-#include <nanobind/eigen/sparse.h>
 #include <nanobind/make_iterator.h>
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/complex.h>
@@ -31,6 +30,7 @@
 #include "element_index.hpp"
 #include "for_each_type.hpp"
 #include "real_scalar.hpp"
+#include "scipy_sparse_matrix.hpp"
 #include "slice_tuple.hpp"
 #include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
@@ -54,8 +54,8 @@ void bind_complex_matrix(nb::module_& autodiff,
   // and complex arrays convert to DenseComplex.
   using DenseReal = Eigen::MatrixXd;
   using DenseComplex = Eigen::MatrixXcd;
-  using SparseReal = const Eigen::SparseMatrix<double>&;
-  using SparseComplex = const Eigen::SparseMatrix<std::complex<double>>&;
+  using SparseReal = const SciPySparseMatrix<double>&;
+  using SparseComplex = const SciPySparseMatrix<std::complex<double>>&;
 
   cls.def(nb::init<>(), DOC(slp, Matrix, Matrix));
   cls.def(
@@ -380,13 +380,11 @@ void bind_complex_matrix(nb::module_& autodiff,
       "solve", [](DenseComplex A, const M& B) { return solve(M{A}, B); }, "A"_a,
       "B"_a, DOC(slp, solve, 2));
 
-  // ComplexMatrix multiplication with SciPy sparse matrices on the right. These
-  // come after every other overload because the sparse caster converts scalars
-  // to 1x1 matrices. SciPy sparse matrices on the left don't defer to reflected
-  // operators.
+  // ComplexMatrix multiplication with SciPy sparse matrices on the right. SciPy
+  // sparse matrices on the left don't defer to reflected operators.
   for_each_type<SparseReal, SparseComplex>([&]<typename T> {
     cls.def(
-        "__matmul__", [](const M& lhs, T rhs) { return lhs * rhs; },
+        "__matmul__", [](const M& lhs, T rhs) { return lhs * rhs.value; },
         nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 4));
   });
 }
