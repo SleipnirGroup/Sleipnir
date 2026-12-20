@@ -186,10 +186,6 @@ class UnitVector : public SleipnirBase {
 
   /// Sets the vector's values to the normalized values.
   ///
-  /// This is only meaningful for UnitVectors created by
-  /// Problem::unit_vector_decision_variable(n) or
-  /// Problem::unit_vector_parameter(n).
-  ///
   /// @param values The values.
   /// @pre values is a column vector with as many rows as the vector.
   /// @pre values has nonzero norm.

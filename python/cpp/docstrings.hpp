@@ -3341,10 +3341,6 @@ Returns:
 constexpr char mkd_doc_slp_Rotation2_set_value[] =
 R"doc(Sets the rotation angle.
 
-This is only meaningful for rotations created by
-Problem::rotation2_decision_variable() or
-Problem::rotation2_parameter().
-
 Args:
     angle: The rotation angle in radians.
 
@@ -3472,10 +3468,6 @@ Returns:
 
 constexpr char mkd_doc_slp_Rotation3_set_value[] =
 R"doc(Sets the rotation's value to a quaternion, which is normalized.
-
-This is only meaningful for rotations created by
-Problem::rotation3_decision_variable() or
-Problem::rotation3_parameter().
 
 Args:
     q: The value.
@@ -5266,10 +5258,6 @@ Returns:
 
 constexpr char mkd_doc_slp_UnitVector_set_value[] =
 R"doc(Sets the vector's values to the normalized values.
-
-This is only meaningful for UnitVectors created by
-Problem::unit_vector_decision_variable(n) or
-Problem::unit_vector_parameter(n).
 
 Args:
     values: The values.

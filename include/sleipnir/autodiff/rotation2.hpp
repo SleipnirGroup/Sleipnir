@@ -95,9 +95,6 @@ class Rotation2 : public SleipnirBase {
 
   /// Sets the rotation angle.
   ///
-  /// This is only meaningful for rotations created by
-  /// Problem::rotation2_decision_variable() or Problem::rotation2_parameter().
-  ///
   /// @param angle The rotation angle in radians.
   void set_value(Scalar angle) {
     if (m_point) {
