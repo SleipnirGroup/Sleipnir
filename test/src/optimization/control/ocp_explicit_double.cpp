@@ -1,6 +1,6 @@
 // Copyright (c) Sleipnir contributors
 
-#include <sleipnir/optimization/ocp.hpp>
+#include <sleipnir/optimization/control/ocp.hpp>
 
 #include "explicit_double.hpp"
 

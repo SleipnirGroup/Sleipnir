@@ -26,10 +26,10 @@
 #include <sleipnir/autodiff/twist2.hpp>
 #include <sleipnir/autodiff/twist3.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
-#include <sleipnir/optimization/ocp.hpp>
-#include <sleipnir/optimization/ocp/dynamics_type.hpp>
-#include <sleipnir/optimization/ocp/timestep_method.hpp>
-#include <sleipnir/optimization/ocp/transcription_method.hpp>
+#include <sleipnir/optimization/control/dynamics_type.hpp>
+#include <sleipnir/optimization/control/ocp.hpp>
+#include <sleipnir/optimization/control/timestep_method.hpp>
+#include <sleipnir/optimization/control/transcription_method.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>

@@ -15,7 +15,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/matrix_fwd.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/optimization/ocp.hpp>
+#include <sleipnir/optimization/control/ocp.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/control_flow.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>

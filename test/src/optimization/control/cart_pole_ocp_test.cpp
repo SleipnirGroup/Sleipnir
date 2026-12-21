@@ -13,10 +13,10 @@
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/optimization/ocp.hpp>
-#include <sleipnir/optimization/ocp/dynamics_type.hpp>
-#include <sleipnir/optimization/ocp/timestep_method.hpp>
-#include <sleipnir/optimization/ocp/transcription_method.hpp>
+#include <sleipnir/optimization/control/dynamics_type.hpp>
+#include <sleipnir/optimization/control/ocp.hpp>
+#include <sleipnir/optimization/control/timestep_method.hpp>
+#include <sleipnir/optimization/control/transcription_method.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/util/pool.hpp>
 #include <sleipnir/util/scope_exit.hpp>

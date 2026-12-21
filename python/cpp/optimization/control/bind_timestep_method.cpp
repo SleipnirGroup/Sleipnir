@@ -2,7 +2,7 @@
 
 #include <nanobind/nanobind.h>
 
-#include <sleipnir/optimization/ocp/timestep_method.hpp>
+#include <sleipnir/optimization/control/timestep_method.hpp>
 
 #include "docstrings.hpp"
 
