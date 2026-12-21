@@ -5,6 +5,7 @@
 #include <concepts>
 #include <format>
 #include <functional>
+#include <initializer_list>
 #include <iterator>
 #include <limits>
 #include <ranges>
@@ -1101,6 +1102,11 @@ TEMPLATE_TEST_CASE("RealMatrix - block() free function", "[RealMatrix]",
   CHECK(mat2.rows() == 3);
   CHECK(mat2.cols() == 4);
   CHECK(mat2.value() == expected2);
+
+  slp::RealMatrix mat3 = slp::block(
+      std::initializer_list<std::initializer_list<slp::RealMatrix<T>>>{});
+  CHECK(mat3.rows() == 0);
+  CHECK(mat3.cols() == 0);
 }
 
 template <typename T>

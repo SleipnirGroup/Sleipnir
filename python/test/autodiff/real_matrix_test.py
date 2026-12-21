@@ -994,6 +994,9 @@ def test_block_free_function() -> None:
     assert mat2.shape == (3, 4)
     assert (mat2.value() == expected2).all()
 
+    mat3 = autodiff.block([])
+    assert mat3.shape == (0, 0)
+
 
 def check_solve(A: RealMatrix, B: RealMatrix) -> None:
     print(f"solve(A, B) {A.shape[0]}x{A.shape[1]}")
