@@ -1056,6 +1056,56 @@ def test_block_free_function() -> None:
     )
 
 
+def test_block_diag_free_function() -> None:
+    A = ComplexMatrix(np.array([[1, 2], [3, 4]]) * u)
+    B = ComplexMatrix(np.array([[5, 6]]) * u)
+    C = ComplexMatrix(np.array([[7]]) * u)
+
+    mat1 = autodiff.block_diag(A, B, C)
+    expected1 = (
+        np.array([[1, 2, 0, 0, 0], [3, 4, 0, 0, 0], [0, 0, 5, 6, 0], [0, 0, 0, 0, 7]])
+        * u
+    )
+    assert mat1.shape == (4, 5)
+    assert isinstance(mat1, ComplexMatrix)
+    assert np.array_equal(mat1.value(), expected1)
+
+    # Constant blocks give a constant matrix
+    for elem in mat1:
+        assert elem.type() == ExpressionType.CONSTANT
+
+    # Vector blocks
+    mat2 = autodiff.block_diag(ComplexMatrix(np.array([[1], [2]]) * u), B)
+    expected2 = np.array([[1, 0, 0], [2, 0, 0], [0, 5, 6]]) * u
+    assert isinstance(mat2, ComplexMatrix)
+    assert np.array_equal(mat2.value(), expected2)
+
+    # Scalar, NumPy, and submatrix blocks
+    mat3 = autodiff.block_diag(
+        Complex(8 * u), np.diag([9, 10]) * u, np.array([[11, 12]]) * u, A[1:2, :]
+    )
+    expected3 = (
+        np.array(
+            [
+                [8, 0, 0, 0, 0, 0, 0],
+                [0, 9, 0, 0, 0, 0, 0],
+                [0, 0, 10, 0, 0, 0, 0],
+                [0, 0, 0, 11, 12, 0, 0],
+                [0, 0, 0, 0, 0, 3, 4],
+            ]
+        )
+        * u
+    )
+    assert isinstance(mat3, ComplexMatrix)
+    assert np.array_equal(mat3.value(), expected3)
+
+    # Python scalar blocks
+    mat4 = autodiff.block_diag(1 * u, B)
+    expected4 = np.array([[1, 0, 0], [0, 5, 6]]) * u
+    assert isinstance(mat4, ComplexMatrix)
+    assert np.array_equal(mat4.value(), expected4)
+
+
 def check_solve(A: ComplexMatrix, B: ComplexMatrix) -> None:
     print(f"solve(A, B) {A.shape[0]}x{A.shape[1]}")
 

@@ -38,6 +38,7 @@
 #include "slice_tuple.hpp"
 #include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
+#include "try_cast.hpp"
 
 namespace nb = nanobind;
 
@@ -500,6 +501,32 @@ void bind_real_matrix(nb::module_& autodiff,
           const gch::small_vector<gch::small_vector<RealMatrix<double>>>&>(
           &block<double>),
       "list"_a, DOC(slp, block, 3));
+
+  autodiff.def(
+      "block_diag",
+      [](nb::args blocks) {
+        RealMatrix<double> result(0, 0);
+        for (nb::handle item : blocks) {
+          RealMatrix<double> block;
+          if (nb::isinstance<nb::float_>(item) ||
+              nb::isinstance<nb::int_>(item)) {
+            result = block_diag(result, Real<double>{nb::cast<double>(item)});
+          } else if (nb::isinstance<Real<double>>(item)) {
+            result = block_diag(result, nb::cast<Real<double>>(item));
+          } else if (auto values =
+                         try_cast_to_eigen<double>(nb::borrow(item))) {
+            result = block_diag(result, *values);
+          } else if (nb::try_cast(item, block)) {
+            result = block_diag(result, block);
+          } else {
+            throw nb::next_overload();
+          }
+        }
+        return result;
+      },
+      nb::sig("def block_diag(*blocks: float | Real | RealMatrix | "
+              "numpy.typing.NDArray[numpy.float64]) -> RealMatrix"),
+      DOC(slp, block_diag));
 
   autodiff.def(
       "solve",

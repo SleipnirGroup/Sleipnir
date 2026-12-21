@@ -19,6 +19,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/complex.hpp>
+#include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/slice.hpp>
@@ -1357,6 +1358,59 @@ void check_solve(slp::ComplexMatrix<T> A, slp::ComplexMatrix<T> B) {
     // A.rows() x A.rows() block and sets the remaining entries to zero
     CHECK(X_value.bottomRows(A.cols() - A.rows()).isZero(T(0)));
   }
+}
+
+TEMPLATE_TEST_CASE("ComplexMatrix - block_diag() free function",
+                   "[ComplexMatrix]", FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+
+  const std::complex<T> u{T(1), T(-1)};
+
+  slp::ComplexMatrix<T> A{
+      scaled<T>(Eigen::Matrix<T, 2, 2>{{T(1), T(2)}, {T(3), T(4)}}, u)};
+  slp::ComplexMatrix<T> B{scaled<T>(Eigen::Matrix<T, 1, 2>{{T(5), T(6)}}, u)};
+  slp::ComplexMatrix<T> C{scaled<T>(Eigen::Matrix<T, 1, 1>{{T(7)}}, u)};
+
+  slp::ComplexMatrix mat1 = slp::block_diag(A, B, C);
+  Eigen::Matrix<std::complex<T>, 4, 5> expected1 =
+      scaled<T>(Eigen::Matrix<T, 4, 5>{{T(1), T(2), T(0), T(0), T(0)},
+                                       {T(3), T(4), T(0), T(0), T(0)},
+                                       {T(0), T(0), T(5), T(6), T(0)},
+                                       {T(0), T(0), T(0), T(0), T(7)}},
+                u);
+  CHECK(mat1.rows() == 4);
+  CHECK(mat1.cols() == 5);
+  CHECK(mat1.value() == expected1);
+
+  // Constant blocks give a constant matrix
+  for (const auto& elem : mat1) {
+    CHECK(elem.type() == slp::ExpressionType::CONSTANT);
+  }
+
+  // Vector blocks
+  slp::ComplexMatrix mat2 = slp::block_diag(
+      slp::ComplexVector{scaled<T>(Eigen::Matrix<T, 2, 1>{{T(1)}, {T(2)}}, u)},
+      B);
+  Eigen::Matrix<std::complex<T>, 3, 3> expected2 = scaled<T>(
+      Eigen::Matrix<T, 3, 3>{
+          {T(1), T(0), T(0)}, {T(2), T(0), T(0)}, {T(0), T(5), T(6)}},
+      u);
+  CHECK(mat2.value() == expected2);
+
+  // Scalar, Eigen, and submatrix blocks
+  slp::ComplexMatrix mat3 = slp::block_diag(
+      slp::Complex{T(8) * u},
+      scaled<T>(Eigen::Matrix<T, 2, 1>{{T(9)}, {T(10)}}, u).asDiagonal(),
+      scaled<T>(Eigen::Matrix<T, 1, 2>{{T(11), T(12)}}, u),
+      A.block(1, 0, 1, 2));
+  Eigen::Matrix<std::complex<T>, 5, 7> expected3 = scaled<T>(
+      Eigen::Matrix<T, 5, 7>{{T(8), T(0), T(0), T(0), T(0), T(0), T(0)},
+                             {T(0), T(9), T(0), T(0), T(0), T(0), T(0)},
+                             {T(0), T(0), T(10), T(0), T(0), T(0), T(0)},
+                             {T(0), T(0), T(0), T(11), T(12), T(0), T(0)},
+                             {T(0), T(0), T(0), T(0), T(0), T(3), T(4)}},
+      u);
+  CHECK(mat3.value() == expected3);
 }
 
 TEMPLATE_TEST_CASE("ComplexMatrix - solve() free function", "[ComplexMatrix]",

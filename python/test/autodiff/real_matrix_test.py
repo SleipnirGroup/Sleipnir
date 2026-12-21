@@ -998,6 +998,57 @@ def test_block_free_function() -> None:
     assert mat3.shape == (0, 0)
 
 
+def test_block_diag_free_function() -> None:
+    A = RealMatrix([[1.0, 2.0], [3.0, 4.0]])
+    B = RealMatrix([[5.0, 6.0]])
+    C = RealMatrix([[7.0]])
+
+    mat1 = autodiff.block_diag(A, B, C)
+    expected1 = np.array(
+        [
+            [1.0, 2.0, 0.0, 0.0, 0.0],
+            [3.0, 4.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 5.0, 6.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 7.0],
+        ]
+    )
+    assert mat1.shape == (4, 5)
+    assert isinstance(mat1, RealMatrix)
+    assert np.array_equal(mat1.value(), expected1)
+
+    # Constant blocks give a constant matrix
+    for elem in mat1:
+        assert elem.type() == ExpressionType.CONSTANT
+
+    # Vector blocks
+    mat2 = autodiff.block_diag(RealMatrix([[1.0], [2.0]]), B)
+    expected2 = np.array([[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 5.0, 6.0]])
+    assert isinstance(mat2, RealMatrix)
+    assert np.array_equal(mat2.value(), expected2)
+
+    # Scalar, NumPy, and submatrix blocks
+    mat3 = autodiff.block_diag(
+        Real(8.0), np.diag([9.0, 10.0]), np.array([[11.0, 12.0]]), A[1:2, :]
+    )
+    expected3 = np.array(
+        [
+            [8.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 9.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 11.0, 12.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 4.0],
+        ]
+    )
+    assert isinstance(mat3, RealMatrix)
+    assert np.array_equal(mat3.value(), expected3)
+
+    # Python scalar blocks
+    mat4 = autodiff.block_diag(1.0, B)
+    expected4 = np.array([[1.0, 0.0, 0.0], [0.0, 5.0, 6.0]])
+    assert isinstance(mat4, RealMatrix)
+    assert np.array_equal(mat4.value(), expected4)
+
+
 def check_solve(A: RealMatrix, B: RealMatrix) -> None:
     print(f"solve(A, B) {A.shape[0]}x{A.shape[1]}")
 

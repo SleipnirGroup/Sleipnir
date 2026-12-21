@@ -131,6 +131,8 @@ constexpr char mkd_doc_slp_22[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_23[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_24[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_Complex[] =
 R"doc(A complex-valued autodiff expression.
 
@@ -5590,6 +5592,24 @@ Precondition:
 Precondition:
     Every block row has the same number of columns. In [[A, B], [C]],
     [A, B].cols() = C.cols().
+
+)doc";
+
+constexpr char mkd_doc_slp_block_diag[] =
+R"doc(Assembles a block diagonal matrix from blocks.
+
+The blocks go along the diagonal in order, and every element outside
+them is zero. The blocks don't have to be square. A scalar is a 1 × 1
+block.
+
+Args:
+    blocks: The blocks, which are matrices and scalars.
+
+Template Args:
+    Blocks: Block types.
+
+Returns:
+    The assembled matrix.
 
 )doc";
 

@@ -1471,6 +1471,10 @@ Matrix(Derived) -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>,
 template <typename Scalar>
 Matrix(const RealMatrix<Scalar>&, const RealMatrix<Scalar>&)
     -> Matrix<Complex<Scalar>>;
+
+template <typename Mat, int Rows, int Cols>
+Matrix(const Submatrix<Mat, Rows, Cols>&)
+    -> Matrix<typename std::remove_const_t<Mat>::Element, Rows, Cols>;
 // @endcond
 
 /// Matrix multiplication operator.
@@ -2194,6 +2198,38 @@ template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
     const gch::small_vector<gch::small_vector<ComplexMatrix<Scalar>>>& list) {
   return detail::assemble_blocks<ComplexMatrix<Scalar>>(list);
+}
+
+/// Assembles a block diagonal matrix from blocks.
+///
+/// The blocks go along the diagonal in order, and every element outside them
+/// is zero. The blocks don't have to be square. A scalar is a 1 × 1 block.
+///
+/// @tparam Blocks Block types.
+/// @param blocks The blocks, which are matrices and scalars.
+/// @return The assembled matrix.
+template <typename... Blocks>
+  requires((SleipnirType<Blocks> || MatrixLike<Blocks>) && ...)
+auto block_diag(const Blocks&... blocks) {
+  return []<typename Element, int... Rows, int... Cols>(
+             const Matrix<Element, Rows, Cols>&... blocks) {
+    Matrix<Element> result{detail::empty, (0 + ... + blocks.rows()),
+                           (0 + ... + blocks.cols())};
+    for (auto& elem : result) {
+      elem = Element{typename Element::Scalar(0)};
+    }
+
+    int row = 0;
+    int col = 0;
+    auto append = [&](const auto& block) {
+      result.block(row, col, block.rows(), block.cols()) = block;
+      row += block.rows();
+      col += block.cols();
+    };
+    (append(blocks), ...);
+
+    return result;
+  }(Matrix(blocks)...);
 }
 
 /// Returns the cross product of two 2D or 3D vectors.
