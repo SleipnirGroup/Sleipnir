@@ -2042,30 +2042,29 @@ namespace detail {
 /// @return The assembled matrix.
 template <typename Matrix, typename List>
 Matrix assemble_blocks(const List& list) {
-  // Get row and column counts for destination matrix
+  // Get column count for destination matrix from the first row
+  int cols = 0;
+  if (list.size() > 0) {
+    for (const auto& elem : *list.begin()) {
+      cols += elem.cols();
+    }
+  }
+
+  // Get row count for destination matrix, and assert all row heights within a
+  // block row and all column counts are the same
   int rows = 0;
-  int cols = -1;
   for (const auto& row : list) {
     if (row.size() > 0) {
       rows += row.begin()->rows();
     }
 
-    // Get number of columns in this row
-    int latest_cols = 0;
+    [[maybe_unused]]
+    int block_row_cols = 0;
     for (const auto& elem : row) {
-      // Assert the first and latest row have the same height
-      slp_assert(row.begin()->rows() == elem.rows());
-
-      latest_cols += elem.cols();
+      slp_assert(elem.rows() == row.begin()->rows());
+      block_row_cols += elem.cols();
     }
-
-    // If this is the first row, record the column count. Otherwise, assert the
-    // first and latest column counts are the same.
-    if (cols == -1) {
-      cols = latest_cols;
-    } else {
-      slp_assert(cols == latest_cols);
-    }
+    slp_assert(block_row_cols == cols);
   }
 
   Matrix result{detail::empty, rows, cols};

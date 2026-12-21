@@ -6,6 +6,7 @@
 #include <concepts>
 #include <format>
 #include <functional>
+#include <initializer_list>
 #include <iterator>
 #include <limits>
 #include <ranges>
@@ -1305,6 +1306,11 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block() free function", "[ComplexMatrix]",
                                          {T(4), T(5), T(6), T(8)},
                                          {T(9), T(10), T(11), T(12)}},
                   u));
+
+  slp::ComplexMatrix mat3 = slp::block(
+      std::initializer_list<std::initializer_list<slp::ComplexMatrix<T>>>{});
+  CHECK(mat3.rows() == 0);
+  CHECK(mat3.cols() == 0);
 }
 
 template <typename T>
