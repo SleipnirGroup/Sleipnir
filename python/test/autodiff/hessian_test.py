@@ -29,7 +29,7 @@ def test_linear() -> None:
 
     # d²y/dx² = 0
     H = Hessian(y, x)
-    assert H.get().value()[0, 0] == 0.0
+    assert H.expression().value()[0, 0] == 0.0
     assert H.value()[0, 0] == 0.0
 
 
@@ -45,7 +45,7 @@ def test_quadratic() -> None:
 
     # d²y/dx² = 2
     H = Hessian(y, x)
-    assert H.get().value()[0, 0] == 2.0
+    assert H.expression().value()[0, 0] == 2.0
     assert H.value()[0, 0] == 2.0
 
 
@@ -61,7 +61,7 @@ def test_cubic() -> None:
 
     # d²y/dx² = 6x = 18
     H = Hessian(y, x)
-    assert H.get().value()[0, 0] == 18.0
+    assert H.expression().value()[0, 0] == 18.0
     assert H.value()[0, 0] == 18.0
 
 
@@ -77,7 +77,7 @@ def test_quartic() -> None:
 
     # d²y/dx² = 12x² = 108
     H = Hessian(y, x)
-    assert H.get().value()[0, 0] == 108.0
+    assert H.expression().value()[0, 0] == 108.0
     assert H.value()[0, 0] == 108.0
 
 
@@ -91,11 +91,11 @@ def test_sum() -> None:
     assert y.value() == 15.0
 
     g = Gradient(y, x)
-    assert (g.get().value() == np.full((5, 1), 1.0)).all()
+    assert (g.expression().value() == np.full((5, 1), 1.0)).all()
     assert (g.value().todense() == np.full((5, 1), 1.0)).all()
 
     H = Hessian(y, x)
-    assert (H.get().value() == np.zeros((5, 5))).all()
+    assert (H.expression().value() == np.zeros((5, 5))).all()
     assert (H.value().todense() == np.zeros((5, 5))).all()
 
 
@@ -109,13 +109,13 @@ def test_sum_of_products() -> None:
     assert y.value() == sum([x * x for x in range(1, 6)])
 
     g = Gradient(y, x)
-    assert (g.get().value() == 2 * x.value()).all()
+    assert (g.expression().value() == 2 * x.value()).all()
     assert (g.value().todense() == 2 * x.value()).all()
 
     H = Hessian(y, x)
 
     expected_H = np.diag([2.0] * 5)
-    assert (H.get().value() == expected_H).all()
+    assert (H.expression().value() == expected_H).all()
     assert (H.value().todense() == expected_H).all()
 
 
@@ -132,7 +132,7 @@ def test_product_of_sines() -> None:
 
     g = Gradient(y, x)
     for i in range(x.rows()):
-        assert g.get().value()[i, 0] == pytest.approx(
+        assert g.expression().value()[i, 0] == pytest.approx(
             y.value() / math.tan(x[i].value()), rel=8 * ε, abs=0
         )
         assert g.value()[i, 0] == pytest.approx(
@@ -150,7 +150,7 @@ def test_product_of_sines() -> None:
                 expected_H[i, j] = y.value() / (
                     math.tan(x[i].value()) * math.tan(x[j].value())
                 )
-    np.testing.assert_allclose(H.get().value(), expected_H, rtol=8 * ε, atol=0)
+    np.testing.assert_allclose(H.expression().value(), expected_H, rtol=8 * ε, atol=0)
     np.testing.assert_allclose(H.value().todense(), expected_H, rtol=8 * ε, atol=0)
 
 
@@ -181,7 +181,7 @@ def test_sum_of_squared_residuals() -> None:
             [0.0, 0.0, 0.0, -2.0, 2.0],
         ]
     )
-    assert (H.get().value() == expected_H).all()
+    assert (H.expression().value() == expected_H).all()
     assert (H.value().todense() == expected_H).all()
 
 
@@ -197,7 +197,7 @@ def test_sum_of_squares() -> None:
     H = Hessian(J, x)
 
     expected_H = np.diag([2.0] * 4)
-    assert (H.get().value() == expected_H).all()
+    assert (H.expression().value() == expected_H).all()
     assert (H.value().todense() == expected_H).all()
 
 
@@ -230,7 +230,7 @@ def check_unary_hessian(
     x[0].set_value(0.6)
     x[1].set_value(0.7)
     hessian = Hessian(f(x[0] * x[1]), x)
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     # Check symbolic Hessian at a point other than where it was built too
     for x0, x1 in [(0.6, 0.7), (0.3, 0.7)]:
@@ -260,7 +260,7 @@ def test_division() -> None:
     # ∂²y/∂x₁² = 2x₀/x₁³
     x = RealMatrix(2)
     hessian = Hessian(x[0] / x[1], x)
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     for x0, x1 in [(3.0, 2.0), (-1.5, 0.5)]:
         x[0].set_value(x0)
@@ -314,7 +314,7 @@ def test_atan2() -> None:
     # ∂²z/∂x² = 2xy/(x² + y²)²
     input = RealMatrix(2)
     hessian = Hessian(autodiff.atan2(input[0], input[1]), input)
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     for y, x in [(1.5, 0.5), (-0.7, 1.3)]:
         input[0].set_value(y)
@@ -370,7 +370,7 @@ def hypot_expected_H(v: np.ndarray) -> np.ndarray:
 def test_hypot_two_arguments() -> None:
     x = RealMatrix(2)
     hessian = Hessian(autodiff.hypot(x[0], x[1]), x)
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     for x0, x1 in [(1.3, 2.3), (-0.5, 1.5)]:
         x[0].set_value(x0)
@@ -386,7 +386,7 @@ def test_hypot_two_arguments() -> None:
 def test_hypot_three_arguments() -> None:
     x = RealMatrix(3)
     hessian = Hessian(autodiff.hypot(x[0], x[1], x[2]), x)
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     for v in [np.array([1.3, 2.3, 3.3]), np.array([-0.5, 1.5, -2.5])]:
         x[0].set_value(v[0])
@@ -408,7 +408,7 @@ def test_hypot_repeated_argument() -> None:
     # ∂²y/∂b² = (y² − b²)/y³
     x = RealMatrix(2)
     hessian = Hessian(autodiff.hypot(x[0], x[1], x[0]), x)
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     for a, b in [(1.3, 2.3), (-0.5, 1.5)]:
         x[0].set_value(a)
@@ -445,7 +445,7 @@ def test_max_and_min() -> None:
 
     def check(f: Real, x0: float, y0: float, x1: float, y1: float) -> None:
         hessian = Hessian(f, input)
-        symbolic_H = hessian.get()
+        symbolic_H = hessian.expression()
 
         input[0].set_value(x0)
         input[1].set_value(y0)
@@ -473,7 +473,7 @@ def test_pow() -> None:
     f = autodiff.pow(input[0] + 1.0, input[1])
     hessian = Hessian(f, input)
 
-    symbolic_H = hessian.get()
+    symbolic_H = hessian.expression()
 
     input[0].set_value(2.0)
     input[1].set_value(3.0)
@@ -580,7 +580,7 @@ def test_edge_pushing_wang_example_1() -> None:
     # dy/dx = [ 6sin(4)     9cos(4)  ]
     J = Jacobian(y, x)
     expected_J = np.array([[6.0 * math.sin(4.0), 9.0 * math.cos(4.0)]])
-    assert (J.get().value() == expected_J).all()
+    assert (J.expression().value() == expected_J).all()
     assert (J.value().todense() == expected_J).all()
 
     #           [ 2sin(x₁)    2x₀cos(x₁)]
@@ -595,7 +595,7 @@ def test_edge_pushing_wang_example_1() -> None:
             [6.0 * math.cos(4.0), -9.0 * math.sin(4.0)],
         ]
     )
-    assert (H.get().value() == expected_H).all()
+    assert (H.expression().value() == expected_H).all()
     assert (H.value().todense() == expected_H).all()
 
 
@@ -626,7 +626,7 @@ def test_edge_pushing_petro_figure_1() -> None:
     # when the compiler contracts the sum into an FMA)
     mixed_margin = 8 * ε * (2 * p / u)
 
-    for H in [hessian.get().value(), hessian.value().todense()]:
+    for H in [hessian.expression().value(), hessian.value().todense()]:
         assert H[0, 0] == pytest.approx(-p / (x0 * x0), rel=8 * ε, abs=0)
         assert H[0, 1] == pytest.approx(0.0, abs=mixed_margin)
         assert H[1, 0] == pytest.approx(0.0, abs=mixed_margin)

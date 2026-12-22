@@ -23,7 +23,8 @@ void bind_jacobian(nb::class_<Jacobian<double>>& cls) {
           DOC(slp, Jacobian, Jacobian));
   cls.def(nb::init<RealVector<double>, RealVector<double>>(), "expressions"_a,
           "wrt"_a, DOC(slp, Jacobian, Jacobian));
-  cls.def("get", &Jacobian<double>::get, DOC(slp, Jacobian, get));
+  cls.def("expression", &Jacobian<double>::expression,
+          DOC(slp, Jacobian, expression));
   cls.def("value", &Jacobian<double>::value, DOC(slp, Jacobian, value));
 }
 

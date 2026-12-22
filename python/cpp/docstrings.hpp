@@ -476,14 +476,14 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Gradient_get[] =
-R"doc(Returns the gradient as a RealVector.
+constexpr char mkd_doc_slp_Gradient_expression[] =
+R"doc(Returns the gradient as an autodiff expression.
 
-This is useful when constructing optimization problems with
-derivatives in them.
+Use it to build costs and constraints that contain derivatives. To get
+numbers, use value() instead.
 
 Returns:
-    The gradient as a RealVector.
+    The gradient.
 
 )doc";
 
@@ -535,14 +535,14 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Hessian_get[] =
-R"doc(Returns the Hessian as a RealMatrix.
+constexpr char mkd_doc_slp_Hessian_expression[] =
+R"doc(Returns the Hessian as an autodiff expression.
 
-This is useful when constructing optimization problems with
-derivatives in them.
+Use it to build costs and constraints that contain derivatives. To get
+numbers, use value() instead.
 
 Returns:
-    The Hessian as a RealMatrix.
+    The Hessian.
 
 )doc";
 
@@ -694,14 +694,14 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_Jacobian_get[] =
-R"doc(Returns the Jacobian as a RealMatrix.
+constexpr char mkd_doc_slp_Jacobian_expression[] =
+R"doc(Returns the Jacobian as an autodiff expression.
 
-This is useful when constructing optimization problems with
-derivatives in them.
+Use it to build costs and constraints that contain derivatives. To get
+numbers, use value() instead.
 
 Returns:
-    The Jacobian as a RealMatrix.
+    The Jacobian.
 
 )doc";
 

@@ -97,13 +97,13 @@ class Hessian {
     }
   }
 
-  /// Returns the Hessian as a RealMatrix.
+  /// Returns the Hessian as an autodiff expression.
   ///
-  /// This is useful when constructing optimization problems with derivatives in
-  /// them.
+  /// Use it to build costs and constraints that contain derivatives. To get
+  /// numbers, use value() instead.
   ///
-  /// @return The Hessian as a RealMatrix.
-  RealMatrix<Scalar> get() const {
+  /// @return The Hessian.
+  RealMatrix<Scalar> expression() const {
     RealMatrix<Scalar> result{detail::empty, m_expressions.rows(),
                               m_wrt.rows()};
 

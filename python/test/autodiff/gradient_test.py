@@ -154,42 +154,44 @@ def test_trigonometry() -> None:
     assert autodiff.sin(x).value() == math.sin(x.value())
 
     g = Gradient(autodiff.sin(x), x)
-    assert g.get().value()[0, 0] == math.cos(x.value())
+    assert g.expression().value()[0, 0] == math.cos(x.value())
     assert g.value()[0, 0] == math.cos(x.value())
 
     # cos(x)
     assert autodiff.cos(x).value() == math.cos(x.value())
 
     g = Gradient(autodiff.cos(x), x)
-    assert g.get().value()[0, 0] == -math.sin(x.value())
+    assert g.expression().value()[0, 0] == -math.sin(x.value())
     assert g.value()[0, 0] == -math.sin(x.value())
 
     # tan(x)
     assert autodiff.tan(x).value() == math.tan(x.value())
 
     g = Gradient(autodiff.tan(x), x)
-    assert g.get().value()[0, 0] == 1.0 / (math.cos(x.value()) * math.cos(x.value()))
+    assert g.expression().value()[0, 0] == 1.0 / (
+        math.cos(x.value()) * math.cos(x.value())
+    )
     assert g.value()[0, 0] == 1.0 / (math.cos(x.value()) * math.cos(x.value()))
 
     # asin(x)
     assert autodiff.asin(x).value() == math.asin(x.value())
 
     g = Gradient(autodiff.asin(x), x)
-    assert g.get().value()[0, 0] == 1.0 / math.sqrt(1 - x.value() * x.value())
+    assert g.expression().value()[0, 0] == 1.0 / math.sqrt(1 - x.value() * x.value())
     assert g.value()[0, 0] == 1.0 / math.sqrt(1 - x.value() * x.value())
 
     # acos(x)
     assert autodiff.acos(x).value() == math.acos(x.value())
 
     g = Gradient(autodiff.acos(x), x)
-    assert g.get().value()[0, 0] == -1.0 / math.sqrt(1 - x.value() * x.value())
+    assert g.expression().value()[0, 0] == -1.0 / math.sqrt(1 - x.value() * x.value())
     assert g.value()[0, 0] == -1.0 / math.sqrt(1 - x.value() * x.value())
 
     # atan(x)
     assert autodiff.atan(x).value() == math.atan(x.value())
 
     g = Gradient(autodiff.atan(x), x)
-    assert g.get().value()[0, 0] == 1.0 / (1 + x.value() * x.value())
+    assert g.expression().value()[0, 0] == 1.0 / (1 + x.value() * x.value())
     assert g.value()[0, 0] == 1.0 / (1 + x.value() * x.value())
 
 
@@ -201,21 +203,23 @@ def test_hyperbolic() -> None:
     assert autodiff.sinh(x).value() == math.sinh(x.value())
 
     g = Gradient(autodiff.sinh(x), x)
-    assert g.get().value()[0, 0] == math.cosh(x.value())
+    assert g.expression().value()[0, 0] == math.cosh(x.value())
     assert g.value()[0, 0] == math.cosh(x.value())
 
     # cosh(x)
     assert autodiff.cosh(x).value() == math.cosh(x.value())
 
     g = Gradient(autodiff.cosh(x), x)
-    assert g.get().value()[0, 0] == math.sinh(x.value())
+    assert g.expression().value()[0, 0] == math.sinh(x.value())
     assert g.value()[0, 0] == math.sinh(x.value())
 
     # tanh(x)
     assert autodiff.tanh(x).value() == math.tanh(x.value())
 
     g = Gradient(autodiff.tanh(x), x)
-    assert g.get().value()[0, 0] == 1.0 / (math.cosh(x.value()) * math.cosh(x.value()))
+    assert g.expression().value()[0, 0] == 1.0 / (
+        math.cosh(x.value()) * math.cosh(x.value())
+    )
     assert g.value()[0, 0] == 1.0 / (math.cosh(x.value()) * math.cosh(x.value()))
 
 
@@ -227,21 +231,21 @@ def test_exponential() -> None:
     assert autodiff.log(x).value() == math.log(x.value())
 
     g = Gradient(autodiff.log(x), x)
-    assert g.get().value()[0, 0] == 1.0 / x.value()
+    assert g.expression().value()[0, 0] == 1.0 / x.value()
     assert g.value()[0, 0] == 1.0 / x.value()
 
     # log10(x)
     assert autodiff.log10(x).value() == math.log10(x.value())
 
     g = Gradient(autodiff.log10(x), x)
-    assert g.get().value()[0, 0] == 1.0 / (math.log(10.0) * x.value())
+    assert g.expression().value()[0, 0] == 1.0 / (math.log(10.0) * x.value())
     assert g.value()[0, 0] == 1.0 / (math.log(10.0) * x.value())
 
     # exp(x)
     assert autodiff.exp(x).value() == math.exp(x.value())
 
     g = Gradient(autodiff.exp(x), x)
-    assert g.get().value()[0, 0] == math.exp(x.value())
+    assert g.expression().value()[0, 0] == math.exp(x.value())
     assert g.value()[0, 0] == math.exp(x.value())
 
 
@@ -257,7 +261,7 @@ def test_power() -> None:
 
     g = Gradient(autodiff.sqrt(x), x)
     assert autodiff.sqrt(x).value() == math.sqrt(x.value())
-    assert g.get().value()[0, 0] == 0.5 / math.sqrt(x.value())
+    assert g.expression().value()[0, 0] == 0.5 / math.sqrt(x.value())
     assert g.value()[0, 0] == 0.5 / math.sqrt(x.value())
 
     # sqrt(a)
@@ -265,7 +269,7 @@ def test_power() -> None:
 
     g = Gradient(autodiff.sqrt(a), a)
     assert autodiff.sqrt(a).value() == math.sqrt(a.value())
-    assert g.get().value()[0, 0] == 0.5 / math.sqrt(a.value())
+    assert g.expression().value()[0, 0] == 0.5 / math.sqrt(a.value())
     assert g.value()[0, 0] == 0.5 / math.sqrt(a.value())
 
     # cbrt(x)
@@ -273,7 +277,7 @@ def test_power() -> None:
 
     g = Gradient(autodiff.cbrt(x), x)
     assert autodiff.cbrt(x).value() == math.cbrt(x.value())
-    assert g.get().value()[0, 0] == 1.0 / (
+    assert g.expression().value()[0, 0] == 1.0 / (
         3.0 * math.cbrt(x.value()) * math.cbrt(x.value())
     )
     assert g.value()[0, 0] == 1.0 / (3.0 * math.cbrt(x.value()) * math.cbrt(x.value()))
@@ -283,7 +287,7 @@ def test_power() -> None:
 
     g = Gradient(autodiff.cbrt(a), a)
     assert autodiff.cbrt(a).value() == math.cbrt(a.value())
-    assert g.get().value()[0, 0] == 1.0 / (
+    assert g.expression().value()[0, 0] == 1.0 / (
         3.0 * math.cbrt(a.value()) * math.cbrt(a.value())
     )
     assert g.value()[0, 0] == 1.0 / (3.0 * math.cbrt(a.value()) * math.cbrt(a.value()))
@@ -292,21 +296,21 @@ def test_power() -> None:
     assert autodiff.pow(x, 2.0).value() == math.pow(x.value(), 2.0)
 
     g = Gradient(autodiff.pow(x, 2.0), x)
-    assert g.get().value()[0, 0] == 2.0 * x.value()
+    assert g.expression().value()[0, 0] == 2.0 * x.value()
     assert g.value()[0, 0] == 2.0 * x.value()
 
     # 2ˣ
     assert autodiff.pow(2.0, x).value() == math.pow(2.0, x.value())
 
     g = Gradient(autodiff.pow(2.0, x), x)
-    assert g.get().value()[0, 0] == math.log(2.0) * math.pow(2.0, x.value())
+    assert g.expression().value()[0, 0] == math.log(2.0) * math.pow(2.0, x.value())
     assert g.value()[0, 0] == math.log(2.0) * math.pow(2.0, x.value())
 
     # xˣ
     assert autodiff.pow(x, x).value() == math.pow(x.value(), x.value())
 
     g = Gradient(autodiff.pow(x, x), x)
-    assert g.get().value()[0, 0] == (math.log(x.value()) + 1) * math.pow(
+    assert g.expression().value()[0, 0] == (math.log(x.value()) + 1) * math.pow(
         x.value(), x.value()
     )
     assert g.value()[0, 0] == (math.log(x.value()) + 1) * math.pow(x.value(), x.value())
@@ -315,14 +319,14 @@ def test_power() -> None:
     assert y.value() == 2 * a.value()
 
     g = Gradient(y, a)
-    assert g.get().value()[0, 0] == 2.0
+    assert g.expression().value()[0, 0] == 2.0
     assert g.value()[0, 0] == 2.0
 
     # xʸ(x)
     assert autodiff.pow(x, y).value() == math.pow(x.value(), y.value())
 
     g = Gradient(autodiff.pow(x, y), x)
-    assert g.get().value()[0, 0] == y.value() / x.value() * math.pow(
+    assert g.expression().value()[0, 0] == y.value() / x.value() * math.pow(
         x.value(), y.value()
     )
     assert g.value()[0, 0] == y.value() / x.value() * math.pow(x.value(), y.value())
@@ -331,7 +335,7 @@ def test_power() -> None:
     assert autodiff.pow(x, y).value() == math.pow(x.value(), y.value())
 
     g = Gradient(autodiff.pow(x, y), a)
-    assert g.get().value()[0, 0] == math.pow(x.value(), y.value()) * (
+    assert g.expression().value()[0, 0] == math.pow(x.value(), y.value()) * (
         y.value() / x.value() * Gradient(x, a).value()[0, 0]
         + math.log(x.value()) * Gradient(y, a).value()[0, 0]
     )
@@ -344,7 +348,9 @@ def test_power() -> None:
     assert autodiff.pow(x, y).value() == math.pow(x.value(), y.value())
 
     g = Gradient(autodiff.pow(x, y), y)
-    assert g.get().value()[0, 0] == math.log(x.value()) * math.pow(x.value(), y.value())
+    assert g.expression().value()[0, 0] == math.log(x.value()) * math.pow(
+        x.value(), y.value()
+    )
     assert g.value()[0, 0] == math.log(x.value()) * math.pow(x.value(), y.value())
 
 
@@ -354,33 +360,33 @@ def test_abs() -> None:
 
     x.set_value(1.0)
     assert autodiff.abs(x).value() == abs(x.value())
-    assert g.get().value()[0, 0] == 1.0
+    assert g.expression().value()[0, 0] == 1.0
     assert g.value()[0, 0] == 1.0
 
     x.set_value(-1.0)
     assert autodiff.abs(x).value() == abs(x.value())
     assert abs(x).value() == abs(x.value())
-    assert g.get().value()[0, 0] == -1.0
+    assert g.expression().value()[0, 0] == -1.0
     assert g.value()[0, 0] == -1.0
 
     x.set_value(0.0)
     assert autodiff.abs(x).value() == abs(x.value())
-    assert g.get().value()[0, 0] == 0.0
+    assert g.expression().value()[0, 0] == 0.0
     assert g.value()[0, 0] == 0.0
 
     f = autodiff.abs(x * x - 4.0)
     g = Gradient(f, x)
-    symbolic_g = g.get()
+    symbolic_g = g.expression()
 
     x.set_value(3.0)
     assert symbolic_g.value()[0, 0] == 6.0
     assert g.value()[0, 0] == 6.0
-    assert g.get().value()[0, 0] == 6.0
+    assert g.expression().value()[0, 0] == 6.0
 
     x.set_value(1.0)
     assert symbolic_g.value()[0, 0] == -2.0
     assert g.value()[0, 0] == -2.0
-    assert g.get().value()[0, 0] == -2.0
+    assert g.expression().value()[0, 0] == -2.0
 
 
 def test_atan2() -> None:
@@ -393,7 +399,7 @@ def test_atan2() -> None:
     assert autodiff.atan2(2.0, x).value() == math.atan2(2.0, x.value())
 
     g = Gradient(autodiff.atan2(2.0, x), x)
-    assert g.get().value()[0, 0] == pytest.approx(
+    assert g.expression().value()[0, 0] == pytest.approx(
         -2.0 / (2 * 2 + x.value() * x.value()), rel=8 * ε, abs=0
     )
     assert g.value()[0, 0] == pytest.approx(
@@ -406,7 +412,7 @@ def test_atan2() -> None:
     assert autodiff.atan2(x, 2.0).value() == math.atan2(x.value(), 2.0)
 
     g = Gradient(autodiff.atan2(x, 2.0), x)
-    assert g.get().value()[0, 0] == pytest.approx(
+    assert g.expression().value()[0, 0] == pytest.approx(
         (2.0 / (2 * 2 + x * x)).value(), rel=8 * ε, abs=0
     )
     assert g.value()[0, 0] == pytest.approx(
@@ -419,7 +425,7 @@ def test_atan2() -> None:
     assert autodiff.atan2(y, x).value() == math.atan2(y.value(), x.value())
 
     g = Gradient(autodiff.atan2(y, x), y)
-    assert g.get().value()[0, 0] == pytest.approx(
+    assert g.expression().value()[0, 0] == pytest.approx(
         (x / (x * x + y * y)).value(), rel=8 * ε, abs=0
     )
     assert g.value()[0, 0] == pytest.approx(
@@ -427,7 +433,7 @@ def test_atan2() -> None:
     )
 
     g = Gradient(autodiff.atan2(y, x), x)
-    assert g.get().value()[0, 0] == pytest.approx(
+    assert g.expression().value()[0, 0] == pytest.approx(
         -y.value() / (x.value() * x.value() + y.value() * y.value()), rel=8 * ε, abs=0
     )
     assert g.value()[0, 0] == pytest.approx(
@@ -440,7 +446,7 @@ def test_atan2() -> None:
     )
 
     g = Gradient(3 * autodiff.atan2(autodiff.sin(y), 2 * x + 1), y)
-    assert g.get().value()[0, 0] == pytest.approx(
+    assert g.expression().value()[0, 0] == pytest.approx(
         3
         * (2 * x.value() + 1)
         * math.cos(y.value())
@@ -464,7 +470,7 @@ def test_atan2() -> None:
     )
 
     g = Gradient(3 * autodiff.atan2(autodiff.sin(y), 2 * x + 1), x)
-    assert g.get().value()[0, 0] == pytest.approx(
+    assert g.expression().value()[0, 0] == pytest.approx(
         3
         * -2
         * math.sin(y.value())
@@ -498,14 +504,14 @@ def test_hypot() -> None:
     assert autodiff.hypot(x, 2.0).value() == math.hypot(x.value(), 2.0)
 
     g = Gradient(autodiff.hypot(x, 2.0), x)
-    assert g.get().value()[0, 0] == x.value() / math.hypot(x.value(), 2.0)
+    assert g.expression().value()[0, 0] == x.value() / math.hypot(x.value(), 2.0)
     assert g.value()[0, 0] == x.value() / math.hypot(x.value(), 2.0)
 
     # Testing hypot function on (double, var)
     assert autodiff.hypot(2.0, y).value() == math.hypot(2.0, y.value())
 
     g = Gradient(autodiff.hypot(2.0, y), y)
-    assert g.get().value()[0, 0] == y.value() / math.hypot(2.0, y.value())
+    assert g.expression().value()[0, 0] == y.value() / math.hypot(2.0, y.value())
     assert g.value()[0, 0] == y.value() / math.hypot(2.0, y.value())
 
     # Testing hypot function on (var, var)
@@ -514,11 +520,11 @@ def test_hypot() -> None:
     assert autodiff.hypot(x, y).value() == math.hypot(x.value(), y.value())
 
     g = Gradient(autodiff.hypot(x, y), x)
-    assert g.get().value()[0, 0] == x.value() / math.hypot(x.value(), y.value())
+    assert g.expression().value()[0, 0] == x.value() / math.hypot(x.value(), y.value())
     assert g.value()[0, 0] == x.value() / math.hypot(x.value(), y.value())
 
     g = Gradient(autodiff.hypot(x, y), y)
-    assert g.get().value()[0, 0] == y.value() / math.hypot(x.value(), y.value())
+    assert g.expression().value()[0, 0] == y.value() / math.hypot(x.value(), y.value())
     assert g.value()[0, 0] == y.value() / math.hypot(x.value(), y.value())
 
     # Testing hypot function on (expr, expr)
@@ -529,7 +535,7 @@ def test_hypot() -> None:
     )
 
     g = Gradient(autodiff.hypot(2.0 * x, 3.0 * y), x)
-    assert g.get().value()[0, 0] == 4.0 * x.value() / math.hypot(
+    assert g.expression().value()[0, 0] == 4.0 * x.value() / math.hypot(
         2.0 * x.value(), 3.0 * y.value()
     )
     assert g.value()[0, 0] == 4.0 * x.value() / math.hypot(
@@ -537,7 +543,7 @@ def test_hypot() -> None:
     )
 
     g = Gradient(autodiff.hypot(2.0 * x, 3.0 * y), y)
-    assert g.get().value()[0, 0] == 9.0 * y.value() / math.hypot(
+    assert g.expression().value()[0, 0] == 9.0 * y.value() / math.hypot(
         2.0 * x.value(), 3.0 * y.value()
     )
     assert g.value()[0, 0] == 9.0 * y.value() / math.hypot(
@@ -554,19 +560,19 @@ def test_hypot() -> None:
     )
 
     g = Gradient(autodiff.hypot(x, y, z), x)
-    assert g.get().value()[0, 0] == x.value() / math.hypot(
+    assert g.expression().value()[0, 0] == x.value() / math.hypot(
         x.value(), y.value(), z.value()
     )
     assert g.value()[0, 0] == x.value() / math.hypot(x.value(), y.value(), z.value())
 
     g = Gradient(autodiff.hypot(x, y, z), y)
-    assert g.get().value()[0, 0] == y.value() / math.hypot(
+    assert g.expression().value()[0, 0] == y.value() / math.hypot(
         x.value(), y.value(), z.value()
     )
     assert g.value()[0, 0] == y.value() / math.hypot(x.value(), y.value(), z.value())
 
     g = Gradient(autodiff.hypot(x, y, z), z)
-    assert g.get().value()[0, 0] == z.value() / math.hypot(
+    assert g.expression().value()[0, 0] == z.value() / math.hypot(
         x.value(), y.value(), z.value()
     )
     assert g.value()[0, 0] == z.value() / math.hypot(x.value(), y.value(), z.value())
@@ -582,19 +588,19 @@ def test_max() -> None:
     # Testing lhs < rhs
     g = Gradient(autodiff.max(x2, x3), x)
     assert autodiff.max(x2, x3).value() == x3.value()
-    assert g.get().value()[0, 0] == Gradient(x3, x).value()[0, 0]
+    assert g.expression().value()[0, 0] == Gradient(x3, x).value()[0, 0]
     assert g.value()[0, 0] == Gradient(x3, x).value()[0, 0]
 
     # Testing lhs > rhs
     g = Gradient(autodiff.max(x3, x2), x)
     assert autodiff.max(x3, x2).value() == x3.value()
-    assert g.get().value()[0, 0] == Gradient(x3, x).value()[0, 0]
+    assert g.expression().value()[0, 0] == Gradient(x3, x).value()[0, 0]
     assert g.value()[0, 0] == Gradient(x3, x).value()[0, 0]
 
     # Testing lhs == rhs
     g = autodiff.Gradient(autodiff.max(x, x), x)
     assert autodiff.max(x, x).value() == x.value()
-    assert g.get().value()[0, 0] == 1
+    assert g.expression().value()[0, 0] == 1
     assert g.value()[0, 0] == 1
 
 
@@ -608,19 +614,19 @@ def test_min() -> None:
     # Testing lhs < rhs
     g = Gradient(autodiff.min(x2, x3), x)
     assert autodiff.min(x2, x3).value() == x2.value()
-    assert g.get().value()[0, 0] == Gradient(x2, x).value()[0, 0]
+    assert g.expression().value()[0, 0] == Gradient(x2, x).value()[0, 0]
     assert g.value()[0, 0] == Gradient(x2, x).value()[0, 0]
 
     # Testing lhs > rhs
     g = Gradient(autodiff.min(x3, x2), x)
     assert autodiff.min(x3, x2).value() == x2.value()
-    assert g.get().value()[0, 0] == Gradient(x2, x).value()[0, 0]
+    assert g.expression().value()[0, 0] == Gradient(x2, x).value()[0, 0]
     assert g.value()[0, 0] == Gradient(x2, x).value()[0, 0]
 
     # Testing lhs == rhs
     g = Gradient(autodiff.min(x, x), x)
     assert autodiff.min(x, x).value() == x.value()
-    assert g.get().value()[0, 0] == 1
+    assert g.expression().value()[0, 0] == 1
     assert g.value()[0, 0] == 1
 
 
@@ -632,7 +638,7 @@ def test_clamp() -> None:
 
     y = autodiff.clamp(input[0], input[1], input[2])
     g = Gradient(y, input)
-    symbolic_g = g.get()
+    symbolic_g = g.expression()
 
     def check(x: float, expected_y: float, expected_g: list[float]) -> None:
         input[0].set_value(x)
@@ -673,7 +679,7 @@ def test_miscellaneous() -> None:
     assert autodiff.abs(x).value() == abs(x.value())
 
     g = Gradient(x, x)
-    assert g.get().value()[0, 0] == 1.0
+    assert g.expression().value()[0, 0] == 1.0
     assert g.value()[0, 0] == 1.0
 
     # erf(x)
@@ -681,7 +687,7 @@ def test_miscellaneous() -> None:
     assert autodiff.erf(x).value() == math.erf(x.value())
 
     g = Gradient(autodiff.erf(x), x)
-    assert g.get().value()[0, 0] == 2.0 / math.sqrt(math.pi) * math.exp(
+    assert g.expression().value()[0, 0] == 2.0 / math.sqrt(math.pi) * math.exp(
         -x.value() * x.value()
     )
     assert g.value()[0, 0] == 2.0 / math.sqrt(math.pi) * math.exp(
@@ -700,11 +706,11 @@ def test_reuse() -> None:
 
     g = Gradient(x, a)
 
-    assert g.get().value()[0] == 20.0
+    assert g.expression().value()[0] == 20.0
     assert g.value()[0] == 20.0
 
     b.set_value(10)
-    assert g.get().value()[0] == 10.0
+    assert g.expression().value()[0] == 10.0
     assert g.value()[0] == 10.0
 
 
@@ -724,7 +730,7 @@ def test_sign() -> None:
     assert sign(x.value()) == autodiff.sign(x).value()
 
     g = Gradient(autodiff.sign(x), x)
-    assert g.get().value()[0, 0] == 0.0
+    assert g.expression().value()[0, 0] == 0.0
     assert g.value()[0, 0] == 0.0
 
     # sign(-1.0)
@@ -732,7 +738,7 @@ def test_sign() -> None:
     assert sign(x.value()) == autodiff.sign(x).value()
 
     g = Gradient(autodiff.sign(x), x)
-    assert g.get().value()[0, 0] == 0.0
+    assert g.expression().value()[0, 0] == 0.0
     assert g.value()[0, 0] == 0.0
 
     # sign(0.0)
@@ -740,7 +746,7 @@ def test_sign() -> None:
     assert sign(x.value()) == autodiff.sign(x).value()
 
     g = Gradient(autodiff.sign(x), x)
-    assert g.get().value()[0, 0] == 0.0
+    assert g.expression().value()[0, 0] == 0.0
     assert g.value()[0, 0] == 0.0
 
 
@@ -758,11 +764,11 @@ def test_non_scalar() -> None:
 
     expected_g = np.array([[1.0], [3.0], [-5.0]])
 
-    g_get_value = g.get().value()
-    assert g_get_value.shape == (3, 1)
-    assert (g_get_value == expected_g).all()
+    g_expression_value = g.expression().value()
+    assert g_expression_value.shape == (3, 1)
+    assert (g_expression_value == expected_g).all()
 
-    g_value = g.get().value()
+    g_value = g.expression().value()
     assert g_value.shape == (3, 1)
     assert (g_value == expected_g).all()
 
@@ -777,7 +783,7 @@ def test_if_else() -> None:
     # True branch
     x.set_value(-3.0)
     assert f.value() == 9.0
-    assert g.get().value()[0, 0] == -6.0
+    assert g.expression().value()[0, 0] == -6.0
     assert g.value()[0, 0] == -6.0
 
     # False branch
@@ -787,7 +793,7 @@ def test_if_else() -> None:
 
     x.set_value(2.0)
     assert f.value() == 8.0
-    assert g.get().value()[0, 0] == 12.0
+    assert g.expression().value()[0, 0] == 12.0
     assert g.value()[0, 0] == 12.0
 
     # Non-strict comparison includes equality
