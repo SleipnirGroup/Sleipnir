@@ -22,7 +22,8 @@ void bind_gradient(nb::class_<Gradient<double>>& cls) {
           DOC(slp, Gradient, Gradient));
   cls.def(nb::init<Real<double>, RealVector<double>>(), "expression"_a, "wrt"_a,
           DOC(slp, Gradient, Gradient, 2));
-  cls.def("get", &Gradient<double>::get, DOC(slp, Gradient, get));
+  cls.def("expression", &Gradient<double>::expression,
+          DOC(slp, Gradient, expression));
   cls.def(
       "value",
       [](Gradient<double>& self) {

@@ -16,7 +16,7 @@ def test_y_eq_x() -> None:
     J = Jacobian(y, x)
 
     expected_J = np.diag([1.0, 1.0, 1.0])
-    assert (J.get().value() == expected_J).all()
+    assert (J.expression().value() == expected_J).all()
     assert (J.value().todense() == expected_J).all()
 
 
@@ -34,7 +34,7 @@ def test_y_eq_3x() -> None:
     J = Jacobian(y, x)
 
     expected_J = np.diag([3.0, 3.0, 3.0])
-    assert (J.get().value() == expected_J).all()
+    assert (J.expression().value() == expected_J).all()
     assert (J.value().todense() == expected_J).all()
 
 
@@ -61,7 +61,7 @@ def test_products() -> None:
     J = Jacobian(y, x)
 
     expected_J = np.array([[2.0, 1.0, 0.0], [0.0, 3.0, 2.0], [3.0, 0.0, 1.0]])
-    assert (J.get().value() == expected_J).all()
+    assert (J.expression().value() == expected_J).all()
     assert (J.value().todense() == expected_J).all()
 
 
@@ -100,9 +100,9 @@ def test_nested_products() -> None:
     # dy/dx = [ 7]
     #         [11]
     J = Jacobian(y, x)
-    assert J.get().value()[0, 0] == 5.0
-    assert J.get().value()[1, 0] == 7.0
-    assert J.get().value()[2, 0] == 11.0
+    assert J.expression().value()[0, 0] == 5.0
+    assert J.expression().value()[1, 0] == 7.0
+    assert J.expression().value()[2, 0] == 11.0
     assert J.value()[0, 0] == 5.0
     assert J.value()[1, 0] == 7.0
     assert J.value()[2, 0] == 11.0
@@ -116,7 +116,7 @@ def test_nested_products() -> None:
     #         [y₃  0   y₁]   [33   0  15]
     J = Jacobian(z, y)
     expected_J = np.array([[21.0, 15.0, 0.0], [0.0, 33.0, 21.0], [33.0, 0.0, 15.0]])
-    assert (J.get().value() == expected_J).all()
+    assert (J.expression().value() == expected_J).all()
     assert (J.value().todense() == expected_J).all()
 
     #     [y₁y₂]   [5x⋅ 7x]   [35x²]
@@ -128,7 +128,7 @@ def test_nested_products() -> None:
     #         [110x] = [330]
     J = Jacobian(z, x)
     expected_J = np.array([[210.0], [462.0], [330.0]])
-    assert (J.get().value() == expected_J).all()
+    assert (J.expression().value() == expected_J).all()
     assert (J.value().todense() == expected_J).all()
 
 
@@ -146,11 +146,11 @@ def test_non_square() -> None:
 
     expected_J = np.array([[1.0, 3.0, -5.0]])
 
-    J_get_value = J.get().value()
-    assert J_get_value.shape == (1, 3)
-    assert (J_get_value == expected_J).all()
+    J_expression_value = J.expression().value()
+    assert J_expression_value.shape == (1, 3)
+    assert (J_expression_value == expected_J).all()
 
-    J_value = J.get().value()
+    J_value = J.expression().value()
     assert J_value.shape == (1, 3)
     assert (J_value == expected_J).all()
 

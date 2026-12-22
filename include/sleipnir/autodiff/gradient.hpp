@@ -40,13 +40,13 @@ class Gradient {
   Gradient(Real<Scalar> expression, SleipnirRealVectorLike<Scalar> auto wrt)
       : m_jacobian{RealVector<Scalar>{std::move(expression)}, std::move(wrt)} {}
 
-  /// Returns the gradient as a RealVector.
+  /// Returns the gradient as an autodiff expression.
   ///
-  /// This is useful when constructing optimization problems with derivatives in
-  /// them.
+  /// Use it to build costs and constraints that contain derivatives. To get
+  /// numbers, use value() instead.
   ///
-  /// @return The gradient as a RealVector.
-  RealVector<Scalar> get() const { return m_jacobian.get().T(); }
+  /// @return The gradient.
+  RealVector<Scalar> expression() const { return m_jacobian.expression().T(); }
 
   /// Evaluates the gradient at wrt's value.
   ///

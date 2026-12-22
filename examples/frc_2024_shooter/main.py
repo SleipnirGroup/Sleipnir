@@ -193,7 +193,7 @@ def main() -> None:
     problem.subject_to(x_k[5, 0] > 0.0)
 
     # Minimize sensitivity of vertical position to velocity
-    sensitivity = Gradient(x_k[2, 0], x[3:, :]).get()
+    sensitivity = Gradient(x_k[2, 0], x[3:, :]).expression()
     problem.minimize(sensitivity.T @ sensitivity)
 
     # Minimize initial velocity

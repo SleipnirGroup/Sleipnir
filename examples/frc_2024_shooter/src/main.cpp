@@ -157,7 +157,7 @@ int main() {
   problem.subject_to(x_k[5] > 0.0);
 
   // Minimize sensitivity of vertical position to velocity
-  auto sensitivity = slp::Gradient(x_k[2], x[slp::last(3)]).get();
+  auto sensitivity = slp::Gradient(x_k[2], x[slp::last(3)]).expression();
   problem.minimize(sensitivity.T() * sensitivity);
 
   // Minimize initial velocity

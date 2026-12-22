@@ -40,7 +40,7 @@ TEMPLATE_TEST_CASE("Hessian - Linear", "[Hessian]", SCALAR_TYPES) {
 
   // d²y/dx² = 0
   auto H = slp::Hessian(y, x);
-  CHECK(H.get().value(0, 0) == T(0));
+  CHECK(H.expression().value(0, 0) == T(0));
   CHECK(H.value().coeff(0, 0) == T(0));
 }
 
@@ -61,7 +61,7 @@ TEMPLATE_TEST_CASE("Hessian - Quadratic", "[Hessian]", SCALAR_TYPES) {
 
   // d²y/dx² = 2
   auto H = slp::Hessian(y, x);
-  CHECK(H.get().value(0, 0) == T(2));
+  CHECK(H.expression().value(0, 0) == T(2));
   CHECK(H.value().coeff(0, 0) == T(2));
 }
 
@@ -82,7 +82,7 @@ TEMPLATE_TEST_CASE("Hessian - Cubic", "[Hessian]", SCALAR_TYPES) {
 
   // d²y/dx² = 6x = 18
   auto H = slp::Hessian(y, x);
-  CHECK(H.get().value(0, 0) == T(18));
+  CHECK(H.expression().value(0, 0) == T(18));
   CHECK(H.value().coeff(0, 0) == T(18));
 }
 
@@ -103,7 +103,7 @@ TEMPLATE_TEST_CASE("Hessian - Quartic", "[Hessian]", SCALAR_TYPES) {
 
   // d²y/dx² = 12x² = 108
   auto H = slp::Hessian(y, x);
-  CHECK(H.get().value(0, 0) == T(108));
+  CHECK(H.expression().value(0, 0) == T(108));
   CHECK(H.value().coeff(0, 0) == T(108));
 }
 
@@ -125,11 +125,11 @@ TEMPLATE_TEST_CASE("Hessian - Sum", "[Hessian]", SCALAR_TYPES) {
   CHECK(y.value() == T(15));
 
   auto g = slp::Gradient(y, x);
-  CHECK(g.get().value() == Eigen::Vector<T, 5>::Constant(T(1)));
+  CHECK(g.expression().value() == Eigen::Vector<T, 5>::Constant(T(1)));
   CHECK(g.value().toDense() == Eigen::Vector<T, 5>::Constant(T(1)));
 
   auto H = slp::Hessian(y, x);
-  CHECK(H.get().value() == Eigen::Matrix<T, 5, 5>::Zero());
+  CHECK(H.expression().value() == Eigen::Matrix<T, 5, 5>::Zero());
   CHECK(H.value().toDense() == Eigen::Matrix<T, 5, 5>::Zero());
 }
 
@@ -149,14 +149,14 @@ TEMPLATE_TEST_CASE("Hessian - Sum of products", "[Hessian]", SCALAR_TYPES) {
   CHECK(y.value() == T(1 * 1 + 2 * 2 + 3 * 3 + 4 * 4 + 5 * 5));
 
   auto g = slp::Gradient(y, x);
-  CHECK(g.get().value() == T(2) * x.value());
+  CHECK(g.expression().value() == T(2) * x.value());
   CHECK(g.value().toDense() == T(2) * x.value());
 
   auto H = slp::Hessian(y, x);
 
   Eigen::Matrix<T, 5, 5> expected_H =
       Eigen::Vector<T, 5>::Constant(T(2)).asDiagonal();
-  CHECK(H.get().value() == expected_H);
+  CHECK(H.expression().value() == expected_H);
   CHECK(H.value().toDense() == expected_H);
 }
 
@@ -185,7 +185,7 @@ TEMPLATE_TEST_CASE("Hessian - Product of sines", "[Hessian]", SCALAR_TYPES) {
 
   auto g = slp::Gradient(y, x);
   for (int i = 0; i < x.rows(); ++i) {
-    CHECK_THAT(g.get().value(i),
+    CHECK_THAT(g.expression().value(i),
                WithinRel(y.value() / tan(x[i].value()), T(8) * ε));
     CHECK_THAT(g.value().coeff(i),
                WithinRel(y.value() / tan(x[i].value()), T(8) * ε));
@@ -203,7 +203,7 @@ TEMPLATE_TEST_CASE("Hessian - Product of sines", "[Hessian]", SCALAR_TYPES) {
       }
     }
   }
-  CHECK_THAT(H.get().value(), WithinRel(expected_H, T(8) * ε));
+  CHECK_THAT(H.expression().value(), WithinRel(expected_H, T(8) * ε));
   CHECK_THAT(H.value().toDense(), WithinRel(expected_H, T(8) * ε));
 }
 
@@ -243,7 +243,7 @@ TEMPLATE_TEST_CASE("Hessian - Sum of squared residuals", "[Hessian]",
                                     {T(0), T(-2), T(4), T(-2), T(0)},
                                     {T(0), T(0), T(-2), T(4), T(-2)},
                                     {T(0), T(0), T(0), T(-2), T(2)}};
-  CHECK(H.get().value() == expected_H);
+  CHECK(H.expression().value() == expected_H);
   CHECK(H.value().toDense() == expected_H);
 }
 
@@ -269,7 +269,7 @@ TEMPLATE_TEST_CASE("Hessian - Sum of squares", "[Hessian]", SCALAR_TYPES) {
   auto H = slp::Hessian(J, x);
 
   Eigen::Matrix4<T> expected_H = Eigen::Vector4<T>::Constant(T(2)).asDiagonal();
-  CHECK(H.get().value() == expected_H);
+  CHECK(H.expression().value() == expected_H);
   CHECK(H.value().toDense() == expected_H);
 }
 
@@ -311,7 +311,7 @@ void check_unary_hessian(std::function<slp::Real<T>(const slp::Real<T>&)> f,
   x[0].set_value(T(0.6));
   x[1].set_value(T(0.7));
   slp::Hessian hessian{f(x[0] * x[1]), x};
-  auto symbolic_H = hessian.get();
+  auto symbolic_H = hessian.expression();
 
   // Check symbolic Hessian at a point other than where it was built too
   for (auto [x0, x1] : {std::pair{T(0.6), T(0.7)}, std::pair{T(0.3), T(0.7)}}) {
@@ -352,7 +352,7 @@ TEMPLATE_TEST_CASE("Hessian - Division", "[Hessian]", SCALAR_TYPES) {
   // ∂²y/∂x₁² = 2x₀/x₁³
   slp::RealVector<T> x{2};
   slp::Hessian hessian{x[0] / x[1], x};
-  auto symbolic_H = hessian.get();
+  auto symbolic_H = hessian.expression();
 
   for (auto [x0, x1] : {std::pair{T(3), T(2)}, std::pair{T(-1.5), T(0.5)}}) {
     x[0].set_value(x0);
@@ -443,7 +443,7 @@ TEMPLATE_TEST_CASE("Hessian - atan2()", "[Hessian]", SCALAR_TYPES) {
   // ∂²z/∂x² = 2xy/(x² + y²)²
   slp::RealVector<T> input{2};
   slp::Hessian hessian{slp::atan2(input[0], input[1]), input};
-  auto symbolic_H = hessian.get();
+  auto symbolic_H = hessian.expression();
 
   for (auto [y, x] : {std::pair{T(1.5), T(0.5)}, std::pair{T(-0.7), T(1.3)}}) {
     input[0].set_value(y);
@@ -550,7 +550,7 @@ TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
   SECTION("Two arguments") {
     slp::RealVector<T> x{2};
     slp::Hessian hessian{slp::hypot(x[0], x[1]), x};
-    auto symbolic_H = hessian.get();
+    auto symbolic_H = hessian.expression();
 
     for (auto [x0, x1] :
          {std::pair{T(1.3), T(2.3)}, std::pair{T(-0.5), T(1.5)}}) {
@@ -567,7 +567,7 @@ TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
   SECTION("Three arguments") {
     slp::RealVector<T> x{3};
     slp::Hessian hessian{slp::hypot(x[0], x[1], x[2]), x};
-    auto symbolic_H = hessian.get();
+    auto symbolic_H = hessian.expression();
 
     for (auto v : {Eigen::Vector3<T>{T(1.3), T(2.3), T(3.3)},
                    Eigen::Vector3<T>{T(-0.5), T(1.5), T(-2.5)}}) {
@@ -589,7 +589,7 @@ TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
     // ∂²y/∂b² = (y² − b²)/y³
     slp::RealVector<T> x{2};
     slp::Hessian hessian{slp::hypot(x[0], x[1], x[0]), x};
-    auto symbolic_H = hessian.get();
+    auto symbolic_H = hessian.expression();
 
     for (auto [a, b] :
          {std::pair{T(1.3), T(2.3)}, std::pair{T(-0.5), T(1.5)}}) {
@@ -620,7 +620,7 @@ TEMPLATE_TEST_CASE("Hessian - if_else()", "[Hessian]", SCALAR_TYPES) {
   slp::RealVector<T> x{2};
   auto f = slp::if_else(x[0] < x[1], x[0] * x[0] * x[1], x[1] * x[1] * x[1]);
   slp::Hessian hessian{f, x};
-  auto symbolic_H = hessian.get();
+  auto symbolic_H = hessian.expression();
 
   // True branch
   //
@@ -680,7 +680,7 @@ TEMPLATE_TEST_CASE("Hessian - max() and min()", "[Hessian]", SCALAR_TYPES) {
 
   auto check = [&](slp::Real<T> f, T x0, T y0, T x1, T y1) {
     slp::Hessian hessian{f, input};
-    auto symbolic_H = hessian.get();
+    auto symbolic_H = hessian.expression();
 
     input[0].set_value(x0);
     input[1].set_value(y0);
@@ -718,7 +718,7 @@ TEMPLATE_TEST_CASE("Hessian - pow()", "[Hessian]", SCALAR_TYPES) {
   auto f = slp::pow(input[0] + T(1), input[1]);
   slp::Hessian hessian{f, input};
 
-  auto symbolic_H = hessian.get();
+  auto symbolic_H = hessian.expression();
 
   input[0].set_value(T(2));
   input[1].set_value(T(3));
@@ -885,7 +885,7 @@ TEMPLATE_TEST_CASE("Hessian - Edge pushing (Wang) example 1", "[Hessian]",
   // dy/dx = [ 6sin(4)     9cos(4)  ]
   auto J = slp::Jacobian(y, x);
   Eigen::Matrix<T, 1, 2> expected_J{{T(6) * sin(T(4)), T(9) * cos(T(4))}};
-  CHECK(J.get().value() == expected_J);
+  CHECK(J.expression().value() == expected_J);
   CHECK(J.value().toDense() == expected_J);
 
   //           [ 2sin(x₁)    2x₀cos(x₁)]
@@ -896,7 +896,7 @@ TEMPLATE_TEST_CASE("Hessian - Edge pushing (Wang) example 1", "[Hessian]",
   auto H = slp::Hessian(y, x);
   Eigen::Matrix2<T> expected_H{{T(2) * sin(T(4)), T(6) * cos(T(4))},
                                {T(6) * cos(T(4)), T(-9) * sin(T(4))}};
-  CHECK(H.get().value() == expected_H);
+  CHECK(H.expression().value() == expected_H);
   CHECK(H.value().toDense() == expected_H);
 }
 
@@ -935,7 +935,7 @@ TEMPLATE_TEST_CASE("Hessian - Edge pushing (Petro) figure 1", "[Hessian]",
   T mixed_margin = T(8) * ε * (T(2) * p / u);
 
   for (const Eigen::Matrix2<T>& H_value :
-       {Eigen::Matrix2<T>{H.get().value()},
+       {Eigen::Matrix2<T>{H.expression().value()},
         Eigen::Matrix2<T>{H.value().toDense()}}) {
     CHECK_THAT(H_value(0, 0), WithinRel(-p / (x0 * x0), T(8) * ε));
     CHECK_THAT(H_value(0, 1), WithinAbs(T(0), mixed_margin));

@@ -97,13 +97,13 @@ class Jacobian {
     }
   }
 
-  /// Returns the Jacobian as a RealMatrix.
+  /// Returns the Jacobian as an autodiff expression.
   ///
-  /// This is useful when constructing optimization problems with derivatives in
-  /// them.
+  /// Use it to build costs and constraints that contain derivatives. To get
+  /// numbers, use value() instead.
   ///
-  /// @return The Jacobian as a RealMatrix.
-  RealMatrix<Scalar> get() const {
+  /// @return The Jacobian.
+  RealMatrix<Scalar> expression() const {
     RealMatrix<Scalar> result{detail::empty, m_expressions.rows(),
                               m_wrt.rows()};
 
