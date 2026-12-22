@@ -20,7 +20,7 @@
 #include <gch/small_vector.hpp>
 
 #include "sleipnir/autodiff/complex.hpp"
-#include "sleipnir/autodiff/expression.hpp"
+#include "sleipnir/autodiff/detail/expression.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/gradient.hpp"
 #include "sleipnir/autodiff/hessian.hpp"
@@ -40,6 +40,8 @@
 #include "sleipnir/autodiff/similarity3.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
 #include "sleipnir/optimization/solver/control_flow.hpp"
+#include "sleipnir/optimization/solver/detail/bounds.hpp"
+#include "sleipnir/optimization/solver/detail/time_trace.hpp"
 #include "sleipnir/optimization/solver/exit_status.hpp"
 #include "sleipnir/optimization/solver/ipm.hpp"
 #include "sleipnir/optimization/solver/ipm_matrix_callbacks.hpp"
@@ -47,18 +49,16 @@
 #include "sleipnir/optimization/solver/newton.hpp"
 #include "sleipnir/optimization/solver/newton_matrix_callbacks.hpp"
 #include "sleipnir/optimization/solver/options.hpp"
+#include "sleipnir/optimization/solver/problem_scaling.hpp"
+#include "sleipnir/optimization/solver/product_manifold.hpp"
 #include "sleipnir/optimization/solver/sqp.hpp"
 #include "sleipnir/optimization/solver/sqp_matrix_callbacks.hpp"
-#include "sleipnir/optimization/solver/util/bounds.hpp"
-#include "sleipnir/optimization/solver/util/problem_scaling.hpp"
-#include "sleipnir/optimization/solver/util/product_manifold.hpp"
-#include "sleipnir/optimization/solver/util/time_trace.hpp"
-#include "sleipnir/util/empty.hpp"
-#include "sleipnir/util/print.hpp"
-#include "sleipnir/util/print_diagnostics.hpp"
-#include "sleipnir/util/spy.hpp"
+#include "sleipnir/util/detail/empty.hpp"
+#include "sleipnir/util/detail/print.hpp"
+#include "sleipnir/util/detail/print_diagnostics.hpp"
+#include "sleipnir/util/detail/spy.hpp"
+#include "sleipnir/util/detail/time_tracer.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
-#include "sleipnir/util/time_tracer.hpp"
 
 namespace slp {
 
@@ -743,7 +743,7 @@ class Problem {
         equality_constraint_type() <= ExpressionType::PARAMETER &&
         inequality_constraint_type() <= ExpressionType::PARAMETER) {
       if (options.diagnostics) {
-        slp::println("\nInvoking no-op solver\n");
+        detail::println("\nInvoking no-op solver\n");
       }
 
       RealVector<Scalar>{m_decision_variables}.set_value(x);
@@ -754,26 +754,26 @@ class Problem {
     ExitStatus status;
     if (m_equality_constraints.empty() && m_inequality_constraints.empty()) {
       if (options.diagnostics) {
-        slp::println("\nInvoking Newton solver\n");
+        detail::println("\nInvoking Newton solver\n");
       }
 
       status = solve_newton(options, spy, x);
     } else if (m_inequality_constraints.empty()) {
       if (options.diagnostics) {
-        slp::println("\nInvoking SQP solver\n");
+        detail::println("\nInvoking SQP solver\n");
       }
 
       status = solve_sqp(options, spy, x);
     } else {
       if (options.diagnostics) {
-        slp::println("\nInvoking IPM solver\n");
+        detail::println("\nInvoking IPM solver\n");
       }
 
       status = solve_ipm(options, spy, x);
     }
 
     if (options.diagnostics) {
-      slp::println("\nExit: {}", status);
+      detail::println("\nExit: {}", status);
     }
 
     // Assign the solution to the original Real instances
@@ -870,6 +870,7 @@ class Problem {
                           [[maybe_unused]] bool spy, DenseVector& x) {
     using SparseMatrix = Eigen::SparseMatrix<Scalar>;
     using SparseVector = Eigen::SparseVector<Scalar>;
+    using namespace detail;
     using enum SetupTimeTracerID;
 
     RealVector<Scalar> x_ad{m_decision_variables};
@@ -950,6 +951,7 @@ class Problem {
                        [[maybe_unused]] bool spy, DenseVector& x) {
     using SparseMatrix = Eigen::SparseMatrix<Scalar>;
     using SparseVector = Eigen::SparseVector<Scalar>;
+    using namespace detail;
     using enum SetupTimeTracerID;
 
     RealVector<Scalar> x_ad{m_decision_variables};
@@ -1067,6 +1069,7 @@ class Problem {
                        [[maybe_unused]] bool spy, DenseVector& x) {
     using SparseMatrix = Eigen::SparseMatrix<Scalar>;
     using SparseVector = Eigen::SparseVector<Scalar>;
+    using namespace detail;
     using enum SetupTimeTracerID;
 
     RealVector<Scalar> x_ad{m_decision_variables};
@@ -1236,17 +1239,17 @@ class Problem {
 
   void print_exit_conditions(const Options<Scalar>& options) {
     // Print possible exit conditions
-    slp::println("User-configured exit conditions:");
-    slp::println("  ↳ error below {}", options.tolerance);
+    detail::println("User-configured exit conditions:");
+    detail::println("  ↳ error below {}", options.tolerance);
     if (!m_iteration_callbacks.empty() ||
         !m_persistent_iteration_callbacks.empty()) {
-      slp::println("  ↳ iteration callback requested stop");
+      detail::println("  ↳ iteration callback requested stop");
     }
     if (std::isfinite(options.max_iterations)) {
-      slp::println("  ↳ executed {} iterations", options.max_iterations);
+      detail::println("  ↳ executed {} iterations", options.max_iterations);
     }
     if (std::isfinite(options.timeout.count())) {
-      slp::println("  ↳ {} elapsed", options.timeout);
+      detail::println("  ↳ {} elapsed", options.timeout);
     }
   }
 
@@ -1255,18 +1258,18 @@ class Problem {
                                "linear", "quadratic", "nonlinear"};
 
     // Print problem structure
-    slp::println("\nProblem structure:");
-    slp::println("  ↳ {} cost function",
-                 types[std::to_underlying(cost_function_type())]);
-    slp::println("  ↳ {} equality constraints",
-                 types[std::to_underlying(equality_constraint_type())]);
-    slp::println("  ↳ {} inequality constraints",
-                 types[std::to_underlying(inequality_constraint_type())]);
+    detail::println("\nProblem structure:");
+    detail::println("  ↳ {} cost function",
+                    types[std::to_underlying(cost_function_type())]);
+    detail::println("  ↳ {} equality constraints",
+                    types[std::to_underlying(equality_constraint_type())]);
+    detail::println("  ↳ {} inequality constraints",
+                    types[std::to_underlying(inequality_constraint_type())]);
 
     if (m_decision_variables.size() == 1) {
-      slp::print("\n1 decision variable\n");
+      detail::print("\n1 decision variable\n");
     } else {
-      slp::print("\n{} decision variables\n", m_decision_variables.size());
+      detail::print("\n{} decision variables\n", m_decision_variables.size());
     }
 
     auto print_constraint_types =
@@ -1279,23 +1282,23 @@ class Problem {
                    counts, std::array{"empty", "constant", "parameter",
                                       "linear", "quadratic", "nonlinear"})) {
             if (count > 0) {
-              slp::println("  ↳ {} {}", count, name);
+              detail::println("  ↳ {} {}", count, name);
             }
           }
         };
 
     // Print constraint types
     if (m_equality_constraints.size() == 1) {
-      slp::println("1 equality constraint");
+      detail::println("1 equality constraint");
     } else {
-      slp::println("{} equality constraints", m_equality_constraints.size());
+      detail::println("{} equality constraints", m_equality_constraints.size());
     }
     print_constraint_types(m_equality_constraints);
     if (m_inequality_constraints.size() == 1) {
-      slp::println("1 inequality constraint");
+      detail::println("1 inequality constraint");
     } else {
-      slp::println("{} inequality constraints",
-                   m_inequality_constraints.size());
+      detail::println("{} inequality constraints",
+                      m_inequality_constraints.size());
     }
     print_constraint_types(m_inequality_constraints);
   }

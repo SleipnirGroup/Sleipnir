@@ -9,12 +9,12 @@
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
+#include "sleipnir/autodiff/detail/trig_series.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/rotation3.hpp"
 #include "sleipnir/autodiff/similarity_twist3.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
-#include "sleipnir/autodiff/trig_series.hpp"
 #include "sleipnir/util/assert.hpp"
 
 namespace slp {
@@ -34,7 +34,7 @@ namespace slp {
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Similarity3 : public SleipnirBase {
+class Similarity3 : public detail::SleipnirBase {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;

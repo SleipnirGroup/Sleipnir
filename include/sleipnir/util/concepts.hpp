@@ -8,7 +8,7 @@
 
 #include <Eigen/Core>
 
-#include "sleipnir/autodiff/sleipnir_base.hpp"
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 
 namespace slp {
 
@@ -78,7 +78,7 @@ concept ComplexLike = detail::is_complex<std::decay_t<T>>;
 ///
 /// @tparam T The type.
 template <typename T>
-concept SleipnirType = std::derived_from<std::decay_t<T>, SleipnirBase>;
+concept SleipnirType = std::derived_from<std::decay_t<T>, detail::SleipnirBase>;
 
 /// Whether T is a matrix: a type with rows() and cols() member functions.
 ///

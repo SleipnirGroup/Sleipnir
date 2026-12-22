@@ -12,16 +12,16 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/manifold/manifold_point.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
-#include "sleipnir/util/empty.hpp"
+#include "sleipnir/util/detail/empty.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
 
@@ -99,7 +99,7 @@ class Rotation3;
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class UnitVector : public SleipnirBase {
+class UnitVector : public detail::SleipnirBase {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;

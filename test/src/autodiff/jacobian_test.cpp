@@ -7,16 +7,16 @@
 #include <catch2/catch_test_macros.hpp>
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
-#include <sleipnir/util/pool.hpp>
-#include <sleipnir/util/scope_exit.hpp>
+#include <sleipnir/util/detail/pool.hpp>
+#include <sleipnir/util/detail/scope_exit.hpp>
 
 #include "scalar_types.hpp"
 
 TEMPLATE_TEST_CASE("Jacobian - y = x", "[Jacobian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{3};
   for (int i = 0; i < 3; ++i) {
@@ -40,8 +40,8 @@ TEMPLATE_TEST_CASE("Jacobian - y = x", "[Jacobian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Jacobian - y = 3x", "[Jacobian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{3};
   for (int i = 0; i < 3; ++i) {
@@ -65,8 +65,8 @@ TEMPLATE_TEST_CASE("Jacobian - y = 3x", "[Jacobian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Jacobian - Products", "[Jacobian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{3};
   for (int i = 0; i < 3; ++i) {
@@ -99,8 +99,8 @@ TEMPLATE_TEST_CASE("Jacobian - Products", "[Jacobian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Jacobian - Nested products", "[Jacobian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{1};
   x[0].set_value(T(3));
@@ -178,8 +178,8 @@ TEMPLATE_TEST_CASE("Jacobian - Nested products", "[Jacobian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Jacobian - Non-square", "[Jacobian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{3};
   for (int i = 0; i < 3; ++i) {
@@ -209,8 +209,8 @@ TEMPLATE_TEST_CASE("Jacobian - Non-square", "[Jacobian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Jacobian - Real reuse", "[Jacobian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{2};
   for (int i = 0; i < 2; ++i) {

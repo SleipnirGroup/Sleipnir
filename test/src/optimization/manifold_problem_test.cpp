@@ -33,7 +33,7 @@
 #include <sleipnir/optimization/solver/control_flow.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
-#include <sleipnir/optimization/solver/util/product_manifold.hpp>
+#include <sleipnir/optimization/solver/product_manifold.hpp>
 
 #include "catch_matchers.hpp"
 #include "catch_string_converters.hpp"

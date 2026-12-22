@@ -7,7 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/manifold/so2_manifold.hpp>
-#include <sleipnir/optimization/solver/util/product_manifold.hpp>
+#include <sleipnir/optimization/solver/product_manifold.hpp>
 
 #include "catch_matchers.hpp"
 #include "retraction_taylor_order.hpp"

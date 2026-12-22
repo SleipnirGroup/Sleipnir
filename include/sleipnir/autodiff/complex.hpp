@@ -12,10 +12,10 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/util/concepts.hpp"
 
 namespace slp {
@@ -25,7 +25,7 @@ namespace slp {
 /// @tparam Scalar_ Scalar type. std::complex is only specified for
 ///     floating-point types.
 template <std::floating_point Scalar_>
-class Complex : public SleipnirBase {
+class Complex : public detail::SleipnirBase {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;

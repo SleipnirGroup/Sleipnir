@@ -17,7 +17,7 @@
 #include "sleipnir/optimization/problem.hpp"
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
-#include "sleipnir/util/empty.hpp"
+#include "sleipnir/util/detail/empty.hpp"
 #include "sleipnir/util/function_ref.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
 

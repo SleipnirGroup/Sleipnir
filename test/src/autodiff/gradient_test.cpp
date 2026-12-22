@@ -11,8 +11,8 @@
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/util/pool.hpp>
-#include <sleipnir/util/scope_exit.hpp>
+#include <sleipnir/util/detail/pool.hpp>
+#include <sleipnir/util/detail/scope_exit.hpp>
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
@@ -20,8 +20,8 @@
 TEMPLATE_TEST_CASE("Gradient - Trivial case", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> a;
   a.set_value(T(10));
@@ -38,8 +38,8 @@ TEMPLATE_TEST_CASE("Gradient - Trivial case", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - Unary plus", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> a;
   a.set_value(T(10));
@@ -52,8 +52,8 @@ TEMPLATE_TEST_CASE("Gradient - Unary plus", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - Unary minus", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> a;
   a.set_value(T(10));
@@ -67,8 +67,8 @@ TEMPLATE_TEST_CASE("Gradient - Identical variables", "[Gradient]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> a;
   a.set_value(T(10));
@@ -85,8 +85,8 @@ TEMPLATE_TEST_CASE("Gradient - Identical variables", "[Gradient]",
 TEMPLATE_TEST_CASE("Gradient - Elementary", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> a;
   a.set_value(T(1));
@@ -121,8 +121,8 @@ TEMPLATE_TEST_CASE("Gradient - Elementary", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - Comparison", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(10));
@@ -194,8 +194,8 @@ TEMPLATE_TEST_CASE("Gradient - Trigonometry", "[Gradient]", SCALAR_TYPES) {
   using std::sqrt;
   using std::tan;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(0.5));
@@ -249,8 +249,8 @@ TEMPLATE_TEST_CASE("Gradient - Hyperbolic", "[Gradient]", SCALAR_TYPES) {
   using std::sinh;
   using std::tanh;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(1));
@@ -283,8 +283,8 @@ TEMPLATE_TEST_CASE("Gradient - Exponential", "[Gradient]", SCALAR_TYPES) {
   using std::log;
   using std::log10;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(1));
@@ -318,8 +318,8 @@ TEMPLATE_TEST_CASE("Gradient - Power", "[Gradient]", SCALAR_TYPES) {
   using std::pow;
   using std::sqrt;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(1));
@@ -423,8 +423,8 @@ TEMPLATE_TEST_CASE("Gradient - abs()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
   using std::abs;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   auto g = slp::Gradient(slp::abs(x), x);
@@ -467,8 +467,8 @@ TEMPLATE_TEST_CASE("Gradient - atan2()", "[Gradient]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   slp::Real<T> y;
@@ -573,8 +573,8 @@ TEMPLATE_TEST_CASE("Gradient - hypot()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
   using std::hypot;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   slp::Real<T> y;
@@ -671,8 +671,8 @@ TEMPLATE_TEST_CASE("Gradient - hypot()", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - if_else()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(2));
@@ -711,8 +711,8 @@ TEMPLATE_TEST_CASE("Gradient - if_else()", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - max()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(2));
@@ -742,8 +742,8 @@ TEMPLATE_TEST_CASE("Gradient - max()", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - min()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
   x.set_value(T(2));
@@ -773,8 +773,8 @@ TEMPLATE_TEST_CASE("Gradient - min()", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - clamp()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // [x, lo, hi]
   slp::RealVector<T> input{3};
@@ -814,8 +814,8 @@ TEMPLATE_TEST_CASE("Gradient - Miscellaneous", "[Gradient]", SCALAR_TYPES) {
   using std::erf;
   using std::exp;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> x;
 
@@ -841,8 +841,8 @@ TEMPLATE_TEST_CASE("Gradient - Miscellaneous", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - Real reuse", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> a;
   a.set_value(T(10));
@@ -865,8 +865,8 @@ TEMPLATE_TEST_CASE("Gradient - Real reuse", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - sign()", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   auto sign = [](T x) {
     if (x < T(0)) {
@@ -908,8 +908,8 @@ TEMPLATE_TEST_CASE("Gradient - sign()", "[Gradient]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Gradient - Non-scalar", "[Gradient]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{3};
   x[0].set_value(T(1));

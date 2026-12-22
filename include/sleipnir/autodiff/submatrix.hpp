@@ -11,12 +11,12 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/slice.hpp"
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
-#include "sleipnir/util/empty.hpp"
+#include "sleipnir/util/detail/empty.hpp"
 
 namespace slp {
 
@@ -61,7 +61,7 @@ using entry_t = decltype(entry(std::declval<const T&>(), 0, 0));
 /// @tparam Cols Number of columns at compile time: 1 or Dynamic.
 template <typename Mat, int Rows = Dynamic, int Cols = Dynamic>
   requires(Rows == 1 || Rows == Dynamic) && (Cols == 1 || Cols == Dynamic)
-class Submatrix : public SleipnirBase {
+class Submatrix : public detail::SleipnirBase {
  public:
   /// Element type alias.
   using Element = typename Mat::Element;

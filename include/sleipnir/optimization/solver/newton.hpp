@@ -14,19 +14,19 @@
 #include <Eigen/SparseCore>
 
 #include "sleipnir/optimization/solver/control_flow.hpp"
+#include "sleipnir/optimization/solver/detail/all_finite.hpp"
+#include "sleipnir/optimization/solver/detail/filter.hpp"
+#include "sleipnir/optimization/solver/detail/kkt_error.hpp"
+#include "sleipnir/optimization/solver/detail/kkt_system.hpp"
+#include "sleipnir/optimization/solver/detail/time_trace.hpp"
 #include "sleipnir/optimization/solver/exit_status.hpp"
 #include "sleipnir/optimization/solver/iteration_info.hpp"
 #include "sleipnir/optimization/solver/newton_matrix_callbacks.hpp"
 #include "sleipnir/optimization/solver/options.hpp"
-#include "sleipnir/optimization/solver/util/all_finite.hpp"
-#include "sleipnir/optimization/solver/util/filter.hpp"
-#include "sleipnir/optimization/solver/util/kkt_error.hpp"
-#include "sleipnir/optimization/solver/util/kkt_system.hpp"
-#include "sleipnir/optimization/solver/util/time_trace.hpp"
 #include "sleipnir/util/assert.hpp"
-#include "sleipnir/util/print_diagnostics.hpp"
+#include "sleipnir/util/detail/print_diagnostics.hpp"
+#include "sleipnir/util/detail/time_tracer.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
-#include "sleipnir/util/time_tracer.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
 
@@ -65,6 +65,7 @@ ExitStatus newton(
 
   const auto solve_start_time = std::chrono::steady_clock::now();
 
+  using namespace detail;
   using enum SolveTimeTracerID;
 
   int iterations = 0;

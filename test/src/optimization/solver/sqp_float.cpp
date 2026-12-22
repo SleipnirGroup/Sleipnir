@@ -6,11 +6,11 @@
 #include <Eigen/Core>
 #include <sleipnir/optimization/solver/control_flow.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
+#include <sleipnir/optimization/solver/iterates.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
 #include <sleipnir/optimization/solver/options.hpp>
 #include <sleipnir/optimization/solver/sqp.hpp>  // IWYU pragma: keep
 #include <sleipnir/optimization/solver/sqp_matrix_callbacks.hpp>
-#include <sleipnir/optimization/solver/util/iterates.hpp>
 
 template slp::ExitStatus slp::sqp(
     const SQPMatrixCallbacks<float>& matrix_callbacks,

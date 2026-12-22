@@ -5,10 +5,10 @@
 #include <type_traits>
 #include <utility>
 
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/slice.hpp"
 #include "sleipnir/autodiff/submatrix.hpp"
 #include "sleipnir/util/assert.hpp"
@@ -32,7 +32,7 @@ class Pose2;
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Twist2 : public SleipnirBase {
+class Twist2 : public detail::SleipnirBase {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;
