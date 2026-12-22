@@ -37,10 +37,11 @@ void bind_similarity_twist3(nb::class_<SimilarityTwist3<double>>& cls) {
   // Python can't enforce const references, so the parts are returned by value.
   // They're handles to the same expressions.
   cls.def(
-      "linear", [](const T& self) { return RealMatrix{self.linear()}; },
+      "linear", [](const T& self) { return RealMatrix<double>{self.linear()}; },
       DOC(slp, SimilarityTwist3, linear));
   cls.def(
-      "angular", [](const T& self) { return RealMatrix{self.angular()}; },
+      "angular",
+      [](const T& self) { return RealMatrix<double>{self.angular()}; },
       DOC(slp, SimilarityTwist3, angular));
 
   cls.def(

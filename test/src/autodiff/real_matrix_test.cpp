@@ -1214,4 +1214,29 @@ TEMPLATE_TEST_CASE("RealMatrix - Deduction", "[RealMatrix]", SCALAR_TYPES) {
   static_assert(
       std::same_as<decltype(slp::Matrix{Eigen::Vector2<T>{}.asDiagonal()}),
                    slp::RealMatrix<T>>);
+
+  // Eigen vectors deduce vectors
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::Vector2<T>{}}),
+                             slp::RealVector<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::VectorX<T>{}}),
+                             slp::RealVector<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::Vector2<T>::Zero()}),
+                             slp::RealVector<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::RowVector2<T>{}}),
+                             slp::RealRowVector<T>>);
+  static_assert(std::same_as<decltype(slp::RealVector{Eigen::Vector2<T>{}}),
+                             slp::RealVector<T>>);
+  static_assert(
+      std::same_as<decltype(slp::RealRowVector{Eigen::RowVector2<T>{}}),
+                   slp::RealRowVector<T>>);
+
+  // RealMatrix deduces the same shapes as Matrix
+  static_assert(std::same_as<decltype(slp::RealMatrix{Eigen::Matrix2<T>{}}),
+                             slp::RealMatrix<T>>);
+  static_assert(std::same_as<decltype(slp::RealMatrix{Eigen::Vector2<T>{}}),
+                             slp::RealVector<T>>);
+  static_assert(std::same_as<decltype(slp::RealMatrix{Eigen::RowVector2<T>{}}),
+                             slp::RealRowVector<T>>);
+  static_assert(std::same_as<decltype(slp::RealMatrix{slp::RealVector<T>{}}),
+                             slp::RealVector<T>>);
 }
