@@ -11,6 +11,7 @@
 #include <utility>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/submatrix.hpp>
@@ -52,7 +53,8 @@ decltype(auto) operand(T&& value) {
 
 }  // namespace
 
-void bind_unit_vector(nb::module_& autodiff, nb::class_<UV>& cls) {
+void bind_unit_vector(nb::module_& autodiff,
+                      nb::class_<UV, ManifoldPoint<double>>& cls) {
   using namespace nb::literals;
 
   cls.def(

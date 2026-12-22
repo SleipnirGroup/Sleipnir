@@ -21,9 +21,8 @@ TEMPLATE_TEST_CASE("Manifold - SO(2) retraction is a rotation", "[Manifold]",
   // the rotation by 0.8 rad
   using std::cos;
   using std::sin;
-  constexpr slp::SO2Manifold<T> so2;
   slp::ProductManifold<T> manifold;
-  manifold.append(so2);
+  manifold.append(slp::SO2Manifold<T>{});
   Eigen::VectorX<T> z{{cos(T(0.3)), sin(T(0.3))}};
   Eigen::VectorX<T> p{{T(1)}};
 

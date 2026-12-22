@@ -12,6 +12,7 @@
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/manifold/manifold.hpp>
 #include <sleipnir/autodiff/manifold/manifold_point.hpp>
+#include <sleipnir/autodiff/manifold/manifold_variable.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
@@ -68,18 +69,22 @@ NB_MODULE(_sleipnir, m) {
                                                    DOC(slp, Matrix)};
   nb::class_<Submatrix<ComplexMatrix<double>>> complex_submatrix{
       autodiff, "ComplexSubmatrix", DOC(slp, Submatrix)};
-  nb::class_<UnitVector<double>> unit_vector{autodiff, "UnitVector",
-                                             DOC(slp, UnitVector)};
-  nb::class_<Rotation2<double>> rotation2{autodiff, "Rotation2",
-                                          DOC(slp, Rotation2)};
-  nb::class_<Rotation3<double>> rotation3{autodiff, "Rotation3",
-                                          DOC(slp, Rotation3)};
-  nb::class_<Pose2<double>> pose2{autodiff, "Pose2", DOC(slp, Pose2)};
-  nb::class_<Pose3<double>> pose3{autodiff, "Pose3", DOC(slp, Pose3)};
-  nb::class_<Similarity2<double>> similarity2{autodiff, "Similarity2",
-                                              DOC(slp, Similarity2)};
-  nb::class_<Similarity3<double>> similarity3{autodiff, "Similarity3",
-                                              DOC(slp, Similarity3)};
+  nb::class_<ManifoldPoint<double>> manifold_point{autodiff, "ManifoldPoint",
+                                                   DOC(slp, ManifoldPoint)};
+  nb::class_<UnitVector<double>, ManifoldPoint<double>> unit_vector{
+      autodiff, "UnitVector", DOC(slp, UnitVector)};
+  nb::class_<Rotation2<double>, ManifoldPoint<double>> rotation2{
+      autodiff, "Rotation2", DOC(slp, Rotation2)};
+  nb::class_<Rotation3<double>, ManifoldPoint<double>> rotation3{
+      autodiff, "Rotation3", DOC(slp, Rotation3)};
+  nb::class_<Pose2<double>, ManifoldPoint<double>> pose2{autodiff, "Pose2",
+                                                         DOC(slp, Pose2)};
+  nb::class_<Pose3<double>, ManifoldPoint<double>> pose3{autodiff, "Pose3",
+                                                         DOC(slp, Pose3)};
+  nb::class_<Similarity2<double>, ManifoldPoint<double>> similarity2{
+      autodiff, "Similarity2", DOC(slp, Similarity2)};
+  nb::class_<Similarity3<double>, ManifoldPoint<double>> similarity3{
+      autodiff, "Similarity3", DOC(slp, Similarity3)};
   nb::class_<Twist2<double>> twist2{autodiff, "Twist2", DOC(slp, Twist2)};
   nb::class_<Twist3<double>> twist3{autodiff, "Twist3", DOC(slp, Twist3)};
   nb::class_<SimilarityTwist2<double>> similarity_twist2{
@@ -127,28 +132,14 @@ NB_MODULE(_sleipnir, m) {
   nb::class_<IterationInfo<double>> iteration_info{
       optimization, "IterationInfo", DOC(slp, IterationInfo)};
 
-  nb::class_<Manifold<double>, PyManifold> manifold{
-      autodiff, "Manifold",
-      R"doc(Base class for manifolds that decision variables can lie on.
+  nb::class_<Manifold<double>, PyManifold> manifold{autodiff, "Manifold",
+                                                    DOC(slp, Manifold)};
+  nb::class_<ManifoldVariable<PyManifoldRef>, ManifoldPoint<double>>
+      manifold_variable{autodiff, "ManifoldVariable",
+                        DOC(slp, ManifoldVariable)};
 
-Derive from this class to define a manifold, then create decision
-variables on it with Problem.manifold_decision_variable().
-
-A subclass sets the class attribute point_type to the type of its
-decision variables and parameters, which Problem constructs as
-point_type(manifold, point) with a ManifoldPoint. Its constructor must
-set an initial value on the manifold with ManifoldPoint.set_value(),
-and its methods that set values must keep them on the manifold.
-
-A point x on the manifold is a rows × cols matrix, which the solver
-stores as rows·cols entries in row-major order. Steps p are tangent
-vectors with tangent_size(rows, cols) entries.
-)doc"};
-  nb::class_<ManifoldPoint<double>> manifold_point{autodiff, "ManifoldPoint",
-                                                   DOC(slp, ManifoldPoint)};
-
-  // The forward declaration in manifold_point.hpp sorts first, so it takes the
-  // first Problem docstring
+  // The forward declaration in manifold_variable.hpp sorts first, so it
+  // takes the first Problem docstring
   nb::class_<Problem<double>> problem{optimization, "Problem",
                                       DOC(slp, Problem, 2)};
 
@@ -170,6 +161,7 @@ vectors with tangent_size(rows, cols) entries.
   bind_complex(autodiff, complex);
   bind_complex_matrix(autodiff, complex_matrix);
   bind_complex_submatrix(autodiff, complex_submatrix);
+  bind_manifold_point(manifold_point);
   bind_unit_vector(autodiff, unit_vector);
   bind_rotation2(rotation2);
   bind_rotation3(rotation3);
@@ -200,7 +192,7 @@ vectors with tangent_size(rows, cols) entries.
   bind_iteration_info(iteration_info);
 
   bind_manifold(manifold);
-  bind_manifold_point(manifold_point);
+  bind_manifold_variable(manifold_variable);
   bind_problem(problem);
 
   bind_dynamics_type(dynamics_type);

@@ -611,6 +611,7 @@ if(SLEIPNIR_BUILD_PYTHON)
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/jacobian.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/manifold/manifold.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/manifold/manifold_point.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/manifold/manifold_variable.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/matrix.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/pose2.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/pose3.hpp

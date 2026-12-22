@@ -10,10 +10,10 @@
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 
-#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/detail/trig_series.hpp"
-#include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/manifold/manifold_point.hpp"
+#include "sleipnir/autodiff/manifold/manifold_variable.hpp"
+#include "sleipnir/autodiff/manifold/so3_manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
@@ -34,9 +34,11 @@ namespace slp {
 ///
 /// q and −q represent the same rotation.
 ///
+/// A rotation's tangent coordinates are a rotation vector in its own frame.
+///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Rotation3 : public detail::SleipnirBase {
+class Rotation3 : public ManifoldPoint<Scalar_> {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;
@@ -62,25 +64,15 @@ class Rotation3 : public detail::SleipnirBase {
   explicit Rotation3(const RealVector<Scalar>& rvec)
       : Rotation3{from_rotation_vector(rvec)} {}
 
-  /// Constructs a rotation of decision variables or parameters with an initial
-  /// value of the identity.
+  /// Constructs a rotation of decision variables or parameters.
   ///
-  /// @param manifold The rotation's manifold.
-  /// @param point The point on SO(3), as the quaternion's (w, x, y, z)
-  ///     components.
-  /// @pre point is 4x1.
-  Rotation3([[maybe_unused]]
-            const Manifold<Scalar>& manifold,
-            ManifoldPoint<Scalar> point)
-      : m_w{point.local_parameterization()[0]},
-        m_x{point.local_parameterization()[1]},
-        m_y{point.local_parameterization()[2]},
-        m_z{point.local_parameterization()[3]},
-        m_point{std::move(point)} {
-    slp_assert(m_point->rows() == 4 && m_point->cols() == 1);
-
-    set_value(Eigen::Quaternion<Scalar>::Identity());
-  }
+  /// @param variable The variable.
+  explicit Rotation3(ManifoldVariable<SO3Manifold<Scalar>> variable)
+      : m_w{variable.expression()[0]},
+        m_x{variable.expression()[1]},
+        m_y{variable.expression()[2]},
+        m_z{variable.expression()[3]},
+        m_variable{std::move(variable)} {}
 
   /// Returns the scalar component w.
   ///
@@ -115,19 +107,17 @@ class Rotation3 : public detail::SleipnirBase {
   /// @param q The value.
   /// @pre q has nonzero norm.
   void set_value(const Eigen::Quaternion<Scalar>& q) {
-    Scalar norm = q.norm();
-    slp_assert(norm > Scalar(0));
-
     Eigen::Vector4<Scalar> values{q.w(), q.x(), q.y(), q.z()};
-    values /= norm;
 
-    if (m_point) {
-      m_point->set_value(values);
+    if (m_variable) {
+      m_variable->set_value(values);
     } else {
-      m_w.set_value(values[0]);
-      m_x.set_value(values[1]);
-      m_y.set_value(values[2]);
-      m_z.set_value(values[3]);
+      Scalar norm = q.norm();
+      slp_assert(norm > Scalar(0));
+      m_w.set_value(values[0] / norm);
+      m_x.set_value(values[1] / norm);
+      m_y.set_value(values[2] / norm);
+      m_z.set_value(values[3] / norm);
     }
   }
 
@@ -191,6 +181,20 @@ class Rotation3 : public detail::SleipnirBase {
     return RealVector{{k * x}, {k * y}, {k * z}};
   }
 
+  RealVector<Scalar> tangent_displacement() const override {
+    // Twice the vector part of the quaternion relative to the current value
+    // matches the rotation vector to first order
+    const auto relative = relative_to(Rotation3{Rotation3{*this}.value()});
+    return RealVector<Scalar>{{Scalar(2) * relative.x()},
+                              {Scalar(2) * relative.y()},
+                              {Scalar(2) * relative.z()}};
+  }
+
+  RealVector<Scalar> tangent_variables() const override {
+    slp_assert(m_variable);
+    return m_variable->tangent_variables();
+  }
+
  private:
   // The Hamilton product of unit quaternions is unit-length, so it's wrapped
   // without normalizing
@@ -198,13 +202,16 @@ class Rotation3 : public detail::SleipnirBase {
   friend Rotation3<S> operator*(const Rotation3<S>& lhs,
                                 const Rotation3<S>& rhs);
 
+  // The components. If m_variable has a value, they're copies of its
+  // expressions. They're stored separately because constants and results of
+  // operations have components but no m_variable.
   Real<Scalar> m_w;
   Real<Scalar> m_x;
   Real<Scalar> m_y;
   Real<Scalar> m_z;
 
-  // A decision variable's manifold point, which sets its decision variables
-  std::optional<ManifoldPoint<Scalar>> m_point;
+  // The decision variable or parameter, if the rotation is one
+  std::optional<ManifoldVariable<SO3Manifold<Scalar>>> m_variable;
 
   Rotation3(Real<Scalar> w, Real<Scalar> x, Real<Scalar> y, Real<Scalar> z)
       : m_w{std::move(w)},

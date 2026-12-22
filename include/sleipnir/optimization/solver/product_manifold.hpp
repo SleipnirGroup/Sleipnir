@@ -43,6 +43,9 @@ class ProductManifold {
   /// Type alias for dense vector.
   using DenseVector = Eigen::VectorX<Scalar>;
 
+  /// Type alias for dense matrix.
+  using DenseMatrix = Eigen::MatrixX<Scalar>;
+
   /// Appends Euclidean decision variables.
   ///
   /// @param dimension The number of decision variables.
@@ -71,21 +74,12 @@ class ProductManifold {
   ///
   /// @tparam M The manifold's type.
   /// @param manifold The manifold. The product manifold stores a copy.
-  /// @param dimensions The rows, then the columns, of the point's matrix,
-  ///     omitting any the manifold fixes with ROWS or COLS.
-  /// @pre manifold.tangent_size(rows, cols) ≥ 1 for the point's rows and
-  ///     columns.
-  template <typename M, std::same_as<int>... Dimensions>
-    requires std::derived_from<std::remove_cvref_t<M>, Manifold<Scalar>> &&
-             (sizeof...(Dimensions) ==
-              detail::FREE_DIMENSIONS<std::remove_cvref_t<M>>)
-  void append(M&& manifold, Dimensions... dimensions) {
-    const auto [rows, cols] =
-        detail::point_shape<std::remove_cvref_t<M>>(dimensions...);
+  template <typename M>
+    requires std::derived_from<std::remove_cvref_t<M>, Manifold<Scalar>>
+  void append(M&& manifold) {
     const auto& segment = m_non_euclidean_segments.emplace_back(
         detail::polymorphic<Manifold<Scalar>>{std::forward<M>(manifold)},
-        m_ambient_dimension, m_tangent_dimension, rows, cols);
-    slp_assert(segment.tangent_size() >= 1);
+        m_ambient_dimension, m_tangent_dimension);
 
     m_ambient_dimension += segment.ambient_size();
     m_tangent_dimension += segment.tangent_size();
@@ -129,11 +123,12 @@ class ProductManifold {
           α * p.segment(run.tangent_offset, run.size);
     }
     for (const auto& segment : m_non_euclidean_segments) {
-      segment.type().retraction(
-          segment.rows(), segment.cols(),
-          x.segment(segment.ambient_offset(), segment.ambient_size()), α,
-          p.segment(segment.tangent_offset(), segment.tangent_size()),
-          result.segment(segment.ambient_offset(), segment.ambient_size()));
+      const DenseMatrix y = segment.type().retraction(
+          point(x, segment), α,
+          p.segment(segment.tangent_offset(), segment.tangent_size()));
+      slp_assert(y.rows() == segment.rows() && y.cols() == segment.cols());
+      result.segment(segment.ambient_offset(), segment.ambient_size()) =
+          y.reshaped();
     }
 
     return result;
@@ -159,11 +154,10 @@ class ProductManifold {
           x.segment(run.ambient_offset, run.size);
     }
     for (const auto& segment : m_non_euclidean_segments) {
-      segment.type().log(
-          segment.rows(), segment.cols(),
-          x.segment(segment.ambient_offset(), segment.ambient_size()),
-          y.segment(segment.ambient_offset(), segment.ambient_size()),
-          result.segment(segment.tangent_offset(), segment.tangent_size()));
+      const DenseVector p =
+          segment.type().log(point(x, segment), point(y, segment));
+      slp_assert(p.rows() == segment.tangent_size());
+      result.segment(segment.tangent_offset(), segment.tangent_size()) = p;
     }
     return result;
   }
@@ -191,6 +185,17 @@ class ProductManifold {
   int m_tangent_dimension = 0;
   gch::small_vector<EuclideanRun> m_euclidean_runs;
   gch::small_vector<NonEuclideanSegment<Scalar>> m_non_euclidean_segments;
+
+  /// Returns a view of a segment's point.
+  ///
+  /// @param x The point on the product manifold.
+  /// @param segment The segment.
+  /// @return A view of the segment's point.
+  static Eigen::Map<const DenseMatrix> point(
+      const DenseVector& x, const NonEuclideanSegment<Scalar>& segment) {
+    return {x.data() + segment.ambient_offset(), segment.rows(),
+            segment.cols()};
+  }
 };
 
 }  // namespace slp

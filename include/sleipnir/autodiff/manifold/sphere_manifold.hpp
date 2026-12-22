@@ -7,11 +7,11 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/manifold/detail/sphere_tangent_basis.hpp"
 #include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/slice.hpp"
-#include "sleipnir/autodiff/unit_vector.hpp"
 #include "sleipnir/util/assert.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
@@ -30,24 +30,24 @@ class SphereManifold final : public Manifold<Scalar> {
  public:
   using typename Manifold<Scalar>::DenseVector;
 
-  /// Type alias for dense matrix.
-  using DenseMatrix = Eigen::MatrixX<Scalar>;
+  using typename Manifold<Scalar>::DenseMatrix;
 
-  /// The type of decision variables and parameters on this manifold.
-  using Point = UnitVector<Scalar>;
+  /// Constructs a unit sphere whose variables have an initial value of
+  /// e₁ = [1, 0, …, 0]ᵀ.
+  ///
+  /// @param rows The dimension n of the space the sphere is in.
+  /// @pre rows ≥ 2.
+  explicit SphereManifold(int rows)
+      : Manifold<Scalar>{DenseVector::Unit(rows, 0), rows - 1} {}
 
-  /// The number of columns in a point's matrix.
-  static constexpr int COLS = 1;
-
-  int tangent_size(int rows, [[maybe_unused]] int cols) const override {
-    slp_assert(rows >= 2 && cols == COLS);
-    return rows - 1;
+  DenseMatrix projection(Eigen::Ref<const DenseMatrix> M) const override {
+    Scalar norm = M.norm();
+    slp_assert(norm > Scalar(0));
+    return M / norm;
   }
 
-  void retraction([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-                  Eigen::Ref<const DenseVector> x, Scalar α,
-                  Eigen::Ref<const DenseVector> p,
-                  Eigen::Ref<DenseVector> result) const override {
+  DenseMatrix retraction(Eigen::Ref<const DenseMatrix> x, Scalar α,
+                         Eigen::Ref<const DenseVector> p) const override {
     using std::cos;
     using std::sin;
     using std::sqrt;
@@ -68,12 +68,11 @@ class SphereManifold final : public Manifold<Scalar> {
     }
 
     // The result has unit norm, so normalization only removes rounding error
-    result = (cos(θ) * x + α * sinc * (tangent_basis(x) * p)).normalized();
+    return (cos(θ) * x + α * sinc * (tangent_basis(x.col(0)) * p)).normalized();
   }
 
-  void log([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-           Eigen::Ref<const DenseVector> x, Eigen::Ref<const DenseVector> y,
-           Eigen::Ref<DenseVector> result) const override {
+  DenseVector log(Eigen::Ref<const DenseMatrix> x,
+                  Eigen::Ref<const DenseMatrix> y) const override {
     using std::atan2;
     using std::sqrt;
 
@@ -82,8 +81,8 @@ class SphereManifold final : public Manifold<Scalar> {
     // that geodesic by the angle ‖p‖ when
     //
     //   p = θ/n Bᵀy
-    Scalar c = x.dot(y);
-    DenseVector Bᵀy = tangent_basis(x).transpose() * y;
+    Scalar c = x.col(0).dot(y.col(0));
+    DenseVector Bᵀy = tangent_basis(x.col(0)).transpose() * y;
     Scalar n = Bᵀy.norm();
 
     // θ/n = atan2(n, c)/n = 1/c (1 − n²/(3c²) + …), so the first two terms are
@@ -94,7 +93,7 @@ class SphereManifold final : public Manifold<Scalar> {
     } else {
       k = atan2(n, c) / n;
     }
-    result = k * Bᵀy;
+    return k * Bᵀy;
   }
 
   RealMatrix<Scalar> retraction_taylor(
@@ -128,34 +127,7 @@ class SphereManifold final : public Manifold<Scalar> {
   /// @param x The point on the unit sphere.
   /// @return The basis as the columns of a d × (d − 1) matrix.
   static DenseMatrix tangent_basis(Eigen::Ref<const DenseVector> x) {
-    using std::abs;
-
-    // Let v = x + sign(x₀)e₀, with sign(0) = 1, and P = I − vvᵀ/(1 + |x₀|).
-    // Since ‖x‖ = 1,
-    //
-    //   ‖v‖² = ‖x‖² + 2sign(x₀)x₀ + 1 = 2(1 + |x₀|)
-    //
-    // so P = I − 2vvᵀ/‖v‖² is a Householder reflection, which is symmetric and
-    // orthogonal. v₀ = x₀ + sign(x₀) = sign(x₀)(1 + |x₀|), so P's first column
-    // is
-    //
-    //   Pe₀ = e₀ − v v₀/(1 + |x₀|) = e₀ − sign(x₀)v = −sign(x₀)x
-    //
-    // P's columns are orthonormal, so its other d − 1 columns are orthonormal
-    // and orthogonal to x, and B = P[:, 1:d] is the basis.
-    int d = x.rows();
-
-    // v₀ = x₀ + sign(x₀) adds two numbers with the same sign, so it has no
-    // cancellation
-    Scalar sign = x[0] >= Scalar(0) ? Scalar(1) : Scalar(-1);
-    DenseVector v = x;
-    v[0] += sign;
-
-    // B = P[:, 1:d] = I[:, 1:d] − v v[1:d]ᵀ/(1 + |x₀|)
-    DenseMatrix B =
-        -v * v.segment(1, d - 1).transpose() / (Scalar(1) + abs(x[0]));
-    B.bottomRows(d - 1).diagonal().array() += Scalar(1);
-    return B;
+    return detail::sphere_tangent_basis<Scalar>(x);
   }
 };
 
