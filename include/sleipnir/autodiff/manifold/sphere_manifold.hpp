@@ -7,11 +7,11 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/slice.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
-#include "sleipnir/optimization/manifold/manifold.hpp"
 #include "sleipnir/util/assert.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.

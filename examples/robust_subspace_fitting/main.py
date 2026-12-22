@@ -17,14 +17,8 @@ from typing import override
 import numpy as np
 from numpy.typing import NDArray
 from scipy.linalg import expm
-from sleipnir.autodiff import Real, RealMatrix, RealSubmatrix
-from sleipnir.optimization import (
-    ExitStatus,
-    Manifold,
-    ManifoldPoint,
-    Problem,
-    cauchy_loss,
-)
+from sleipnir.autodiff import Manifold, ManifoldPoint, Real, RealMatrix, RealSubmatrix
+from sleipnir.optimization import ExitStatus, Problem, cauchy_loss
 
 
 class Subspace:

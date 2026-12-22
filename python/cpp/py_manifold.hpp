@@ -9,9 +9,9 @@
 #include <utility>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/manifold/manifold.hpp>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
-#include <sleipnir/optimization/manifold/manifold.hpp>
-#include <sleipnir/optimization/manifold/manifold_point.hpp>
 
 #include "real_vector_caster.hpp"  // IWYU pragma: keep
 

@@ -7,10 +7,10 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/rotation3.hpp"
-#include "sleipnir/optimization/manifold/manifold.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
 

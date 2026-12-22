@@ -10,7 +10,7 @@
 #include <Eigen/Core>
 #include <gch/small_vector.hpp>
 
-#include "sleipnir/optimization/manifold/manifold.hpp"
+#include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/optimization/solver/util/non_euclidean_segment.hpp"
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/polymorphic.hpp"

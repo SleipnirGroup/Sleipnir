@@ -4,8 +4,8 @@
 #include <nanobind/nanobind.h>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
-#include <sleipnir/optimization/manifold/manifold_point.hpp>
 
 #include "docstrings.hpp"
 
