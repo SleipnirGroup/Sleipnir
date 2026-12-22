@@ -15,11 +15,11 @@
 #include <Eigen/Core>
 #include <Eigen/LU>
 #include <Eigen/SVD>
+#include <sleipnir/autodiff/manifold/manifold.hpp>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/slice.hpp>
-#include <sleipnir/optimization/manifold/manifold.hpp>
-#include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>

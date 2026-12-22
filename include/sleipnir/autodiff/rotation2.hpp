@@ -9,12 +9,12 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/manifold/manifold.hpp"
+#include "sleipnir/autodiff/manifold/manifold_point.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
-#include "sleipnir/optimization/manifold/manifold.hpp"
-#include "sleipnir/optimization/manifold/manifold_point.hpp"
 #include "sleipnir/util/assert.hpp"
 
 namespace slp {

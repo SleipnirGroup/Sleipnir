@@ -609,6 +609,8 @@ if(SLEIPNIR_BUILD_PYTHON)
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/gradient.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/hessian.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/jacobian.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/manifold/manifold.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/manifold/manifold_point.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/matrix.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/pose2.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/pose3.hpp
@@ -623,8 +625,6 @@ if(SLEIPNIR_BUILD_PYTHON)
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/twist2.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/twist3.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/autodiff/unit_vector.hpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/manifold/manifold.hpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/manifold/manifold_point.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/ocp.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/ocp/dynamics_type.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/include/sleipnir/optimization/ocp/timestep_method.hpp

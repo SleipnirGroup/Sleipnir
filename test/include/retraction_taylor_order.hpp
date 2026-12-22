@@ -7,8 +7,8 @@
 #include <limits>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/manifold/manifold.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
-#include <sleipnir/optimization/manifold/manifold.hpp>
 
 /// Returns the order of the error between a manifold's retraction and its
 /// retraction_taylor() at a point.

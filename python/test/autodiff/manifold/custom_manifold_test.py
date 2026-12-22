@@ -3,14 +3,8 @@ from typing import override
 
 import numpy as np
 import numpy.typing as npt
-from sleipnir.autodiff import ExpressionType, Real, RealMatrix
-from sleipnir.optimization import (
-    ExitStatus,
-    IterationInfo,
-    Manifold,
-    ManifoldPoint,
-    Problem,
-)
+from sleipnir.autodiff import ExpressionType, Manifold, ManifoldPoint, Real, RealMatrix
+from sleipnir.optimization import ExitStatus, IterationInfo, Problem
 from tolerance import rounding_tolerance, solution_tolerance
 
 

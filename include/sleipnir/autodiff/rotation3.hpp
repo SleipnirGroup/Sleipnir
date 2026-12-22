@@ -10,13 +10,13 @@
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 
+#include "sleipnir/autodiff/manifold/manifold.hpp"
+#include "sleipnir/autodiff/manifold/manifold_point.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/trig_series.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
-#include "sleipnir/optimization/manifold/manifold.hpp"
-#include "sleipnir/optimization/manifold/manifold_point.hpp"
 #include "sleipnir/util/assert.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.

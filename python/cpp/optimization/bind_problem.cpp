@@ -14,6 +14,7 @@
 #include <string_view>
 #include <utility>
 
+#include <sleipnir/autodiff/manifold/manifold.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
@@ -23,7 +24,6 @@
 #include <sleipnir/autodiff/similarity2.hpp>
 #include <sleipnir/autodiff/similarity3.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
-#include <sleipnir/optimization/manifold/manifold.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
 #include <sleipnir/optimization/solver/options.hpp>
@@ -192,7 +192,8 @@ void bind_problem(nb::class_<Problem<double>>& cls) {
                 .point);
       },
       "manifold"_a, "rows"_a, "cols"_a,
-      nb::sig("def manifold_decision_variable(self, manifold: Manifold, "
+      nb::sig("def manifold_decision_variable(self, manifold: "
+              "sleipnir._sleipnir.autodiff.Manifold, "
               "rows: int, cols: int) -> typing.Any"),
       R"doc(Creates a decision variable on a manifold in the optimization problem.
 
@@ -253,7 +254,8 @@ Precondition:
             self.manifold_parameter(PyManifoldRef{manifold}, rows, cols).point);
       },
       "manifold"_a, "rows"_a, "cols"_a,
-      nb::sig("def manifold_parameter(self, manifold: Manifold, rows: int, "
+      nb::sig("def manifold_parameter(self, manifold: "
+              "sleipnir._sleipnir.autodiff.Manifold, rows: int, "
               "cols: int) -> typing.Any"),
       R"doc(Creates a parameter on a manifold in the optimization problem.
 

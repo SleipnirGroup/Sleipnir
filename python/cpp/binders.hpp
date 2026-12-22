@@ -9,6 +9,8 @@
 #include <sleipnir/autodiff/gradient.hpp>
 #include <sleipnir/autodiff/hessian.hpp>
 #include <sleipnir/autodiff/jacobian.hpp>
+#include <sleipnir/autodiff/manifold/manifold.hpp>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
@@ -23,8 +25,6 @@
 #include <sleipnir/autodiff/twist2.hpp>
 #include <sleipnir/autodiff/twist3.hpp>
 #include <sleipnir/autodiff/unit_vector.hpp>
-#include <sleipnir/optimization/manifold/manifold.hpp>
-#include <sleipnir/optimization/manifold/manifold_point.hpp>
 #include <sleipnir/optimization/ocp.hpp>
 #include <sleipnir/optimization/ocp/dynamics_type.hpp>
 #include <sleipnir/optimization/ocp/timestep_method.hpp>

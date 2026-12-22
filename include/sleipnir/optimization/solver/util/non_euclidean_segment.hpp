@@ -4,7 +4,7 @@
 
 #include <utility>
 
-#include "sleipnir/optimization/manifold/manifold.hpp"
+#include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/util/polymorphic.hpp"
 
 namespace slp {
