@@ -16,6 +16,7 @@
 // as the initial guess (a two-step version of graduated non-convexity; Yang et
 // al., "Graduated Non-Convexity for Robust Spatial Perception", RA-L 2020).
 
+#include <array>
 #include <numbers>
 #include <print>
 #include <ranges>
@@ -25,6 +26,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/estimation/robust_loss.hpp>
@@ -41,40 +43,51 @@ enum class Loss {
   GEMAN_MCCLURE
 };
 
-/// Finds the robot pose that minimizes the sum of a loss function of the
-/// corners' squared reprojection errors, starting from the given initial guess.
+/// Projects a tag corner onto the camera's image.
 ///
-/// @param field2points The corners in field space.
-/// @param point_observations The pixel locations the corners were seen at.
-/// @param loss The loss function.
-/// @param initial_field2robot The initial guess of the robot pose.
-/// @return The robot pose.
-/// @throws std::runtime_error if the solver failed.
-slp::Pose3<double> solve(
-    const std::vector<Eigen::Vector3d>& field2points,
-    const std::vector<std::pair<double, double>>& point_observations, Loss loss,
-    slp::Pose3<double> initial_field2robot) {
-  slp::Problem<double> problem;
-
-  // camera calibration
+/// @param camera2field The field's pose in the camera frame.
+/// @param field2corner The corner in field space.
+/// @return The corner's pixel location (u, v).
+slp::RealRowVector<double> project(const slp::Pose3<double>& camera2field,
+                                   const Eigen::Vector3d& field2corner) {
+  // Camera calibration
   constexpr double fx = 600;
   constexpr double fy = 600;
   constexpr double cx = 300;
   constexpr double cy = 150;
 
-  // robot pose
+  // Corner's coordinates in camera frame
+  auto camera2corner = camera2field * field2corner;
+  const auto& x = camera2corner[0];
+  const auto& y = camera2corner[1];
+  const auto& z = camera2corner[2];
+
+  return {{fx * x / z + cx, fy * y / z + cy}};
+}
+
+/// Finds the robot pose that minimizes the sum of a loss function of the
+/// corners' squared reprojection errors, starting from the given initial guess.
+///
+/// @param robot2camera The camera's pose in the robot frame.
+/// @param field2tags Each tag's corners in field space.
+/// @param tag_observations The pixel locations each tag's corners were seen at.
+///     Each row is a corner's (u, v).
+/// @param loss The loss function.
+/// @param initial_field2robot The initial guess of the robot pose.
+/// @return The robot pose.
+/// @throws std::runtime_error if the solver failed.
+slp::Pose3<double> solve(
+    const slp::Pose3<double>& robot2camera,
+    const std::vector<std::array<Eigen::Vector3d, 4>>& field2tags,
+    const std::vector<Eigen::Matrix<double, 4, 2>>& tag_observations, Loss loss,
+    slp::Pose3<double> initial_field2robot) {
+  slp::Problem<double> problem;
+
+  // Robot pose
   auto field2robot = problem.pose3_decision_variable();
   field2robot.translation().set_value(
       initial_field2robot.translation().value());
   field2robot.rotation().set_value(initial_field2robot.rotation().value());
-
-  // robot is ENU, cameras are SDE
-  const slp::Pose3 robot2camera{Eigen::Vector3d::Zero(),
-                                Eigen::Quaterniond{Eigen::Matrix3d{
-                                    {0, 0, 1},
-                                    {-1, 0, 0},
-                                    {0, -1, 0},
-                                }}};
 
   auto camera2field = (field2robot * robot2camera).inverse();
 
@@ -86,30 +99,19 @@ slp::Pose3<double> solve(
   constexpr double c = 2.0;
 
   slp::Real J = 0.0;
-  for (const auto& [field2point, observation] :
-       std::views::zip(field2points, point_observations)) {
-    // point's coordinates in camera frame
-    auto camera2point = camera2field * field2point;
-    const auto& x = camera2point[0];
-    const auto& y = camera2point[1];
-    const auto& z = camera2point[2];
-
-    // coordinates observed at
-    auto [u_observed, v_observed] = observation;
-
-    auto u = fx * x / z + cx;
-    auto v = fy * y / z + cy;
-
-    auto u_err = u - u_observed;
-    auto v_err = v - v_observed;
-
-    auto r_sq = u_err * u_err + v_err * v_err;
-    if (loss == Loss::LEAST_SQUARES) {
-      J += r_sq;
-    } else if (loss == Loss::PSEUDO_HUBER) {
-      J += slp::pseudo_huber_loss(r_sq, δ);
-    } else {
-      J += slp::geman_mcclure_loss(r_sq, c);
+  for (const auto& [field2corners, observations] :
+       std::views::zip(field2tags, tag_observations)) {
+    for (int i = 0; i < 4; ++i) {
+      auto error =
+          project(camera2field, field2corners[i]) - observations.row(i);
+      auto r_sq = error.squared_norm();
+      if (loss == Loss::LEAST_SQUARES) {
+        J += r_sq;
+      } else if (loss == Loss::PSEUDO_HUBER) {
+        J += slp::pseudo_huber_loss(r_sq, δ);
+      } else {
+        J += slp::geman_mcclure_loss(r_sq, c);
+      }
     }
   }
 
@@ -124,29 +126,29 @@ slp::Pose3<double> solve(
 }
 
 int main() {
-  // Corners of two AprilTags in field space. Each tag faces the robot (−x).
-  std::vector field2points{
-      Eigen::Vector3d{2.0, -0.48255, 0.51745},
-      Eigen::Vector3d{2.0, -0.31745, 0.51745},
-      Eigen::Vector3d{2.0, -0.31745, 0.68255},
-      Eigen::Vector3d{2.0, -0.48255, 0.68255},
-      Eigen::Vector3d{2.4, 0.41745, 0.91745},
-      Eigen::Vector3d{2.4, 0.58255, 0.91745},
-      Eigen::Vector3d{2.4, 0.58255, 1.08255},
-      Eigen::Vector3d{2.4, 0.41745, 1.08255},
+  // Robot is ENU, cameras are SDE
+  const slp::Pose3 robot2camera{Eigen::Vector3d::Zero(),
+                                Eigen::Quaterniond{Eigen::Matrix3d{
+                                    {0, 0, 1},
+                                    {-1, 0, 0},
+                                    {0, -1, 0},
+                                }}};
+
+  // Corners of each AprilTag in field space. The tags face the robot (−x). Each
+  // tag's corners are in the AprilTag library's order: bottom-left,
+  // bottom-right, top-right, then top-left in the image.
+  const std::vector field2tags{
+      std::array{Eigen::Vector3d{2.0, -0.31745, 0.51745},
+                 Eigen::Vector3d{2.0, -0.48255, 0.51745},
+                 Eigen::Vector3d{2.0, -0.48255, 0.68255},
+                 Eigen::Vector3d{2.0, -0.31745, 0.68255}},
+      std::array{Eigen::Vector3d{2.4, 0.58255, 0.91745},
+                 Eigen::Vector3d{2.4, 0.41745, 0.91745},
+                 Eigen::Vector3d{2.4, 0.41745, 1.08255},
+                 Eigen::Vector3d{2.4, 0.58255, 1.08255}},
   };
 
-  // List of pixel locations we saw the corners at. These were generated by
-  // projecting the corners from a robot at position (0.2, −0.1, 0.5) m with yaw
-  // 10°, pitch −5°, and roll 3°. The second tag's third corner was really at
-  // (220.151, 55.775), but glare moved its detection 30 px.
-  std::vector point_observations{
-      std::pair{545.196, 183.529}, std::pair{484.874, 186.792},
-      std::pair{480.388, 129.989}, std::pair{540.129, 125.807},
-      std::pair{263.526, 94.255},  std::pair{221.887, 97.798},
-      std::pair{244.151, 73.775},  std::pair{261.507, 51.731},
-  };
-
+  // The robot's true pose, with yaw 10°, pitch −5°, and roll 3°
   const Eigen::Vector3d true_position{0.2, -0.1, 0.5};
   const Eigen::Quaterniond true_rotation{
       Eigen::AngleAxisd{10.0 * std::numbers::pi / 180.0,
@@ -155,17 +157,35 @@ int main() {
                         Eigen::Vector3d::UnitY()} *
       Eigen::AngleAxisd{3.0 * std::numbers::pi / 180.0,
                         Eigen::Vector3d::UnitX()}};
+  const slp::Pose3 true_field2robot{true_position, true_rotation};
+  const auto true_camera2field = (true_field2robot * robot2camera).inverse();
+
+  // Pixel locations the camera sees each tag's corners at from the true pose.
+  // Each row is a corner's (u, v).
+  std::vector<Eigen::Matrix<double, 4, 2>> tag_observations;
+  for (const auto& field2corners : field2tags) {
+    auto& observations = tag_observations.emplace_back();
+    for (int i = 0; i < 4; ++i) {
+      observations.row(i) =
+          project(true_camera2field, field2corners[i]).value();
+    }
+  }
+
+  // Glare moves the second tag's top-left corner detection 30 px
+  tag_observations[1].row(3) += Eigen::RowVector2d{24.0, 18.0};
 
   // The least squares and Huber fits start from the field origin with no
   // rotation. The Geman–McClure fit starts from the Huber fit.
   const slp::Pose3 field_origin{Eigen::Vector3d::Zero(),
                                 Eigen::Quaterniond::Identity()};
-  auto least_squares_field2robot = solve(field2points, point_observations,
-                                         Loss::LEAST_SQUARES, field_origin);
-  auto huber_field2robot =
-      solve(field2points, point_observations, Loss::PSEUDO_HUBER, field_origin);
-  auto geman_mcclure_field2robot = solve(
-      field2points, point_observations, Loss::GEMAN_MCCLURE, huber_field2robot);
+  auto least_squares_field2robot =
+      solve(robot2camera, field2tags, tag_observations, Loss::LEAST_SQUARES,
+            field_origin);
+  auto huber_field2robot = solve(robot2camera, field2tags, tag_observations,
+                                 Loss::PSEUDO_HUBER, field_origin);
+  auto geman_mcclure_field2robot =
+      solve(robot2camera, field2tags, tag_observations, Loss::GEMAN_MCCLURE,
+            huber_field2robot);
 
   for (auto [name, field2robot] :
        {std::pair{"Least squares", least_squares_field2robot},

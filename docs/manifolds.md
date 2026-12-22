@@ -184,7 +184,7 @@ A constant `Rotation3` is constructed from an `Eigen::Quaternion`, and `value()`
 
 ### Example
 
-[multitag](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/multitag) finds a robot's 3D pose from a camera's view of several AprilTags. Each tag corner has a known position in the field frame. The example transforms it into the camera frame, projects it onto the image, and compares it with the observed corner.
+[multitag](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/multitag) finds a robot's 3D pose from a camera's view of several AprilTags. Each tag corner has a known position in the field frame. The example's `project()` function transforms it into the camera frame and projects it onto the image. The cost compares it with the observed corner.
 
 <div class="lang-cpp">
 
@@ -193,14 +193,12 @@ auto field2robot = problem.pose3_decision_variable();
 auto camera2field = (field2robot * robot2camera).inverse();
 
 slp::Real J = 0.0;
-for (const auto& [field2point, observation] :
-     std::views::zip(field2points, point_observations)) {
-  auto camera2point = camera2field * field2point;
-  auto u = fx * camera2point[0] / camera2point[2] + cx;
-  auto v = fy * camera2point[1] / camera2point[2] + cy;
-  auto [u_observed, v_observed] = observation;
-  J +=
-      (u - u_observed) * (u - u_observed) + (v - v_observed) * (v - v_observed);
+for (const auto& [field2corners, observations] :
+     std::views::zip(field2tags, tag_observations)) {
+  for (int i = 0; i < 4; ++i) {
+    auto error = project(camera2field, field2corners[i]) - observations.row(i);
+    J += error.squared_norm();
+  }
 }
 problem.minimize(J);
 ```
@@ -213,11 +211,10 @@ field2robot = problem.pose3_decision_variable()
 camera2field = (field2robot * robot2camera).inverse()
 
 J = 0
-for field2point, (u_observed, v_observed) in zip(field2points, point_observations):
-    camera2point = camera2field @ field2point
-    u = fx * camera2point[0] / camera2point[2] + cx
-    v = fy * camera2point[1] / camera2point[2] + cy
-    J += (u - u_observed) ** 2 + (v - v_observed) ** 2
+for field2corners, observations in zip(field2tags, tag_observations):
+    for i, field2corner in enumerate(field2corners):
+        error = project(camera2field, field2corner) - observations.row(i)
+        J += error.squared_norm()
 problem.minimize(J)
 ```
 
