@@ -21,7 +21,7 @@
 
 #include "sleipnir/autodiff/complex.hpp"
 #include "sleipnir/autodiff/detail/expression_graph.hpp"
-#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
+#include "sleipnir/autodiff/detail/matrix_storage.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/slice.hpp"
@@ -228,7 +228,9 @@ using ComplexRowVector = Matrix<Complex<Scalar>, 1, Dynamic>;
 /// @tparam Cols Number of columns at compile time: 1 or Dynamic.
 template <typename Element_, int Rows, int Cols>
   requires(Rows == 1 || Rows == Dynamic) && (Cols == 1 || Cols == Dynamic)
-class Matrix : public detail::SleipnirBase {
+class Matrix : public detail::MatrixStorage<Element_> {
+  using Storage = detail::MatrixStorage<Element_>;
+
  public:
   /// Element type alias.
   using Element = Element_;
@@ -240,7 +242,7 @@ class Matrix : public detail::SleipnirBase {
   using ElementValue = decltype(std::declval<Element&>().value());
 
   /// Constructs an empty Matrix.
-  Matrix() = default;
+  Matrix() : Storage{Rows == 1 ? 1 : 0, Cols == 1 ? 1 : 0} {}
 
   /// Constructs a zero-initialized vector with the given size.
   ///
@@ -265,7 +267,7 @@ class Matrix : public detail::SleipnirBase {
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
   /// @pre The dimensions match the compile-time shape.
-  Matrix(int rows, int cols) : m_rows{rows}, m_cols{cols} {
+  Matrix(int rows, int cols) : Storage{rows, cols} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -280,7 +282,7 @@ class Matrix : public detail::SleipnirBase {
   /// @param rows The number of matrix rows.
   /// @param cols The number of matrix columns.
   /// @pre The dimensions match the compile-time shape.
-  Matrix(detail::empty_t, int rows, int cols) : m_rows{rows}, m_cols{cols} {
+  Matrix(detail::empty_t, int rows, int cols) : Storage{rows, cols} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -384,12 +386,12 @@ class Matrix : public detail::SleipnirBase {
   /// @pre The dimensions match the compile-time shape.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Element> ||
-                 (!detail::is_complex<Element> &&
-                  std::same_as<typename Derived::Scalar, Scalar>)
+             (!detail::is_complex<Element> &&
+              std::same_as<typename Derived::Scalar, Scalar>)
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(const Eigen::MatrixBase<Derived>& values)
-      : m_rows{static_cast<int>(values.rows())},
-        m_cols{static_cast<int>(values.cols())} {
+      : Storage{static_cast<int>(values.rows()),
+                static_cast<int>(values.cols())} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -408,12 +410,12 @@ class Matrix : public detail::SleipnirBase {
   /// @pre The dimensions match the compile-time shape.
   template <typename Derived>
     requires std::same_as<typename Derived::Scalar, Scalar> ||
-                 std::same_as<typename Derived::Scalar, Element> ||
-                 std::same_as<typename Derived::Scalar, ElementValue>
+             std::same_as<typename Derived::Scalar, Element> ||
+             std::same_as<typename Derived::Scalar, ElementValue>
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(const Eigen::DiagonalBase<Derived>& values)
-      : m_rows{static_cast<int>(values.rows())},
-        m_cols{static_cast<int>(values.cols())} {
+      : Storage{static_cast<int>(values.rows()),
+                static_cast<int>(values.cols())} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -437,7 +439,7 @@ class Matrix : public detail::SleipnirBase {
   /// @pre real and imag have the same dimensions.
   Matrix(const RealMatrix<Scalar>& real, const RealMatrix<Scalar>& imag)
     requires detail::is_complex<Element>
-      : m_rows{real.rows()}, m_cols{real.cols()} {
+      : Storage{real.rows(), real.cols()} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
     slp_assert(real.rows() == imag.rows() && real.cols() == imag.cols());
@@ -457,11 +459,11 @@ class Matrix : public detail::SleipnirBase {
   /// @pre The dimensions match the compile-time shape.
   template <typename T>
     requires detail::is_complex<Element> && (!SleipnirType<T>) &&
-                 ComplexLike<T> && detail::ComplexMatrixOperand<T, Scalar>
+             ComplexLike<T> && detail::ComplexMatrixOperand<T, Scalar>
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(const T& values)
-      : m_rows{static_cast<int>(values.rows())},
-        m_cols{static_cast<int>(values.cols())} {
+      : Storage{static_cast<int>(values.rows()),
+                static_cast<int>(values.cols())} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -480,10 +482,10 @@ class Matrix : public detail::SleipnirBase {
   /// @pre The dimensions match the compile-time shape.
   template <typename T>
     requires detail::is_complex<Element> && (!ComplexLike<T>) &&
-                 detail::ComplexMatrixOperand<T, Scalar>
+             detail::ComplexMatrixOperand<T, Scalar>
   explicit Matrix(const T& values)
-      : m_rows{static_cast<int>(values.rows())},
-        m_cols{static_cast<int>(values.cols())} {
+      : Storage{static_cast<int>(values.rows()),
+                static_cast<int>(values.cols())} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -501,7 +503,7 @@ class Matrix : public detail::SleipnirBase {
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(const Element& variable)
     requires(!MatrixLike<Element_>)
-      : m_rows{1}, m_cols{1} {
+      : Storage{1, 1} {
     m_storage.emplace_back(variable);
   }
 
@@ -511,7 +513,7 @@ class Matrix : public detail::SleipnirBase {
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(Element&& variable)
     requires(!MatrixLike<Element_>)
-      : m_rows{1}, m_cols{1} {
+      : Storage{1, 1} {
     m_storage.emplace_back(std::move(variable));
   }
 
@@ -526,7 +528,7 @@ class Matrix : public detail::SleipnirBase {
     requires std::same_as<typename Mat::Element, Element>
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(const Submatrix<Mat, R, C>& values)
-      : m_rows{values.rows()}, m_cols{values.cols()} {
+      : Storage{values.rows(), values.cols()} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -548,7 +550,7 @@ class Matrix : public detail::SleipnirBase {
     requires(R != Rows || C != Cols)
   // NOLINTNEXTLINE(google-explicit-constructor)
   Matrix(const Matrix<Element, R, C>& values)
-      : m_rows{values.rows()}, m_cols{values.cols()} {
+      : Storage{values.rows(), values.cols()} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -558,13 +560,21 @@ class Matrix : public detail::SleipnirBase {
     }
   }
 
+  /// Constructs a Matrix from the elements and dimensions of a Matrix with any
+  /// compile-time shape.
+  ///
+  /// @param storage The other Matrix's elements and dimensions.
+  explicit Matrix(const detail::MatrixStorage<Element>& storage)
+    requires(Rows == Dynamic && Cols == Dynamic)
+      : Storage{storage} {}
+
   /// Constructs a column vector from an element array.
   ///
   /// @param values Element array of values.
   /// @pre The dimensions match the compile-time shape.
   explicit Matrix(std::span<const Element> values)
     requires(Cols == 1)
-      : m_rows{static_cast<int>(values.size())}, m_cols{1} {
+      : Storage{static_cast<int>(values.size()), 1} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
 
@@ -584,7 +594,7 @@ class Matrix : public detail::SleipnirBase {
   /// @pre The dimensions match the compile-time shape.
   /// @pre values.size() = rows · cols.
   Matrix(std::span<const Element> values, int rows, int cols)
-      : m_rows{rows}, m_cols{cols} {
+      : Storage{rows, cols} {
     slp_assert(Rows == Dynamic || m_rows == Rows);
     slp_assert(Cols == Dynamic || m_cols == Cols);
     slp_assert(static_cast<int>(values.size()) == rows * cols);
@@ -1431,9 +1441,9 @@ class Matrix : public detail::SleipnirBase {
   }
 
  private:
-  gch::small_vector<Element> m_storage;
-  int m_rows = Rows == 1 ? 1 : 0;
-  int m_cols = Cols == 1 ? 1 : 0;
+  using Storage::m_cols;
+  using Storage::m_rows;
+  using Storage::m_storage;
 };
 
 // The Eigen guides take their argument by value so they tie with the
@@ -2086,7 +2096,30 @@ Matrix assemble_blocks(const List& list) {
 
 }  // namespace detail
 
+/// Assembles a matrix from a nested list of blocks.
+///
+/// @tparam Element Element type.
+/// @param list The nested list of blocks.
+/// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
+///     A.rows() = B.rows().
+/// @pre Every block row has the same number of columns. In [[A, B], [C]],
+///     [A, B].cols() = C.cols().
+/// @return The assembled matrix.
+template <SleipnirType Element>
+Matrix<Element> block(
+    std::initializer_list<std::initializer_list<detail::MatrixStorage<Element>>>
+        list) {
+  gch::small_vector<gch::small_vector<Matrix<Element>>> blocks;
+  for (const auto& row : list) {
+    blocks.emplace_back(row.begin(), row.end());
+  }
+  return detail::assemble_blocks<Matrix<Element>>(blocks);
+}
+
 /// Assembles a RealMatrix from a nested list of blocks.
+///
+/// This overload is for blocks that convert to RealMatrix, like expressions of
+/// Eigen matrices.
 ///
 /// @tparam Scalar Scalar type.
 /// @param list The nested list of blocks.
@@ -2097,7 +2130,9 @@ Matrix assemble_blocks(const List& list) {
 /// @return The assembled matrix.
 template <typename Scalar>
 RealMatrix<Scalar> block(
-    std::initializer_list<std::initializer_list<RealMatrix<Scalar>>> list) {
+    std::initializer_list<
+        std::initializer_list<std::type_identity_t<RealMatrix<Scalar>>>>
+        list) {
   return detail::assemble_blocks<RealMatrix<Scalar>>(list);
 }
 
@@ -2120,6 +2155,9 @@ RealMatrix<Scalar> block(
 
 /// Assembles a ComplexMatrix from a nested list of blocks.
 ///
+/// This overload is for blocks that convert to ComplexMatrix, like expressions
+/// of Eigen matrices.
+///
 /// @tparam Scalar Scalar type.
 /// @param list The nested list of blocks.
 /// @pre Blocks in the same row have the same number of rows. In [[A, B], [C]],
@@ -2129,7 +2167,9 @@ RealMatrix<Scalar> block(
 /// @return The assembled matrix.
 template <std::floating_point Scalar>
 ComplexMatrix<Scalar> block(
-    std::initializer_list<std::initializer_list<ComplexMatrix<Scalar>>> list) {
+    std::initializer_list<
+        std::initializer_list<std::type_identity_t<ComplexMatrix<Scalar>>>>
+        list) {
   return detail::assemble_blocks<ComplexMatrix<Scalar>>(list);
 }
 

@@ -1307,10 +1307,21 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block() free function", "[ComplexMatrix]",
                                          {T(9), T(10), T(11), T(12)}},
                   u));
 
-  slp::ComplexMatrix mat3 = slp::block(
+  slp::ComplexMatrix mat3 = slp::block<T>(
       std::initializer_list<std::initializer_list<slp::ComplexMatrix<T>>>{});
   CHECK(mat3.rows() == 0);
   CHECK(mat3.cols() == 0);
+
+  // Row vector, column vector, and matrix blocks
+  slp::ComplexVector<T> v{B};
+  slp::ComplexRowVector<T> r{C_mat};
+  static_assert(
+      std::same_as<decltype(slp::block({{A, v}, {r}})), slp::ComplexMatrix<T>>);
+  CHECK(slp::block({{A, v}, {r}}).value() == mat2.value());
+  CHECK(slp::block({{v, v}}).value() == slp::block<T>({{B, B}}).value());
+
+  // Blocks that convert to ComplexMatrix
+  CHECK(slp::block<T>({{A, B.value()}, {r}}).value() == mat2.value());
 }
 
 template <typename T>

@@ -368,7 +368,7 @@ void bind_complex_matrix(nb::module_& autodiff,
       "block",
       nb::overload_cast<const gch::small_vector<gch::small_vector<M>>&>(
           &block<double>),
-      "list"_a, DOC(slp, block, 4));
+      "list"_a, DOC(slp, block, 5));
 
   autodiff.def("solve",
                nb::overload_cast<const M&, const M&>(&solve<double, M>), "A"_a,
