@@ -7,8 +7,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/estimation/robust_loss.hpp>
 #include <sleipnir/optimization/problem.hpp>
-#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
 #include "catch_matchers.hpp"

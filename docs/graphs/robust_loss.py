@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
 """
-Plots the loss functions in sleipnir/optimization/robust_loss.hpp and their pull
-on the solution, then writes the plot to docs/build/graphs/robust-loss.svg and
-shows it unless --noninteractive is passed.
+Plots the loss functions in sleipnir/optimization/estimation/robust_loss.hpp and
+their pull on the solution, then writes the plot to
+docs/build/graphs/robust-loss.svg and shows it unless --noninteractive is
+passed.
 
 The SVG is included inline in the docs, so its text and grid use the docs
 theme's colors.

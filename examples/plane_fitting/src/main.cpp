@@ -15,8 +15,8 @@
 
 #include <Eigen/Core>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/estimation/robust_loss.hpp>
 #include <sleipnir/optimization/problem.hpp>
-#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
 int main() {

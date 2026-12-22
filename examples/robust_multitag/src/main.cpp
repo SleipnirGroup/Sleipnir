@@ -27,8 +27,8 @@
 #include <Eigen/Geometry>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/estimation/robust_loss.hpp>
 #include <sleipnir/optimization/problem.hpp>
-#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
 /// A loss function of a corner's squared reprojection error.
