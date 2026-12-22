@@ -2,7 +2,7 @@
 
 #include <nanobind/nanobind.h>
 
-#include <sleipnir/optimization/ocp/transcription_method.hpp>
+#include <sleipnir/optimization/control/transcription_method.hpp>
 
 #include "docstrings.hpp"
 
