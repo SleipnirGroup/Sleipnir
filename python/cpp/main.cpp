@@ -30,8 +30,8 @@
 #include <sleipnir/optimization/control/ocp.hpp>
 #include <sleipnir/optimization/control/timestep_method.hpp>
 #include <sleipnir/optimization/control/transcription_method.hpp>
+#include <sleipnir/optimization/estimation/robust_loss.hpp>
 #include <sleipnir/optimization/problem.hpp>
-#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
 

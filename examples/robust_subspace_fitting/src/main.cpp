@@ -20,8 +20,8 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/slice.hpp>
+#include <sleipnir/optimization/estimation/robust_loss.hpp>
 #include <sleipnir/optimization/problem.hpp>
-#include <sleipnir/optimization/robust_loss.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <unsupported/Eigen/MatrixFunctions>  // IWYU pragma: keep
 
