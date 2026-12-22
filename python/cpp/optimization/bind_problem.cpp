@@ -1,7 +1,10 @@
 // Copyright (c) Sleipnir contributors
 
+#include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/function.h>
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/variant.h>
 
 #include <algorithm>
 #include <array>
@@ -13,8 +16,10 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 #include <sleipnir/autodiff/manifold/manifold.hpp>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
@@ -33,7 +38,7 @@
 #include "for_each_type.hpp"
 #include "py_manifold.hpp"
 #include "real_scalar.hpp"
-#include "real_vector_caster.hpp"
+#include "real_vector_caster.hpp"  // IWYU pragma: keep
 #include "text_wrap.hpp"
 
 namespace nb = nanobind;
@@ -41,6 +46,26 @@ namespace nb = nanobind;
 namespace slp {
 
 namespace {
+
+/// Returns a value unchanged.
+///
+/// @tparam T The value's type.
+/// @param value The value.
+/// @return The value.
+template <typename T>
+const T& dereference(const T& value) {
+  return value;
+}
+
+/// Returns the object a pointer points to.
+///
+/// @tparam T The object's type.
+/// @param pointer The pointer.
+/// @return The object.
+template <typename T>
+const T& dereference(const T* const& pointer) {
+  return *pointer;
+}
 
 /// Name and docs of an Options member.
 struct OptionDoc {
@@ -311,6 +336,59 @@ Args:
 )doc");
   cls.def("clear_callbacks", &Problem<double>::clear_callbacks,
           DOC(slp, Problem, clear_callbacks));
+  // ManifoldPoint is first because a UnitVector also converts to a RealMatrix
+  using Coordinates = std::variant<const ManifoldPoint<double>*, Real<double>,
+                                   RealMatrix<double>>;
+  cls.def(
+      "sensitivity",
+      [](Problem<double>& self, const Coordinates& outputs,
+         const Coordinates& parameters) {
+        return std::visit(
+            [&](const auto& outputs, const auto& parameters) {
+              return self.sensitivity(dereference(outputs),
+                                      dereference(parameters));
+            },
+            outputs, parameters);
+      },
+      "outputs"_a, "parameters"_a,
+      R"doc(Returns the sensitivity of outputs to parameters at the last solve's
+solution.
+
+The sensitivity is the derivative of the outputs with respect to the
+parameters when the problem is re-solved after each parameter change.
+Its element (i, j) is the derivative of outputs[i] with respect to
+parameters[j].
+
+To propagate measurement noise to an estimate, use covariance().
+
+If some decision variables can change without affecting the cost or
+violating a constraint, the solution isn't unique, and sensitivity()
+returns None whether or not the outputs depend on them. To make the
+solution unique, add constraints or cost terms that determine those
+variables.
+
+Where a parameter change would make an inequality constraint become
+active or inactive, the derivative doesn't exist, and the sensitivity
+is a smooth approximation.
+
+Args:
+    outputs: The outputs, which are expressions of the decision variables
+        and parameters. A manifold point's coordinates are its
+        tangent_displacement().
+    parameters: The parameters. A manifold point's coordinates are its
+        tangent_variables().
+
+Returns:
+    The sensitivity, or None if the last solve didn't succeed or its
+    solution isn't unique or has redundant constraints.
+
+Precondition:
+    No element of parameters is a decision variable or an expression.
+
+Precondition:
+    The problem and parameter values haven't changed since the last call
+    to solve().
+)doc");
 }
 
 }  // namespace slp

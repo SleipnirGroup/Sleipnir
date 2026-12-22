@@ -6,6 +6,9 @@
 // The robot's pose is an SE(3) decision variable, whose rotation the solver
 // keeps unit length.
 //
+// The pixel locations are parameters, so after the solve, covariance() gives
+// the pose's uncertainty from the pixel noise.
+//
 // See robust_multitag for when some detections are wrong.
 
 #include <array>
@@ -18,6 +21,7 @@
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/estimation/covariance.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
@@ -88,12 +92,13 @@ int main() {
 
   // Pixel locations the camera sees each tag's corners at from the true pose.
   // Each row is a corner's (u, v).
-  std::array<Eigen::Matrix<double, 4, 2>, 2> tag_observations;
+  std::array tag_observations{problem.real_parameter(4, 2),
+                              problem.real_parameter(4, 2)};
   for (auto&& [field2corners, observations] :
        std::views::zip(field2tags, tag_observations)) {
     for (int i = 0; i < 4; ++i) {
-      observations.row(i) =
-          project(true_camera2field, field2corners[i]).value();
+      observations.row(i).set_value(
+          project(true_camera2field, field2corners[i]).value());
     }
   }
 
@@ -122,4 +127,27 @@ int main() {
 
   auto q = field2robot.rotation().value();
   std::println("q = ({}, {}, {}, {})", q.w(), q.x(), q.y(), q.z());
+
+  // The pixel noise is independent with a standard deviation of σ pixels, so
+  // the observations' covariance is σ²I
+  constexpr double σ = 1.0;
+  const auto observations =
+      slp::block<double>({{tag_observations[0]}, {tag_observations[1]}});
+  const Eigen::MatrixXd Σ =
+      σ * σ *
+      Eigen::MatrixXd::Identity(observations.size(), observations.size());
+
+  // The pose's tangent coordinates are its position in the field frame, then
+  // its rotation vector in the robot's frame
+  const auto pose_covariance =
+      slp::covariance(problem, field2robot, observations, Σ);
+  if (!pose_covariance) {
+    return 1;
+  }
+
+  const Eigen::VectorXd std_dev = pose_covariance->diagonal().cwiseSqrt();
+  std::println("position σ = ({}, {}, {}) m", std_dev[0], std_dev[1],
+               std_dev[2]);
+  std::println("rotation σ = ({}, {}, {}) rad", std_dev[3], std_dev[4],
+               std_dev[5]);
 }

@@ -4,13 +4,20 @@
 Determines a robot pose from the corner pixel locations of several AprilTags.
 
 The robot pose is constrained to be on the floor (z = 0).
+
+The pixel locations are parameters, so after the solve, covariance() gives the
+pose's uncertainty from the pixel noise. The robot is on the floor, so its
+position's uncertainty is plotted as an ellipse instead of an ellipsoid.
 """
 
 import sys
 
+import matplotlib.pyplot as plt
 import numpy as np
-from sleipnir.autodiff import Pose2, RealMatrix
-from sleipnir.optimization import ExitStatus, Problem
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from scipy.stats import chi2
+from sleipnir.autodiff import Pose2, RealMatrix, block
+from sleipnir.optimization import ExitStatus, Problem, covariance
 
 
 def project(robot2field: Pose2, field2corner: np.ndarray) -> RealMatrix:
@@ -79,10 +86,12 @@ def main() -> None:
 
     # Pixel locations the camera sees each tag's corners at from the true pose.
     # Each row is a corner's (u, v).
-    tag_observations = [
-        np.vstack([project(true_robot2field, corner).value() for corner in corners])
-        for corners in field2tags
-    ]
+    tag_observations = [problem.real_parameter(4, 2) for _ in field2tags]
+    for field2corners, observations in zip(field2tags, tag_observations):
+        for i, field2corner in enumerate(field2corners):
+            observations.row(i).set_value(
+                project(true_robot2field, field2corner).value()
+            )
 
     # Initial guess at robot pose. We expect the robot to converge to its true pose.
     field2robot.translation().set_value(np.array([[-0.1], [0.0]]))
@@ -93,13 +102,17 @@ def main() -> None:
     # Cost
     J = 0
     for field2corners, observations in zip(field2tags, tag_observations):
-        for field2corner, observation in zip(field2corners, observations):
+        for i, field2corner in enumerate(field2corners):
             expected = project(robot2field, field2corner)
+            observed = observations.row(i)
 
-            print(f"Expected (u, v) {expected.value().ravel()}, saw {observation}")
+            print(
+                f"Expected (u, v) {expected.value().ravel()}, "
+                f"saw {observed.value().ravel()}"
+            )
 
             # Cost function is square of reprojection error
-            error = expected - observation.reshape(1, 2)
+            error = expected - observed
             J += error.squared_norm()
 
     problem.minimize(J)
@@ -111,6 +124,67 @@ def main() -> None:
     print(f"x = {x} m")
     print(f"y = {y} m")
     print(f"θ = {field2robot.rotation().value()} rad")
+
+    # The pixel noise is independent with a standard deviation of σ pixels, so the
+    # observations' covariance is σ²I
+    σ = 1.0
+    observations = block([[tag] for tag in tag_observations])
+    Σ = σ**2 * np.eye(observations.rows() * observations.cols())
+
+    # The pose's tangent coordinates are its position in the field frame, then
+    # its angle
+    pose_covariance = covariance(problem, field2robot, observations, Σ)
+    if pose_covariance is None:
+        sys.exit(1)
+
+    std_dev = np.sqrt(np.diag(pose_covariance))
+    print(f"position σ = ({std_dev[0]}, {std_dev[1]}) m")
+    print(f"rotation σ = {std_dev[2]} rad")
+
+    # The squared distance from the mean in standard deviations is χ²-distributed
+    # with 2 degrees of freedom, so 95% of position errors are within r standard
+    # deviations. The covariance's Cholesky factor maps the circle of radius r to
+    # the ellipse's boundary.
+    r = np.sqrt(chi2.ppf(0.95, df=2))
+    L = np.linalg.cholesky(pose_covariance[:2, :2])
+    φ = np.linspace(0, 2 * np.pi, 100)
+    ex, ey = r * L @ np.array([np.cos(φ), np.sin(φ)])
+
+    fig = plt.figure(figsize=(12, 6))
+
+    # Robot and AprilTags to scale. Each tag's first corner is repeated to close
+    # its outline.
+    ax = fig.add_subplot(1, 2, 1, projection="3d")
+    for i, field2corners in enumerate(field2tags):
+        ax.plot(
+            *np.hstack([*field2corners, field2corners[0]]),
+            color="black",
+            label="AprilTags" if i == 0 else None,
+        )
+    ax.add_collection3d(
+        Poly3DCollection(
+            [np.column_stack([x + ex, y + ey, np.zeros_like(φ)])],
+            alpha=0.4,
+            label="Robot position (95% confidence)",
+        )
+    )
+    ax.set_title("Field")
+    ax.set_xlabel("x (m)")
+    ax.set_ylabel("y (m)")
+    ax.set_zlabel("z (m)")
+    ax.locator_params(nbins=4)
+    ax.set_aspect("equal")
+    ax.legend()
+
+    # Close-up of the ellipse
+    ax = fig.add_subplot(1, 2, 2)
+    ax.fill(100 * ex, 100 * ey, alpha=0.4)
+    ax.set_title("Robot position error (95% confidence)")
+    ax.set_xlabel("x error (cm)")
+    ax.set_ylabel("y error (cm)")
+    ax.set_aspect("equal")
+
+    plt.show()
 
 
 if __name__ == "__main__":
