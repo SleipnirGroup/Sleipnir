@@ -188,8 +188,10 @@ concept SleipnirRealVectorLike =
 /// A matrix of real-valued autodiff expressions.
 ///
 /// @tparam Scalar Scalar type.
-template <typename Scalar>
-using RealMatrix = Matrix<Real<Scalar>, Dynamic, Dynamic>;
+/// @tparam Rows Number of rows at compile time: 1 or Dynamic.
+/// @tparam Cols Number of columns at compile time: 1 or Dynamic.
+template <typename Scalar, int Rows = Dynamic, int Cols = Dynamic>
+using RealMatrix = Matrix<Real<Scalar>, Rows, Cols>;
 
 /// A column vector of real-valued autodiff expressions.
 ///
@@ -206,8 +208,10 @@ using RealRowVector = Matrix<Real<Scalar>, 1, Dynamic>;
 /// A matrix of complex-valued autodiff expressions.
 ///
 /// @tparam Scalar Scalar type.
-template <std::floating_point Scalar>
-using ComplexMatrix = Matrix<Complex<Scalar>, Dynamic, Dynamic>;
+/// @tparam Rows Number of rows at compile time: 1 or Dynamic.
+/// @tparam Cols Number of columns at compile time: 1 or Dynamic.
+template <std::floating_point Scalar, int Rows = Dynamic, int Cols = Dynamic>
+using ComplexMatrix = Matrix<Complex<Scalar>, Rows, Cols>;
 
 /// A column vector of complex-valued autodiff expressions.
 ///
@@ -1453,14 +1457,16 @@ class Matrix : public detail::MatrixStorage<Element_> {
 template <typename Derived>
   requires(std::derived_from<Derived, Eigen::MatrixBase<Derived>> ||
            std::derived_from<Derived, Eigen::DiagonalBase<Derived>>) &&
-          (!ComplexLike<typename Derived::Scalar>)
-Matrix(Derived) -> Matrix<Real<typename Derived::Scalar>>;
+          RealMatrixLike<Derived>
+Matrix(Derived) -> Matrix<Real<typename Derived::Scalar>,
+                          detail::rows_v<Derived>, detail::cols_v<Derived>>;
 
 template <typename Derived>
   requires(std::derived_from<Derived, Eigen::MatrixBase<Derived>> ||
            std::derived_from<Derived, Eigen::DiagonalBase<Derived>>) &&
-          ComplexLike<typename Derived::Scalar>
-Matrix(Derived) -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>>;
+          ComplexLike<Derived>
+Matrix(Derived) -> Matrix<Complex<detail::complex_matrix_scalar_t<Derived>>,
+                          detail::rows_v<Derived>, detail::cols_v<Derived>>;
 
 template <typename Scalar>
 Matrix(const RealMatrix<Scalar>&, const RealMatrix<Scalar>&)

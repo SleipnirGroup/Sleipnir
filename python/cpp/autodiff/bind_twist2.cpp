@@ -33,7 +33,7 @@ void bind_twist2(nb::class_<Twist2<double>>& cls) {
   // Python can't enforce const references, so the parts are returned by value.
   // They're handles to the same expressions.
   cls.def(
-      "linear", [](const T& self) { return RealMatrix{self.linear()}; },
+      "linear", [](const T& self) { return RealMatrix<double>{self.linear()}; },
       DOC(slp, Twist2, linear));
   cls.def(
       "angular", [](const T& self) { return V{self.angular()}; },

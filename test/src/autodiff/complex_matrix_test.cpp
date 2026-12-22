@@ -1445,6 +1445,33 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Deduction", "[ComplexMatrix]",
       std::same_as<decltype(slp::Matrix{Eigen::Vector2<C>{}.asDiagonal()}),
                    slp::ComplexMatrix<T>>);
 
+  // Eigen vectors deduce vectors
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::Vector2<C>{}}),
+                             slp::ComplexVector<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::VectorX<C>{}}),
+                             slp::ComplexVector<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::Vector2<C>::Zero()}),
+                             slp::ComplexVector<T>>);
+  static_assert(std::same_as<decltype(slp::Matrix{Eigen::RowVector2<C>{}}),
+                             slp::ComplexRowVector<T>>);
+  static_assert(std::same_as<decltype(slp::ComplexVector{Eigen::Vector2<C>{}}),
+                             slp::ComplexVector<T>>);
+  static_assert(
+      std::same_as<decltype(slp::ComplexRowVector{Eigen::RowVector2<C>{}}),
+                   slp::ComplexRowVector<T>>);
+
+  // ComplexMatrix deduces the same shapes as Matrix
+  static_assert(std::same_as<decltype(slp::ComplexMatrix{Eigen::Matrix2<C>{}}),
+                             slp::ComplexMatrix<T>>);
+  static_assert(std::same_as<decltype(slp::ComplexMatrix{Eigen::Vector2<C>{}}),
+                             slp::ComplexVector<T>>);
+  static_assert(
+      std::same_as<decltype(slp::ComplexMatrix{Eigen::RowVector2<C>{}}),
+                   slp::ComplexRowVector<T>>);
+  static_assert(
+      std::same_as<decltype(slp::ComplexMatrix{slp::ComplexVector<T>{}}),
+                   slp::ComplexVector<T>>);
+
   slp::RealMatrix<T> real{2, 2};
   static_assert(
       std::same_as<decltype(slp::Matrix{real, real}), slp::ComplexMatrix<T>>);
