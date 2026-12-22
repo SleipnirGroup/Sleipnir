@@ -1119,6 +1119,15 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_Matrix_Matrix_18[] =
+R"doc(Constructs a Matrix from the elements and dimensions of a Matrix with
+any compile-time shape.
+
+Args:
+    storage: The other Matrix's elements and dimensions.
+
+)doc";
+
+constexpr char mkd_doc_slp_Matrix_Matrix_19[] =
 R"doc(Constructs a column vector from an element array.
 
 Args:
@@ -1129,7 +1138,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_Matrix_Matrix_19[] =
+constexpr char mkd_doc_slp_Matrix_Matrix_20[] =
 R"doc(Constructs a Matrix from an element array.
 
 Args:
@@ -1426,12 +1435,6 @@ constexpr char mkd_doc_slp_Matrix_iterator_operator_inc[] = R"doc()doc";
 constexpr char mkd_doc_slp_Matrix_iterator_operator_inc_2[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_iterator_operator_mul[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_Matrix_m_cols[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_Matrix_m_rows[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_Matrix_m_storage[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_norm[] =
 R"doc(Returns the norm of the matrix, the square root of squared_norm().
@@ -5471,7 +5474,32 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_block[] =
+R"doc(Assembles a matrix from a nested list of blocks.
+
+Args:
+    list: The nested list of blocks.
+
+Template Args:
+    Element: Element type.
+
+Returns:
+    The assembled matrix.
+
+Precondition:
+    Blocks in the same row have the same number of rows. In [[A, B],
+    [C]], A.rows() = B.rows().
+
+Precondition:
+    Every block row has the same number of columns. In [[A, B], [C]],
+    [A, B].cols() = C.cols().
+
+)doc";
+
+constexpr char mkd_doc_slp_block_2[] =
 R"doc(Assembles a RealMatrix from a nested list of blocks.
+
+This overload is for blocks that convert to RealMatrix, like
+expressions of Eigen matrices.
 
 Args:
     list: The nested list of blocks.
@@ -5492,7 +5520,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_block_2[] =
+constexpr char mkd_doc_slp_block_3[] =
 R"doc(Assembles a RealMatrix from a nested list of blocks.
 
 This overload is for Python bindings only.
@@ -5516,8 +5544,11 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_block_3[] =
+constexpr char mkd_doc_slp_block_4[] =
 R"doc(Assembles a ComplexMatrix from a nested list of blocks.
+
+This overload is for blocks that convert to ComplexMatrix, like
+expressions of Eigen matrices.
 
 Args:
     list: The nested list of blocks.
@@ -5538,7 +5569,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_block_4[] =
+constexpr char mkd_doc_slp_block_5[] =
 R"doc(Assembles a ComplexMatrix from a nested list of blocks.
 
 This overload is for Python bindings only.

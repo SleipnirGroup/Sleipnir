@@ -499,7 +499,7 @@ void bind_real_matrix(nb::module_& autodiff,
       nb::overload_cast<
           const gch::small_vector<gch::small_vector<RealMatrix<double>>>&>(
           &block<double>),
-      "list"_a, DOC(slp, block, 2));
+      "list"_a, DOC(slp, block, 3));
 
   autodiff.def(
       "solve",

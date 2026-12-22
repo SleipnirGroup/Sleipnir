@@ -1103,10 +1103,23 @@ TEMPLATE_TEST_CASE("RealMatrix - block() free function", "[RealMatrix]",
   CHECK(mat2.cols() == 4);
   CHECK(mat2.value() == expected2);
 
-  slp::RealMatrix mat3 = slp::block(
+  slp::RealMatrix mat3 = slp::block<T>(
       std::initializer_list<std::initializer_list<slp::RealMatrix<T>>>{});
   CHECK(mat3.rows() == 0);
   CHECK(mat3.cols() == 0);
+
+  // Row vector, column vector, and matrix blocks
+  slp::RealVector<T> v{{T(7)}, {T(8)}};
+  slp::RealRowVector<T> r{{T(9), T(10), T(11), T(12)}};
+  static_assert(
+      std::same_as<decltype(slp::block({{A, v}, {r}})), slp::RealMatrix<T>>);
+  CHECK(slp::block({{A, v}, {r}}).value() == expected2);
+  CHECK(slp::block({{v, v}}).value() == slp::block({{B, B}}).value());
+
+  // Blocks that convert to RealMatrix
+  CHECK(slp::block<T>({{A, B.value()}, {A.row(0), slp::Real{T(4)}}}).value() ==
+        slp::block({{A, B}, {slp::RealMatrix<T>{{T(1), T(2), T(3), T(4)}}}})
+            .value());
 }
 
 template <typename T>
