@@ -9,11 +9,11 @@
 
 #include <Eigen/Core>
 
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/manifold/manifold_point.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
 #include "sleipnir/util/assert.hpp"
 
@@ -30,7 +30,7 @@ namespace slp {
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Rotation2 : public SleipnirBase {
+class Rotation2 : public detail::SleipnirBase {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;

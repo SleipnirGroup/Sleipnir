@@ -21,13 +21,13 @@
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/optimization/solver/ipm.hpp>  // IWYU pragma: keep
 #include <sleipnir/optimization/solver/ipm_matrix_callbacks.hpp>
+#include <sleipnir/optimization/solver/iterates.hpp>
 #include <sleipnir/optimization/solver/iteration_info.hpp>
 #include <sleipnir/optimization/solver/newton.hpp>  // IWYU pragma: keep
 #include <sleipnir/optimization/solver/newton_matrix_callbacks.hpp>
 #include <sleipnir/optimization/solver/options.hpp>
 #include <sleipnir/optimization/solver/sqp.hpp>  // IWYU pragma: keep
 #include <sleipnir/optimization/solver/sqp_matrix_callbacks.hpp>
-#include <sleipnir/optimization/solver/util/iterates.hpp>
 
 #include "explicit_double.hpp"
 

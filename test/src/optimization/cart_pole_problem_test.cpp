@@ -16,8 +16,8 @@
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
-#include <sleipnir/util/pool.hpp>
-#include <sleipnir/util/scope_exit.hpp>
+#include <sleipnir/util/detail/pool.hpp>
+#include <sleipnir/util/detail/scope_exit.hpp>
 
 #include "cart_pole_util.hpp"
 #include "catch_matchers.hpp"
@@ -30,8 +30,8 @@
 TEMPLATE_TEST_CASE("Problem - Cart-pole", "[Problem]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   constexpr std::chrono::duration<T> TOTAL_TIME{T(5)};
 

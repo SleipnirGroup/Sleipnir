@@ -7,8 +7,8 @@
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
 
-#include "sleipnir/optimization/solver/util/problem_scaling.hpp"
-#include "sleipnir/optimization/solver/util/product_manifold.hpp"
+#include "sleipnir/optimization/solver/problem_scaling.hpp"
+#include "sleipnir/optimization/solver/product_manifold.hpp"
 
 namespace slp {
 

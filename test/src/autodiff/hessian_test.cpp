@@ -16,8 +16,8 @@
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
-#include <sleipnir/util/pool.hpp>
-#include <sleipnir/util/scope_exit.hpp>
+#include <sleipnir/util/detail/pool.hpp>
+#include <sleipnir/util/detail/scope_exit.hpp>
 
 #include "catch_matchers.hpp"
 #include "range.hpp"
@@ -26,8 +26,8 @@
 TEMPLATE_TEST_CASE("Hessian - Linear", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = x
   slp::RealVector<T> x{1};
@@ -47,8 +47,8 @@ TEMPLATE_TEST_CASE("Hessian - Linear", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - Quadratic", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = x²
   slp::RealVector<T> x{1};
@@ -68,8 +68,8 @@ TEMPLATE_TEST_CASE("Hessian - Quadratic", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - Cubic", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = x³
   slp::RealVector<T> x{1};
@@ -89,8 +89,8 @@ TEMPLATE_TEST_CASE("Hessian - Cubic", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - Quartic", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = x⁴
   slp::RealVector<T> x{1};
@@ -110,8 +110,8 @@ TEMPLATE_TEST_CASE("Hessian - Quartic", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - Sum", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{5};
   x[0].set_value(T(1));
@@ -136,8 +136,8 @@ TEMPLATE_TEST_CASE("Hessian - Sum", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - Sum of products", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{5};
   for (int i = 0; i < 5; ++i) {
@@ -167,8 +167,8 @@ TEMPLATE_TEST_CASE("Hessian - Product of sines", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{5};
   for (int i = 0; i < 5; ++i) {
@@ -211,8 +211,8 @@ TEMPLATE_TEST_CASE("Hessian - Sum of squared residuals", "[Hessian]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{5};
   for (int i = 0; i < 5; ++i) {
@@ -250,8 +250,8 @@ TEMPLATE_TEST_CASE("Hessian - Sum of squared residuals", "[Hessian]",
 TEMPLATE_TEST_CASE("Hessian - Sum of squares", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> r{4};
   r.set_value(Eigen::Vector4<T>{{T(25), T(10), T(5), T(0)}});
@@ -278,8 +278,8 @@ TEMPLATE_TEST_CASE("Hessian - Nested powers", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   constexpr T x0(3);
 
@@ -342,8 +342,8 @@ TEMPLATE_TEST_CASE("Hessian - Division", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = x₀/x₁
   //
@@ -369,8 +369,8 @@ TEMPLATE_TEST_CASE("Hessian - Division", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - Unary minus", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return -u; },
                          [](T) { return T(-1); }, [](T) { return T(0); });
@@ -379,8 +379,8 @@ TEMPLATE_TEST_CASE("Hessian - Unary minus", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - abs()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::abs(u); },
                          [](T) { return T(1); }, [](T) { return T(0); });
@@ -390,8 +390,8 @@ TEMPLATE_TEST_CASE("Hessian - acos()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
   using std::sqrt;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::acos(u); },
                          [](T u) { return T(-1) / sqrt(T(1) - u * u); },
@@ -405,8 +405,8 @@ TEMPLATE_TEST_CASE("Hessian - asin()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
   using std::sqrt;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::asin(u); },
                          [](T u) { return T(1) / sqrt(T(1) - u * u); },
@@ -419,8 +419,8 @@ TEMPLATE_TEST_CASE("Hessian - asin()", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - atan()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>(
       [](const auto& u) { return slp::atan(u); },
@@ -433,8 +433,8 @@ TEMPLATE_TEST_CASE("Hessian - atan2()", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // z = atan2(y, x)
   //
@@ -462,8 +462,8 @@ TEMPLATE_TEST_CASE("Hessian - cbrt()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
   using std::cbrt;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>(
       [](const auto& u) { return slp::cbrt(u); },
@@ -476,8 +476,8 @@ TEMPLATE_TEST_CASE("Hessian - cos()", "[Hessian]", SCALAR_TYPES) {
   using std::cos;
   using std::sin;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::cos(u); },
                          [](T u) { return -sin(u); },
@@ -489,8 +489,8 @@ TEMPLATE_TEST_CASE("Hessian - cosh()", "[Hessian]", SCALAR_TYPES) {
   using std::cosh;
   using std::sinh;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::cosh(u); },
                          [](T u) { return sinh(u); },
@@ -501,8 +501,8 @@ TEMPLATE_TEST_CASE("Hessian - erf()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
   using std::exp;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>(
       [](const auto& u) { return slp::erf(u); },
@@ -514,8 +514,8 @@ TEMPLATE_TEST_CASE("Hessian - exp()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
   using std::exp;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::exp(u); },
                          [](T u) { return exp(u); },
@@ -528,8 +528,8 @@ TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = ‖v‖ where v = [x₀, x₁, x₂]ᵀ
   //
@@ -610,8 +610,8 @@ TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - if_else()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = x₀²x₁ if x₀ < x₁, otherwise x₁³
   //
@@ -648,8 +648,8 @@ TEMPLATE_TEST_CASE("Hessian - if_else()", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - log()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::log(u); },
                          [](T u) { return T(1) / u; },
@@ -659,8 +659,8 @@ TEMPLATE_TEST_CASE("Hessian - log()", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - log10()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>(
       [](const auto& u) { return slp::log10(u); },
@@ -671,8 +671,8 @@ TEMPLATE_TEST_CASE("Hessian - log10()", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - max() and min()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> input{2};
   Eigen::Matrix2<T> expected_y{{T(0), T(0)}, {T(0), T(2)}};
@@ -711,8 +711,8 @@ TEMPLATE_TEST_CASE("Hessian - pow()", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> input{2};
   auto f = slp::pow(input[0] + T(1), input[1]);
@@ -740,8 +740,8 @@ TEMPLATE_TEST_CASE("Hessian - pow()", "[Hessian]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Hessian - sign()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::sign(u); },
                          [](T) { return T(0); }, [](T) { return T(0); });
@@ -752,8 +752,8 @@ TEMPLATE_TEST_CASE("Hessian - sin()", "[Hessian]", SCALAR_TYPES) {
   using std::cos;
   using std::sin;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::sin(u); },
                          [](T u) { return cos(u); },
@@ -765,8 +765,8 @@ TEMPLATE_TEST_CASE("Hessian - sinh()", "[Hessian]", SCALAR_TYPES) {
   using std::cosh;
   using std::sinh;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::sinh(u); },
                          [](T u) { return cosh(u); },
@@ -777,8 +777,8 @@ TEMPLATE_TEST_CASE("Hessian - sqrt()", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
   using std::sqrt;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::sqrt(u); },
                          [](T u) { return T(1) / (T(2) * sqrt(u)); },
@@ -790,8 +790,8 @@ TEMPLATE_TEST_CASE("Hessian - tan()", "[Hessian]", SCALAR_TYPES) {
   using std::cos;
   using std::tan;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>([](const auto& u) { return slp::tan(u); },
                          [](T u) { return T(1) / (cos(u) * cos(u)); },
@@ -803,8 +803,8 @@ TEMPLATE_TEST_CASE("Hessian - tanh()", "[Hessian]", SCALAR_TYPES) {
   using std::cosh;
   using std::tanh;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   check_unary_hessian<T>(
       [](const auto& u) { return slp::tanh(u); },
@@ -831,8 +831,8 @@ TEMPLATE_TEST_CASE("Hessian - Rosenbrock", "[Hessian]", SCALAR_TYPES) {
 
   constexpr T ε = std::numeric_limits<T>::epsilon();
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> input{2};
   auto& x = input[0];
@@ -871,8 +871,8 @@ TEMPLATE_TEST_CASE("Hessian - Edge pushing (Wang) example 1", "[Hessian]",
   using std::cos;
   using std::sin;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::RealVector<T> x{2};
   x[0].set_value(T(3));
@@ -910,8 +910,8 @@ TEMPLATE_TEST_CASE("Hessian - Edge pushing (Petro) figure 1", "[Hessian]",
 
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   // y = p₁ log(x₁x₂)
   slp::Real<T> p_1 = 2.0;
@@ -947,8 +947,8 @@ TEMPLATE_TEST_CASE("Hessian - Edge pushing (Petro) figure 1", "[Hessian]",
 TEMPLATE_TEST_CASE("Hessian - Real reuse", "[Hessian]", SCALAR_TYPES) {
   using T = TestType;
 
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   slp::Real<T> y;
   slp::RealVector<T> x{1};

@@ -8,12 +8,12 @@
 #include <Eigen/SparseCore>
 #include <gch/small_vector.hpp>
 
-#include "sleipnir/autodiff/expression.hpp"
-#include "sleipnir/autodiff/expression_graph.hpp"
+#include "sleipnir/autodiff/detail/expression.hpp"
+#include "sleipnir/autodiff/detail/expression_graph.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/util/concepts.hpp"
-#include "sleipnir/util/empty.hpp"
+#include "sleipnir/util/detail/empty.hpp"
 #include "sleipnir/util/symbol_exports.hpp"
 
 namespace slp {

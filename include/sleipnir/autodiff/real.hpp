@@ -14,17 +14,17 @@
 #include <Eigen/Core>
 #include <gch/small_vector.hpp>
 
-#include "sleipnir/autodiff/expression.hpp"
-#include "sleipnir/autodiff/expression_functions.hpp"
-#include "sleipnir/autodiff/expression_graph.hpp"
+#include "sleipnir/autodiff/detail/expression.hpp"
+#include "sleipnir/autodiff/detail/expression_functions.hpp"
+#include "sleipnir/autodiff/detail/expression_graph.hpp"
+#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
-#include "sleipnir/autodiff/sleipnir_base.hpp"
 #include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/concepts.hpp"
 
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
-#include "sleipnir/util/print.hpp"
+#include "sleipnir/util/detail/print.hpp"
 #endif
 
 namespace slp {
@@ -60,7 +60,7 @@ class Jacobian;
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Real : public SleipnirBase {
+class Real : public detail::SleipnirBase {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;
@@ -126,7 +126,7 @@ class Real : public SleipnirBase {
 #ifndef SLEIPNIR_DISABLE_DIAGNOSTICS
     if (!expr->is_leaf) {
       auto location = std::source_location::current();
-      slp::println(
+      detail::println(
           stderr,
           "WARNING: {}:{}: {}: Modified the value of a dependent variable",
           location.file_name(), location.line(), location.function_name());

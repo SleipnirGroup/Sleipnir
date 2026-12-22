@@ -18,9 +18,9 @@
 #include <sleipnir/optimization/control/timestep_method.hpp>
 #include <sleipnir/optimization/control/transcription_method.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
+#include <sleipnir/util/detail/pool.hpp>
+#include <sleipnir/util/detail/scope_exit.hpp>
 #include <sleipnir/util/function_ref.hpp>
-#include <sleipnir/util/pool.hpp>
-#include <sleipnir/util/scope_exit.hpp>
 
 #include "catch_matchers.hpp"
 #include "catch_string_converters.hpp"
@@ -35,8 +35,8 @@ void flywheel_test(
                                                const slp::RealVector<T>& u)>& f,
     slp::DynamicsType dynamics_type,
     slp::TranscriptionMethod transcription_method) {
-  slp::scope_exit exit{
-      [] { CHECK(slp::global_pool_resource().blocks_in_use() == 0u); }};
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   constexpr std::chrono::duration<T> TOTAL_TIME{T(5)};
   constexpr std::chrono::duration<T> dt{T(0.005)};
