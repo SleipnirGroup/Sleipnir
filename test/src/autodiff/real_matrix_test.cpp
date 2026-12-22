@@ -17,6 +17,7 @@
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
+#include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/slice.hpp>
@@ -1155,6 +1156,46 @@ void check_solve(slp::RealMatrix<T> A, slp::RealMatrix<T> B) {
     // A.rows() x A.rows() block and sets the remaining entries to zero
     CHECK(X_value.bottomRows(A.cols() - A.rows()).isZero(T(0)));
   }
+}
+
+TEMPLATE_TEST_CASE("RealMatrix - block_diag() free function", "[RealMatrix]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::RealMatrix<T> A{{T(1), T(2)}, {T(3), T(4)}};
+  slp::RealMatrix<T> B{{T(5), T(6)}};
+  slp::RealMatrix<T> C{{T(7)}};
+
+  slp::RealMatrix mat1 = slp::block_diag(A, B, C);
+  Eigen::Matrix<T, 4, 5> expected1{{T(1), T(2), T(0), T(0), T(0)},
+                                   {T(3), T(4), T(0), T(0), T(0)},
+                                   {T(0), T(0), T(5), T(6), T(0)},
+                                   {T(0), T(0), T(0), T(0), T(7)}};
+  CHECK(mat1.rows() == 4);
+  CHECK(mat1.cols() == 5);
+  CHECK(mat1.value() == expected1);
+
+  // Constant blocks give a constant matrix
+  for (const auto& elem : mat1) {
+    CHECK(elem.type() == slp::ExpressionType::CONSTANT);
+  }
+
+  // Vector blocks
+  slp::RealMatrix mat2 = slp::block_diag(slp::RealVector<T>{{T(1)}, {T(2)}}, B);
+  Eigen::Matrix<T, 3, 3> expected2{
+      {T(1), T(0), T(0)}, {T(2), T(0), T(0)}, {T(0), T(5), T(6)}};
+  CHECK(mat2.value() == expected2);
+
+  // Scalar, Eigen, and submatrix blocks
+  slp::RealMatrix mat3 = slp::block_diag(
+      slp::Real{T(8)}, Eigen::Matrix<T, 2, 1>{{T(9)}, {T(10)}}.asDiagonal(),
+      Eigen::Matrix<T, 1, 2>{{T(11), T(12)}}, A.block(1, 0, 1, 2));
+  Eigen::Matrix<T, 5, 7> expected3{{T(8), T(0), T(0), T(0), T(0), T(0), T(0)},
+                                   {T(0), T(9), T(0), T(0), T(0), T(0), T(0)},
+                                   {T(0), T(0), T(10), T(0), T(0), T(0), T(0)},
+                                   {T(0), T(0), T(0), T(11), T(12), T(0), T(0)},
+                                   {T(0), T(0), T(0), T(0), T(0), T(3), T(4)}};
+  CHECK(mat3.value() == expected3);
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - solve() free function", "[RealMatrix]",

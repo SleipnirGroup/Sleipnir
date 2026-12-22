@@ -34,6 +34,7 @@
 #include "slice_tuple.hpp"
 #include "small_vector_caster.hpp"
 #include "submatrix_assign.hpp"
+#include "try_cast.hpp"
 
 namespace nb = nanobind;
 
@@ -369,6 +370,32 @@ void bind_complex_matrix(nb::module_& autodiff,
       nb::overload_cast<const gch::small_vector<gch::small_vector<M>>&>(
           &block<double>),
       "list"_a, DOC(slp, block, 5));
+
+  autodiff.def(
+      "block_diag",
+      [](nb::args blocks) {
+        M result(0, 0);
+        for (nb::handle item : blocks) {
+          M block;
+          if (PyComplex_Check(item.ptr())) {
+            result =
+                block_diag(result, C{nb::cast<std::complex<double>>(item)});
+          } else if (nb::isinstance<C>(item)) {
+            result = block_diag(result, nb::cast<C>(item));
+          } else if (auto values = try_cast_to_eigen<std::complex<double>>(
+                         nb::borrow(item))) {
+            result = block_diag(result, *values);
+          } else if (nb::try_cast(item, block)) {
+            result = block_diag(result, block);
+          } else {
+            throw nb::next_overload();
+          }
+        }
+        return result;
+      },
+      nb::sig("def block_diag(*blocks: complex | Complex | ComplexMatrix | "
+              "numpy.typing.NDArray[numpy.complex128]) -> ComplexMatrix"),
+      DOC(slp, block_diag));
 
   autodiff.def("solve",
                nb::overload_cast<const M&, const M&>(&solve<double, M>), "A"_a,
