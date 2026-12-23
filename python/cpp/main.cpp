@@ -138,10 +138,10 @@ NB_MODULE(_sleipnir, m) {
       manifold_variable{autodiff, "ManifoldVariable",
                         DOC(slp, ManifoldVariable)};
 
-  // The forward declaration in manifold_variable.hpp sorts first, so it
-  // takes the first Problem docstring
+  // The forward declarations in manifold_variable.hpp and real.hpp sort first,
+  // so they take the first two Problem docstrings
   nb::class_<Problem<double>> problem{optimization, "Problem",
-                                      DOC(slp, Problem, 2)};
+                                      DOC(slp, Problem, 3)};
 
   nb::enum_<DynamicsType> dynamics_type{optimization, "DynamicsType",
                                         DOC(slp, DynamicsType)};

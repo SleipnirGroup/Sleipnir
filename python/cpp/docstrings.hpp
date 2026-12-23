@@ -2523,7 +2523,9 @@ Returns:
 
 constexpr char mkd_doc_slp_Problem[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_Problem_2[] =
+constexpr char mkd_doc_slp_Problem_2[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_3[] =
 R"doc(This class allows the user to pose a constrained nonlinear
 optimization problem in natural mathematical notation and solve it.
 
@@ -2551,9 +2553,25 @@ mathematical form and it'll be converted for them.
 Template Args:
     Scalar: Scalar type.)doc";
 
-constexpr char mkd_doc_slp_Problem_3[] = R"doc()doc";
+constexpr char mkd_doc_slp_Problem_4[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_Problem[] = R"doc(Constructs the optimization problem.)doc";
+
+constexpr char mkd_doc_slp_Problem_Solution[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_SolutionDerivative[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_SolutionDerivative_dx_dp[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_SolutionDerivative_wrt[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_Solution_s[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_Solution_scaling[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_Solution_y[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_Solution_z[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_add_callback[] =
 R"doc(Adds a callback to be called at the beginning of each solver
@@ -2722,6 +2740,8 @@ constexpr char mkd_doc_slp_Problem_m_iteration_callbacks[] = R"doc()doc";
 constexpr char mkd_doc_slp_Problem_m_persistent_iteration_callbacks[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_m_product_manifold[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Problem_m_solution[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_m_tangent_variables[] = R"doc()doc";
 
@@ -3010,6 +3030,115 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Problem_sensitivity[] =
+R"doc(Returns the sensitivity of outputs to parameters at the last solve's
+solution.
+
+The sensitivity is the derivative of the outputs with respect to the
+parameters when the problem is re-solved after each parameter change.
+Its element (i, j) is the derivative of outputs[i] with respect to
+parameters[j].
+
+To propagate measurement noise to an estimate, use covariance().
+
+If some decision variables can change without affecting the cost or
+violating a constraint, the solution isn't unique, and sensitivity()
+returns no value whether or not the outputs depend on them. To make
+the solution unique, add constraints or cost terms that determine
+those variables.
+
+Where a parameter change would make an inequality constraint become
+active or inactive, the derivative doesn't exist, and the sensitivity
+is a smooth approximation.
+
+Args:
+    outputs: The outputs, which are expressions of the decision
+             variables and parameters.
+    parameters: The parameters.
+
+Returns:
+    The sensitivity, or no value if the last solve didn't succeed or
+    its solution isn't unique or has redundant constraints.
+
+Precondition:
+    No element of parameters is a decision variable or an expression.
+
+Precondition:
+    The problem and parameter values haven't changed since the last
+    call to solve().
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_sensitivity_2[] =
+R"doc(Returns the sensitivity of a manifold point to parameters at the last
+solve's solution.
+
+Args:
+    output: The manifold point, whose coordinates are its
+            ManifoldPoint::tangent_displacement().
+    parameters: The parameters.
+
+Returns:
+    The sensitivity, or no value if the last solve didn't succeed or
+    its solution isn't unique or has redundant constraints.
+
+Precondition:
+    No element of parameters is a decision variable or an expression.
+
+Precondition:
+    The problem and parameter values haven't changed since the last
+    call to solve().
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_sensitivity_3[] =
+R"doc(Returns the sensitivity of outputs to a parameter on a manifold at the
+last solve's solution.
+
+Args:
+    outputs: The outputs, which are expressions of the decision
+             variables and parameters.
+    parameter: The parameter, whose coordinates are its
+               ManifoldPoint::tangent_variables().
+
+Returns:
+    The sensitivity, or no value if the last solve didn't succeed or
+    its solution isn't unique or has redundant constraints.
+
+Precondition:
+    parameter is a parameter, not a decision variable or an
+    expression.
+
+Precondition:
+    The problem and parameter values haven't changed since the last
+    call to solve().
+
+)doc";
+
+constexpr char mkd_doc_slp_Problem_sensitivity_4[] =
+R"doc(Returns the sensitivity of a manifold point to a parameter on a
+manifold at the last solve's solution.
+
+Args:
+    output: The manifold point, whose coordinates are its
+            ManifoldPoint::tangent_displacement().
+    parameter: The parameter, whose coordinates are its
+               ManifoldPoint::tangent_variables().
+
+Returns:
+    The sensitivity, or no value if the last solve didn't succeed or
+    its solution isn't unique or has redundant constraints.
+
+Precondition:
+    parameter is a parameter, not a decision variable or an
+    expression.
+
+Precondition:
+    The problem and parameter values haven't changed since the last
+    call to solve().
+
+)doc";
+
 constexpr char mkd_doc_slp_Problem_similarity2_decision_variable[] =
 R"doc(Creates a 2D similarity transform decision variable in the
 optimization problem.
@@ -3071,6 +3200,8 @@ Returns:
     problem.
 
 )doc";
+
+constexpr char mkd_doc_slp_Problem_solution_derivative[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Problem_solve[] =
 R"doc(Solves the optimization problem. The solution will be stored in the
@@ -5877,6 +6008,117 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_covariance[] =
+R"doc(Returns an estimate's covariance at the last solve's solution.
+
+Call this after solve() and before changing the problem or its
+parameters' values.
+
+The covariance is SΣSᵀ, where S is Problem::sensitivity() of the
+estimate to the measurements. It's exact to first order in the
+measurement noise.
+
+Args:
+    problem: The problem.
+    estimate: The estimate, which is an expression of the decision
+              variables and parameters.
+    measurements: The measurements, which are parameters.
+    Σ: The measurements' noise covariance matrix.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The covariance, or no value if Problem::sensitivity() returns no
+    value.
+
+Precondition:
+    Σ is square with one row per measurement coordinate.
+
+)doc";
+
+constexpr char mkd_doc_slp_covariance_2[] =
+R"doc(Returns a manifold point estimate's covariance at the last solve's
+solution.
+
+Call this after solve() and before changing the problem or its
+parameters' values.
+
+Args:
+    problem: The problem.
+    estimate: The estimate, which is an expression of the decision
+              variables and parameters. A manifold point's covariance
+              is over its ManifoldPoint::tangent_displacement().
+    measurements: The measurements, which are parameters.
+    Σ: The measurements' noise covariance matrix.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The covariance, or no value if Problem::sensitivity() returns no
+    value.
+
+Precondition:
+    Σ is square with one row per measurement coordinate.
+
+)doc";
+
+constexpr char mkd_doc_slp_covariance_3[] =
+R"doc(Returns an estimate's covariance from a measurement on a manifold at
+the last solve's solution.
+
+Call this after solve() and before changing the problem or its
+parameters' values.
+
+Args:
+    problem: The problem.
+    estimate: The estimate, which is an expression of the decision
+              variables and parameters.
+    measurement: The measurement, which is a parameter.
+    Σ: The measurement's noise covariance matrix. A manifold point's
+       covariance is over its ManifoldPoint::tangent_variables().
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The covariance, or no value if Problem::sensitivity() returns no
+    value.
+
+Precondition:
+    Σ is square with one row per measurement coordinate.
+
+)doc";
+
+constexpr char mkd_doc_slp_covariance_4[] =
+R"doc(Returns a manifold point estimate's covariance from a measurement on a
+manifold at the last solve's solution.
+
+Call this after solve() and before changing the problem or its
+parameters' values.
+
+Args:
+    problem: The problem.
+    estimate: The estimate, which is an expression of the decision
+              variables and parameters. A manifold point's covariance
+              is over its ManifoldPoint::tangent_displacement().
+    measurement: The measurement, which is a parameter.
+    Σ: The measurement's noise covariance matrix. A manifold point's
+       covariance is over its ManifoldPoint::tangent_variables().
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The covariance, or no value if Problem::sensitivity() returns no
+    value.
+
+Precondition:
+    Σ is square with one row per measurement coordinate.
+
+)doc";
+
 constexpr char mkd_doc_slp_cross[] =
 R"doc(Returns the cross product of two 2D or 3D vectors.
 
@@ -5966,6 +6208,20 @@ Args:
 
 Returns:
     atan2(n, w)/n.
+
+)doc";
+
+constexpr char mkd_doc_slp_detail_elements[] =
+R"doc(Returns a matrix's elements in row-major order.
+
+Args:
+    matrix: The matrix.
+
+Template Args:
+    Scalar: Scalar type.
+
+Returns:
+    The elements.
 
 )doc";
 

@@ -201,3 +201,56 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold parameter", "[Problem][Manifold]",
     CHECK_THAT(x[1].value(), WithinAbs(sin(θ), solution_tolerance<T>(1)));
   }
 }
+
+TEMPLATE_TEST_CASE("Problem - Custom manifold parameter sensitivity",
+                   "[Problem][Manifold]", SCALAR_TYPES) {
+  using T = TestType;
+  using std::cos;
+  using std::sin;
+
+  slp::Problem<T> problem;
+  auto R = problem.manifold_decision_variable(RotationMatrix2Manifold<T>{});
+  auto Q = problem.manifold_parameter(RotationMatrix2Manifold<T>{});
+  Q.set_value(Eigen::Matrix2<T>{{cos(T(0.5)), -sin(T(0.5))},
+                                {sin(T(0.5)), cos(T(0.5))}});
+
+  // R = Q
+  problem.minimize((R.expression() - Q.expression()).squared_norm());
+
+  REQUIRE(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  // R follows Q, whose tangent coordinate is its angle, so R's first column
+  // (cos θ, sin θ) has derivative (−sin θ, cos θ)
+  const auto S =
+      problem.sensitivity({{R.expression()[0, 0]}, {R.expression()[1, 0]}}, Q);
+  REQUIRE(S);
+  REQUIRE(S->rows() == 2);
+  REQUIRE(S->cols() == 1);
+  CHECK_THAT((*S)(0, 0), WithinAbs(-sin(T(0.5)), solution_tolerance<T>(1)));
+  CHECK_THAT((*S)(1, 0), WithinAbs(cos(T(0.5)), solution_tolerance<T>(1)));
+}
+
+TEMPLATE_TEST_CASE("Problem - Custom manifold output sensitivity",
+                   "[Problem][Manifold]", SCALAR_TYPES) {
+  using T = TestType;
+  using std::cos;
+  using std::sin;
+
+  slp::Problem<T> problem;
+  auto R = problem.manifold_decision_variable(RotationMatrix2Manifold<T>{});
+  auto Q = problem.manifold_parameter(RotationMatrix2Manifold<T>{});
+  Q.set_value(Eigen::Matrix2<T>{{cos(T(0.5)), -sin(T(0.5))},
+                                {sin(T(0.5)), cos(T(0.5))}});
+
+  // R = Q
+  problem.minimize((R.expression() - Q.expression()).squared_norm());
+
+  REQUIRE(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  // R follows Q, so R's angle follows Q's
+  const auto S = problem.sensitivity(R, Q);
+  REQUIRE(S);
+  REQUIRE(S->rows() == 1);
+  REQUIRE(S->cols() == 1);
+  CHECK_THAT((*S)(0, 0), WithinAbs(T(1), solution_tolerance<T>(1)));
+}

@@ -3,16 +3,19 @@
 // Determines a robot pose from the corner pixel locations of several AprilTags.
 //
 // The robot pose is constrained to be on the floor (z = 0).
+//
+// The pixel locations are parameters, so after the solve, covariance() gives
+// the pose's uncertainty from the pixel noise.
 
 #include <array>
 #include <print>
 #include <ranges>
-#include <vector>
 
 #include <Eigen/Core>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/estimation/covariance.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
@@ -60,7 +63,7 @@ int main() {
   // Corners of each AprilTag in field space. The tags face the robot (−x). Each
   // tag's corners are in the AprilTag library's order: bottom-left,
   // bottom-right, top-right, then top-left in the image.
-  const std::vector field2tags{
+  const std::array field2tags{
       std::array{Eigen::Vector3d{2.0, 0.08255, 0.2349},
                  Eigen::Vector3d{2.0, -0.08255, 0.2349},
                  Eigen::Vector3d{2.0, -0.08255, 0.4},
@@ -77,11 +80,13 @@ int main() {
 
   // Pixel locations the camera sees each tag's corners at from the true pose.
   // Each row is a corner's (u, v).
-  std::vector<Eigen::Matrix<double, 4, 2>> tag_observations;
-  for (const auto& field2corners : field2tags) {
-    auto& observations = tag_observations.emplace_back();
+  std::array tag_observations{problem.real_parameter(4, 2),
+                              problem.real_parameter(4, 2)};
+  for (auto&& [field2corners, observations] :
+       std::views::zip(field2tags, tag_observations)) {
     for (int i = 0; i < 4; ++i) {
-      observations.row(i) = project(true_robot2field, field2corners[i]).value();
+      observations.row(i).set_value(
+          project(true_robot2field, field2corners[i]).value());
     }
   }
 
@@ -100,8 +105,8 @@ int main() {
       auto expected = project(robot2field, field2corners[i]);
 
       std::println("Expected (u, v) ({}, {}), saw ({}, {})",
-                   expected[0].value(), expected[1].value(), observations(i, 0),
-                   observations(i, 1));
+                   expected[0].value(), expected[1].value(),
+                   observations[i, 0].value(), observations[i, 1].value());
 
       // Cost function is square of reprojection error
       auto error = expected - observations.row(i);
@@ -118,4 +123,25 @@ int main() {
   std::println("x = {} m", field2robot.translation()[0].value());
   std::println("y = {} m", field2robot.translation()[1].value());
   std::println("θ = {} rad", field2robot.rotation().value());
+
+  // The pixel noise is independent with a standard deviation of σ pixels, so
+  // the observations' covariance is σ²I
+  constexpr double σ = 1.0;
+  const auto observations =
+      slp::block<double>({{tag_observations[0]}, {tag_observations[1]}});
+  const Eigen::MatrixXd Σ =
+      σ * σ *
+      Eigen::MatrixXd::Identity(observations.size(), observations.size());
+
+  // The pose's tangent coordinates are its position in the field frame, then
+  // its angle
+  const auto pose_covariance =
+      slp::covariance(problem, field2robot, observations, Σ);
+  if (!pose_covariance) {
+    return 1;
+  }
+
+  const Eigen::VectorXd std_dev = pose_covariance->diagonal().cwiseSqrt();
+  std::println("position σ = ({}, {}) m", std_dev[0], std_dev[1]);
+  std::println("rotation σ = {} rad", std_dev[2]);
 }

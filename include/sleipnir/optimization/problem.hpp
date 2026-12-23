@@ -26,6 +26,7 @@
 #include "sleipnir/autodiff/hessian.hpp"
 #include "sleipnir/autodiff/jacobian.hpp"
 #include "sleipnir/autodiff/manifold/manifold.hpp"
+#include "sleipnir/autodiff/manifold/manifold_point.hpp"
 #include "sleipnir/autodiff/manifold/manifold_variable.hpp"
 #include "sleipnir/autodiff/manifold/so2_manifold.hpp"
 #include "sleipnir/autodiff/manifold/so3_manifold.hpp"
@@ -41,10 +42,12 @@
 #include "sleipnir/autodiff/unit_vector.hpp"
 #include "sleipnir/optimization/solver/control_flow.hpp"
 #include "sleipnir/optimization/solver/detail/bounds.hpp"
+#include "sleipnir/optimization/solver/detail/kkt_system.hpp"
 #include "sleipnir/optimization/solver/detail/time_trace.hpp"
 #include "sleipnir/optimization/solver/exit_status.hpp"
 #include "sleipnir/optimization/solver/ipm.hpp"
 #include "sleipnir/optimization/solver/ipm_matrix_callbacks.hpp"
+#include "sleipnir/optimization/solver/iterates.hpp"
 #include "sleipnir/optimization/solver/iteration_info.hpp"
 #include "sleipnir/optimization/solver/newton.hpp"
 #include "sleipnir/optimization/solver/newton_matrix_callbacks.hpp"
@@ -53,6 +56,7 @@
 #include "sleipnir/optimization/solver/product_manifold.hpp"
 #include "sleipnir/optimization/solver/sqp.hpp"
 #include "sleipnir/optimization/solver/sqp_matrix_callbacks.hpp"
+#include "sleipnir/util/assert.hpp"
 #include "sleipnir/util/detail/empty.hpp"
 #include "sleipnir/util/detail/print.hpp"
 #include "sleipnir/util/detail/print_diagnostics.hpp"
@@ -61,6 +65,22 @@
 #include "sleipnir/util/symbol_exports.hpp"
 
 namespace slp {
+
+namespace detail {
+
+/// Returns a matrix's elements in row-major order.
+///
+/// @tparam Scalar Scalar type.
+/// @param matrix The matrix.
+/// @return The elements.
+template <typename Scalar>
+RealVector<Scalar> elements(const RealMatrix<Scalar>& matrix) {
+  RealVector<Scalar> result{detail::empty, matrix.rows() * matrix.cols(), 1};
+  std::copy(matrix.begin(), matrix.end(), result.begin());
+  return result;
+}
+
+}  // namespace detail
 
 /// This class allows the user to pose a constrained nonlinear optimization
 /// problem in natural mathematical notation and solve it.
@@ -577,7 +597,8 @@ class Problem {
   ManifoldVariable<std::remove_cvref_t<M>> manifold_parameter(M&& manifold) {
     RealMatrix<Scalar> x = real_parameter(manifold.rows(), manifold.cols());
 
-    // The point moves along the manifold with tangent coordinates held at zero
+    // p is always zero. Derivatives use it to represent small moves of the
+    // point.
     RealVector<Scalar> p = real_parameter(manifold.tangent_size());
 
     return ManifoldVariable<std::remove_cvref_t<M>>{std::forward<M>(manifold),
@@ -724,6 +745,8 @@ class Problem {
       print_problem_analysis();
     }
 
+    m_solution.reset();
+
     // Create the initial value column vector
     DenseVector x{m_decision_variables.size()};
     for (size_t i = 0; i < m_decision_variables.size(); ++i) {
@@ -809,6 +832,119 @@ class Problem {
   /// Clears the registered callbacks.
   void clear_callbacks() { m_iteration_callbacks.clear(); }
 
+  /// Returns the sensitivity of outputs to parameters at the last solve's
+  /// solution.
+  ///
+  /// The sensitivity is the derivative of the outputs with respect to the
+  /// parameters when the problem is re-solved after each parameter change. Its
+  /// element (i, j) is the derivative of outputs[i] with respect to
+  /// parameters[j].
+  ///
+  /// To propagate measurement noise to an estimate, use covariance().
+  ///
+  /// If some decision variables can change without affecting the cost or
+  /// violating a constraint, the solution isn't unique, and sensitivity()
+  /// returns no value whether or not the outputs depend on them. To make the
+  /// solution unique, add constraints or cost terms that determine those
+  /// variables.
+  ///
+  /// Where a parameter change would make an inequality constraint become active
+  /// or inactive, the derivative doesn't exist, and the sensitivity is a smooth
+  /// approximation.
+  ///
+  /// @param outputs The outputs, which are expressions of the decision
+  ///     variables and parameters.
+  /// @param parameters The parameters.
+  /// @pre No element of parameters is a decision variable or an expression.
+  /// @pre The problem and parameter values haven't changed since the last call
+  ///     to solve().
+  /// @return The sensitivity, or no value if the last solve didn't succeed or
+  ///     its solution isn't unique or has redundant constraints.
+  std::optional<Eigen::MatrixX<Scalar>> sensitivity(
+      const RealMatrix<Scalar>& outputs, const RealMatrix<Scalar>& parameters) {
+    using DenseMatrix = Eigen::MatrixX<Scalar>;
+
+    const RealVector<Scalar> output_coordinates = detail::elements(outputs);
+    const RealVector<Scalar> parameter_coordinates =
+        detail::elements(parameters);
+
+    slp_assert(std::all_of(parameter_coordinates.begin(),
+                           parameter_coordinates.end(),
+                           [](const auto& coordinate) {
+                             return coordinate.expr->name() == "parameter";
+                           }));
+
+    if (!m_solution) {
+      return std::nullopt;
+    }
+
+    const auto derivative = solution_derivative(parameter_coordinates);
+    if (!derivative) {
+      return std::nullopt;
+    }
+
+    // The outputs' total derivative: ∂o/∂x dx/dp + ∂o/∂p
+    const int num_tangent_variables = m_tangent_variables.size();
+    const DenseMatrix J_o =
+        Jacobian<Scalar>{output_coordinates, derivative->wrt}.value();
+    return DenseMatrix{J_o.leftCols(num_tangent_variables) * derivative->dx_dp +
+                       J_o.rightCols(parameter_coordinates.rows())};
+  }
+
+  /// Returns the sensitivity of a manifold point to parameters at the last
+  /// solve's solution.
+  ///
+  /// @param output The manifold point, whose coordinates are its
+  ///     ManifoldPoint::tangent_displacement().
+  /// @param parameters The parameters.
+  /// @pre No element of parameters is a decision variable or an expression.
+  /// @pre The problem and parameter values haven't changed since the last call
+  ///     to solve().
+  /// @return The sensitivity, or no value if the last solve didn't succeed or
+  ///     its solution isn't unique or has redundant constraints.
+  std::optional<Eigen::MatrixX<Scalar>> sensitivity(
+      const ManifoldPoint<Scalar>& output,
+      const RealMatrix<Scalar>& parameters) {
+    return sensitivity(output.tangent_displacement(), parameters);
+  }
+
+  /// Returns the sensitivity of outputs to a parameter on a manifold at the
+  /// last solve's solution.
+  ///
+  /// @param outputs The outputs, which are expressions of the decision
+  ///     variables and parameters.
+  /// @param parameter The parameter, whose coordinates are its
+  ///     ManifoldPoint::tangent_variables().
+  /// @pre parameter is a parameter, not a decision variable or an expression.
+  /// @pre The problem and parameter values haven't changed since the last call
+  ///     to solve().
+  /// @return The sensitivity, or no value if the last solve didn't succeed or
+  ///     its solution isn't unique or has redundant constraints.
+  std::optional<Eigen::MatrixX<Scalar>> sensitivity(
+      const RealMatrix<Scalar>& outputs,
+      const ManifoldPoint<Scalar>& parameter) {
+    return sensitivity(outputs, parameter.tangent_variables());
+  }
+
+  /// Returns the sensitivity of a manifold point to a parameter on a manifold
+  /// at the last solve's solution.
+  ///
+  /// @param output The manifold point, whose coordinates are its
+  ///     ManifoldPoint::tangent_displacement().
+  /// @param parameter The parameter, whose coordinates are its
+  ///     ManifoldPoint::tangent_variables().
+  /// @pre parameter is a parameter, not a decision variable or an expression.
+  /// @pre The problem and parameter values haven't changed since the last call
+  ///     to solve().
+  /// @return The sensitivity, or no value if the last solve didn't succeed or
+  ///     its solution isn't unique or has redundant constraints.
+  std::optional<Eigen::MatrixX<Scalar>> sensitivity(
+      const ManifoldPoint<Scalar>& output,
+      const ManifoldPoint<Scalar>& parameter) {
+    return sensitivity(output.tangent_displacement(),
+                       parameter.tangent_variables());
+  }
+
   /// Adds a callback to be called at the beginning of each solver iteration.
   ///
   /// Language bindings should call this in the Problem constructor to register
@@ -832,6 +968,124 @@ class Problem {
   // expression tree
   gch::small_vector<Real<Scalar>> m_decision_variables;
 
+  // The derivative of the last solve's solution with respect to the parameters
+  struct SolutionDerivative {
+    // The tangent variables, then the parameters' coordinates
+    RealVector<Scalar> wrt;
+
+    // The derivative of the solution's tangent coordinates with respect to the
+    // parameters' coordinates
+    Eigen::MatrixX<Scalar> dx_dp;
+  };
+
+  // Factorizes the solver's KKT system at the last solve's solution and
+  // differentiates the solution with respect to the parameters' coordinates.
+  // Returns no value if the factorization fails or needs regularization.
+  std::optional<SolutionDerivative> solution_derivative(
+      const RealVector<Scalar>& parameter_coordinates) {
+    using SparseMatrix = Eigen::SparseMatrix<Scalar>;
+    using SparseVector = Eigen::SparseVector<Scalar>;
+    using DenseMatrix = Eigen::MatrixX<Scalar>;
+
+    const auto& [scaling, y, s, z] = *m_solution;
+
+    const int num_tangent_variables = m_tangent_variables.size();
+    const int num_parameters = parameter_coordinates.rows();
+
+    // Differentiate with respect to the tangent variables, then the
+    // parameters. The tangent variables are zero at the solution, so dx/dp
+    // below is the solution's motion in tangent coordinates.
+    const RealVector<Scalar> wrt{block<Scalar>(
+        {{RealVector<Scalar>{m_tangent_variables}}, {parameter_coordinates}})};
+
+    // The scaled problem's Lagrangian, which the solver used:
+    //
+    //   L = d_f f − (dₑ ∘ y)ᵀcₑ − (dᵢ ∘ z)ᵀcᵢ
+    const Real<Scalar> L =
+        scaling.f * m_f.value_or(Scalar(0)) -
+        (scaling.c_e.cwiseProduct(y).transpose() *
+             RealVector<Scalar>{m_equality_constraints} +
+         scaling.c_i.cwiseProduct(z).transpose() *
+             RealVector<Scalar>{m_inequality_constraints})[0];
+
+    // The lower triangle of [∇²ₓₓL ∇²ₓₚL; ∇²ₚₓL ∇²ₚₚL]
+    const SparseMatrix H_full = Hessian<Scalar, Eigen::Lower>{L, wrt}.value();
+    const SparseMatrix H =
+        H_full.topLeftCorner(num_tangent_variables, num_tangent_variables);
+    const SparseMatrix H_xp =
+        H_full.bottomLeftCorner(num_parameters, num_tangent_variables)
+            .transpose();
+
+    // The scaled constraint Jacobians with respect to x and p
+    const SparseMatrix J_e =
+        scaling.c_e.asDiagonal() *
+        Jacobian<Scalar>{RealVector<Scalar>{m_equality_constraints}, wrt}
+            .value();
+    const SparseMatrix A_e = J_e.leftCols(num_tangent_variables);
+    const SparseMatrix dc_e_dp = J_e.rightCols(num_parameters);
+    const SparseMatrix J_i =
+        scaling.c_i.asDiagonal() *
+        Jacobian<Scalar>{RealVector<Scalar>{m_inequality_constraints}, wrt}
+            .value();
+    const SparseMatrix A_i = J_i.leftCols(num_tangent_variables);
+    const SparseMatrix dc_i_dp = J_i.rightCols(num_parameters);
+
+    // Differentiating the KKT conditions with respect to p gives the solver's
+    // Newton-KKT system with the parameter derivatives in place of the
+    // residuals, so each column of dx/dp is a step of that system. The
+    // derivative exists if the system has the ideal inertia unregularized.
+    SolutionDerivative derivative{
+        .wrt = wrt,
+        .dx_dp = DenseMatrix(num_tangent_variables, num_parameters)};
+    if (m_equality_constraints.empty() && m_inequality_constraints.empty()) {
+      // Hpˣ = −∇f with ∇f → ∇²ₓₚL
+      detail::NewtonKKTSystem<Scalar> system{H};
+      if (!system.factorize(H) ||
+          system.hessian_regularization() != Scalar(0)) {
+        return std::nullopt;
+      }
+      for (int col = 0; col < num_parameters; ++col) {
+        derivative.dx_dp.col(col) =
+            system.solve(SparseVector{H_xp.col(col)}).p_x;
+      }
+    } else if (m_inequality_constraints.empty()) {
+      // ∇f → ∇²ₓₚL, y → 0, and cₑ → ∂cₑ/∂p
+      detail::SQPKKTSystem<Scalar> system{H, A_e};
+      system.build(H, A_e);
+      if (!system.factorize() || system.hessian_regularization() != Scalar(0) ||
+          system.constraint_jacobian_regularization() != Scalar(0)) {
+        return std::nullopt;
+      }
+      const DenseVector y_zero = DenseVector::Zero(y.rows());
+      for (int col = 0; col < num_parameters; ++col) {
+        derivative.dx_dp.col(col) =
+            system
+                .solve(SparseVector{H_xp.col(col)}, A_e, y_zero,
+                       DenseVector{dc_e_dp.col(col)})
+                .p_x;
+      }
+    } else {
+      // ∇f → ∇²ₓₚL, y → 0, μ → 0, cₑ → ∂cₑ/∂p, and cᵢ − s → ∂cᵢ/∂p
+      detail::IPMKKTSystem<Scalar> system{H, A_e, A_i};
+      system.build(H, A_e, A_i, s, z);
+      if (!system.factorize() || system.hessian_regularization() != Scalar(0) ||
+          system.constraint_jacobian_regularization() != Scalar(0)) {
+        return std::nullopt;
+      }
+      const DenseVector y_zero = DenseVector::Zero(y.rows());
+      for (int col = 0; col < num_parameters; ++col) {
+        derivative.dx_dp.col(col) =
+            system
+                .solve(SparseVector{H_xp.col(col)}, A_e, A_i, y_zero, s, z,
+                       Scalar(0), DenseVector{dc_e_dp.col(col)},
+                       DenseVector{dc_i_dp.col(col)})
+                .p_x;
+      }
+    }
+
+    return derivative;
+  }
+
   // The tangent variables autodiff differentiates with respect to, in tangent
   // coordinate order. A Euclidean decision variable is its own tangent
   // variable. A non-Euclidean segment contributes its tangent variables p
@@ -849,6 +1103,23 @@ class Problem {
 
   // The list of inequality constraints: cᵢ(x) ≥ 0
   gch::small_vector<Real<Scalar>> m_inequality_constraints;
+
+  // The scaled problem's duals and slacks at the last successful solve's
+  // solution, and the problem scaling
+  struct Solution {
+    // The problem scaling
+    ProblemScaling<Scalar> scaling;
+
+    // The equality constraint duals
+    DenseVector y;
+
+    // The inequality constraint slacks
+    DenseVector s;
+
+    // The inequality constraint duals
+    DenseVector z;
+  };
+  std::optional<Solution> m_solution;
 
   // The iteration callbacks
   gch::small_vector<
@@ -936,7 +1207,13 @@ class Problem {
         scaling};
 
     // Invoke Newton solver
-    return newton<Scalar>(matrix_callbacks, iteration_callbacks, options, x);
+    const auto status =
+        newton<Scalar>(matrix_callbacks, iteration_callbacks, options, x);
+    if (status == ExitStatus::SUCCESS) {
+      m_solution.emplace(scaling, DenseVector{}, DenseVector{}, DenseVector{});
+    }
+
+    return status;
   }
 
   ExitStatus solve_sqp(const Options<Scalar>& options,
@@ -1054,7 +1331,18 @@ class Problem {
         scaling};
 
     // Invoke SQP solver
-    return sqp<Scalar>(matrix_callbacks, iteration_callbacks, options, x);
+    SQPIterates<Scalar> iterates{
+        .x = std::move(x), .y = DenseVector::Zero(num_equality_constraints)};
+    const auto status =
+        sqp<Scalar>(matrix_callbacks, iteration_callbacks, options, iterates);
+    x = std::move(iterates.x);
+
+    if (status == ExitStatus::SUCCESS) {
+      m_solution.emplace(scaling, std::move(iterates.y), DenseVector{},
+                         DenseVector{});
+    }
+
+    return status;
   }
 
   ExitStatus solve_ipm(const Options<Scalar>& options,
@@ -1222,11 +1510,31 @@ class Problem {
         scaling};
 
     // Invoke interior-point method solver
-    return ipm<Scalar>(matrix_callbacks, iteration_callbacks, options,
+    // Use the same initial slacks, duals, and barrier parameter as the
+    // x-only ipm() overload
+    const DenseVector c_i = matrix_callbacks.c_i(x);
+    IPMIterates<Scalar> iterates{
+        .x = std::move(x),
+        .s = (c_i.array() >= Scalar(1e-2)).select(c_i, Scalar(1)),
+        .y = DenseVector::Zero(num_equality_constraints),
+        .z = DenseVector::Ones(num_inequality_constraints)};
+    Scalar μ = Scalar(0.1) * scaling.f;
+    int iterations = 0;
+
+    const auto status =
+        ipm<Scalar>(matrix_callbacks, iteration_callbacks, options, false,
 #ifdef SLEIPNIR_ENABLE_BOUND_PROJECTION
-                       bound_constraint_mask,
+                    bound_constraint_mask,
 #endif
-                       x);
+                    iterates, μ, iterations);
+    x = std::move(iterates.x);
+
+    if (status == ExitStatus::SUCCESS) {
+      m_solution.emplace(scaling, std::move(iterates.y), std::move(iterates.s),
+                         std::move(iterates.z));
+    }
+
+    return status;
   }
 
   void print_exit_conditions(const Options<Scalar>& options) {

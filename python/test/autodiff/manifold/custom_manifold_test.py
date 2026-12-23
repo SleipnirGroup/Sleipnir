@@ -160,6 +160,50 @@ def test_custom_manifold_parameter() -> None:
         ) < solution_tolerance(1)
 
 
+def test_custom_manifold_parameter_sensitivity() -> None:
+    problem = Problem()
+    R = problem.manifold_decision_variable(RotationMatrix2Manifold())
+    Q = problem.manifold_parameter(RotationMatrix2Manifold())
+    Q.set_value(
+        np.array([[math.cos(0.5), -math.sin(0.5)], [math.sin(0.5), math.cos(0.5)]])
+    )
+
+    # R = Q
+    problem.minimize((R.expression() - Q.expression()).squared_norm())
+
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    # R follows Q, whose tangent coordinate is its angle, so R's first column
+    # (cos θ, sin θ) has derivative (−sin θ, cos θ)
+    S = problem.sensitivity(
+        RealMatrix([[R.expression()[0, 0]], [R.expression()[1, 0]]]), Q
+    )
+    assert S is not None
+    assert S.shape == (2, 1)
+    assert abs(S[0, 0] + math.sin(0.5)) < solution_tolerance(1)
+    assert abs(S[1, 0] - math.cos(0.5)) < solution_tolerance(1)
+
+
+def test_custom_manifold_output_sensitivity() -> None:
+    problem = Problem()
+    R = problem.manifold_decision_variable(RotationMatrix2Manifold())
+    Q = problem.manifold_parameter(RotationMatrix2Manifold())
+    Q.set_value(
+        np.array([[math.cos(0.5), -math.sin(0.5)], [math.sin(0.5), math.cos(0.5)]])
+    )
+
+    # R = Q
+    problem.minimize((R.expression() - Q.expression()).squared_norm())
+
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    # R follows Q, so R's angle follows Q's
+    S = problem.sensitivity(R, Q)
+    assert S is not None
+    assert S.shape == (1, 1)
+    assert abs(S[0, 0] - 1) < solution_tolerance(1)
+
+
 def test_custom_manifold_wrong_shape() -> None:
     class WrongShapeManifold(RotationMatrix2Manifold):
         @override
