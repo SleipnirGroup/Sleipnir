@@ -23,7 +23,7 @@ from enum import Enum
 
 import numpy as np
 from scipy.spatial.transform import Rotation
-from sleipnir.autodiff import Pose3, Rotation3
+from sleipnir.autodiff import Pose3, RealMatrix, Rotation3
 from sleipnir.optimization import (
     ExitStatus,
     Problem,
@@ -40,9 +40,36 @@ class Loss(Enum):
     GEMAN_MCCLURE = 2
 
 
+def project(camera2field: Pose3, field2corner: np.ndarray) -> RealMatrix:
+    """
+    Projects a tag corner onto the camera's image.
+
+    Args:
+        camera2field: The field's pose in the camera frame.
+        field2corner: The corner in field space.
+
+    Returns:
+        The corner's pixel location (u, v) as a row vector.
+    """
+    # Camera calibration
+    fx = 600
+    fy = 600
+    cx = 300
+    cy = 150
+
+    # Corner's coordinates in camera frame
+    camera2corner = camera2field @ field2corner
+    x = camera2corner[0]
+    y = camera2corner[1]
+    z = camera2corner[2]
+
+    return RealMatrix([[fx * x / z + cx, fy * y / z + cy]])
+
+
 def solve(
-    field2points: list[np.ndarray],
-    point_observations: list[tuple[float, float]],
+    robot2camera: Pose3,
+    field2tags: list[list[np.ndarray]],
+    tag_observations: list[np.ndarray],
     loss: Loss,
     initial_field2robot: Pose3,
 ) -> Pose3:
@@ -51,8 +78,10 @@ def solve(
     corners' squared reprojection errors, starting from the given initial guess.
 
     Args:
-        field2points: The corners in field space.
-        point_observations: The pixel locations the corners were seen at.
+        robot2camera: The camera's pose in the robot frame.
+        field2tags: Each tag's corners in field space.
+        tag_observations: The pixel locations each tag's corners were seen at. Each
+            row is a corner's (u, v).
         loss: The loss function.
         initial_field2robot: The initial guess of the robot pose.
 
@@ -64,20 +93,10 @@ def solve(
     """
     problem = Problem()
 
-    # camera calibration
-    fx = 600
-    fy = 600
-    cx = 300
-    cy = 150
-
-    # robot pose
+    # Robot pose
     field2robot = problem.pose3_decision_variable()
     field2robot.translation().set_value(initial_field2robot.translation().value())
     field2robot.rotation().set_value(*initial_field2robot.rotation().value())
-
-    # robot is ENU, cameras are SDE. This is the rotation matrix
-    # [[0, 0, 1], [-1, 0, 0], [0, -1, 0]].
-    robot2camera = Pose3(np.zeros((3, 1)), Rotation3(0.5, -0.5, 0.5, -0.5))
 
     camera2field = (field2robot * robot2camera).inverse()
 
@@ -89,29 +108,16 @@ def solve(
     c = 2.0
 
     J = 0
-    for field2point, observation in zip(field2points, point_observations):
-        # point's coordinates in camera frame
-        camera2point = camera2field @ field2point
-        x = camera2point[0]
-        y = camera2point[1]
-        z = camera2point[2]
-
-        # coordinates observed at
-        u_observed, v_observed = observation
-
-        u = fx * x / z + cx
-        v = fy * y / z + cy
-
-        u_err = u - u_observed
-        v_err = v - v_observed
-
-        r_sq = u_err**2 + v_err**2
-        if loss == Loss.LEAST_SQUARES:
-            J += r_sq
-        elif loss == Loss.PSEUDO_HUBER:
-            J += pseudo_huber_loss(r_sq, δ)
-        else:
-            J += geman_mcclure_loss(r_sq, c)
+    for field2corners, observations in zip(field2tags, tag_observations):
+        for field2corner, observation in zip(field2corners, observations):
+            error = project(camera2field, field2corner) - observation.reshape(1, 2)
+            r_sq = error.squared_norm()
+            if loss == Loss.LEAST_SQUARES:
+                J += r_sq
+            elif loss == Loss.PSEUDO_HUBER:
+                J += pseudo_huber_loss(r_sq, δ)
+            else:
+                J += geman_mcclure_loss(r_sq, c)
 
     problem.minimize(J)
 
@@ -125,47 +131,62 @@ def solve(
 
 
 def main() -> None:
-    # Corners of two AprilTags in field space. Each tag faces the robot (−x).
-    field2points = [
-        np.array([[2.0], [-0.48255], [0.51745]]),
-        np.array([[2.0], [-0.31745], [0.51745]]),
-        np.array([[2.0], [-0.31745], [0.68255]]),
-        np.array([[2.0], [-0.48255], [0.68255]]),
-        np.array([[2.4], [0.41745], [0.91745]]),
-        np.array([[2.4], [0.58255], [0.91745]]),
-        np.array([[2.4], [0.58255], [1.08255]]),
-        np.array([[2.4], [0.41745], [1.08255]]),
+    # Robot is ENU, cameras are SDE. This is the rotation matrix
+    # [[0, 0, 1], [-1, 0, 0], [0, -1, 0]].
+    robot2camera = Pose3(np.zeros((3, 1)), Rotation3(0.5, -0.5, 0.5, -0.5))
+
+    # Corners of each AprilTag in field space. The tags face the robot (−x). Each
+    # tag's corners are in the AprilTag library's order: bottom-left, bottom-right,
+    # top-right, then top-left in the image.
+    field2tags = [
+        [
+            np.array([[2.0], [-0.31745], [0.51745]]),
+            np.array([[2.0], [-0.48255], [0.51745]]),
+            np.array([[2.0], [-0.48255], [0.68255]]),
+            np.array([[2.0], [-0.31745], [0.68255]]),
+        ],
+        [
+            np.array([[2.4], [0.58255], [0.91745]]),
+            np.array([[2.4], [0.41745], [0.91745]]),
+            np.array([[2.4], [0.41745], [1.08255]]),
+            np.array([[2.4], [0.58255], [1.08255]]),
+        ],
     ]
 
-    # List of pixel locations we saw the corners at. These were generated by
-    # projecting the corners from a robot at position (0.2, −0.1, 0.5) m with
-    # yaw 10°, pitch −5°, and roll 3°. The second tag's third corner was really
-    # at (220.151, 55.775), but glare moved its detection 30 px.
-    point_observations = [
-        (545.196, 183.529),
-        (484.874, 186.792),
-        (480.388, 129.989),
-        (540.129, 125.807),
-        (263.526, 94.255),
-        (221.887, 97.798),
-        (244.151, 73.775),
-        (261.507, 51.731),
-    ]
-
+    # The robot's true pose, with yaw 10°, pitch −5°, and roll 3°
     true_position = np.array([0.2, -0.1, 0.5])
     true_rotation = Rotation.from_euler("ZYX", [10.0, -5.0, 3.0], degrees=True)
+    true_field2robot = Pose3(
+        true_position.reshape(3, 1),
+        Rotation3(*true_rotation.as_quat(scalar_first=True)),
+    )
+    true_camera2field = (true_field2robot * robot2camera).inverse()
+
+    # Pixel locations the camera sees each tag's corners at from the true pose.
+    # Each row is a corner's (u, v).
+    tag_observations = [
+        np.vstack([project(true_camera2field, corner).value() for corner in corners])
+        for corners in field2tags
+    ]
+
+    # Glare moves the second tag's top-left corner detection 30 px
+    tag_observations[1][3] += [24.0, 18.0]
 
     # The least squares and Huber fits start from the field origin with no
     # rotation. The Geman–McClure fit starts from the Huber fit.
     field_origin = Pose3(np.zeros((3, 1)), Rotation3(1.0, 0.0, 0.0, 0.0))
     least_squares_field2robot = solve(
-        field2points, point_observations, Loss.LEAST_SQUARES, field_origin
+        robot2camera, field2tags, tag_observations, Loss.LEAST_SQUARES, field_origin
     )
     huber_field2robot = solve(
-        field2points, point_observations, Loss.PSEUDO_HUBER, field_origin
+        robot2camera, field2tags, tag_observations, Loss.PSEUDO_HUBER, field_origin
     )
     geman_mcclure_field2robot = solve(
-        field2points, point_observations, Loss.GEMAN_MCCLURE, huber_field2robot
+        robot2camera,
+        field2tags,
+        tag_observations,
+        Loss.GEMAN_MCCLURE,
+        huber_field2robot,
     )
 
     for name, field2robot in [
