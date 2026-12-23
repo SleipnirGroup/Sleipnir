@@ -47,9 +47,9 @@ A prior is knowledge from before the measurements, like an odometry estimate or 
 To use a prior, add the variable minus its prior value to the cost as a weighted residual. Let x₀ be the prior and Σ₀ be its measurement noise covariance matrix.
 
 ```
-       K
-  min  Σ  rₖᵀΣₖ⁻¹rₖ + (x − x₀)ᵀΣ₀⁻¹(x − x₀)
-   x  k=1
+                                K
+  min  (x − x₀)ᵀΣ₀⁻¹(x − x₀) +  Σ  rₖᵀΣₖ⁻¹rₖ
+   x                           k=1
 ```
 
 For a pose, use the twist from the prior, `pose.relative_to(prior).log()`, and weight its translation and rotation components by their σ.
@@ -61,9 +61,9 @@ A prior and the measurements must not share information. Measurements already us
 A measurement that doesn't fit the model, like a misdetected corner or a lidar return from furniture in front of a wall, pulls a least squares fit toward it. Apply a robust loss ρ to each measurement's weighted squared residual to limit that pull.
 
 ```
-       K
-  min  Σ  ρ(rₖᵀΣₖ⁻¹rₖ) + (x − x₀)ᵀΣ₀⁻¹(x − x₀)
-   x  k=1
+                                K
+  min  (x − x₀)ᵀΣ₀⁻¹(x − x₀) +  Σ  ρ(rₖᵀΣₖ⁻¹rₖ)
+   x                           k=1
 ```
 
 Sleipnir provides `cauchy_loss()`, `geman_mcclure_loss()`, and `pseudo_huber_loss()`. Each one matches least squares for residuals much smaller than its scale, so choose a scale a few times the residual's noise. A weighted residual's noise is 1. A smaller scale treats inliers as outliers, and a larger one lets outliers back in.
