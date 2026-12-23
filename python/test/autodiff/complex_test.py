@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 from numpy_scalar_util import check_numpy_scalar_arithmetic
 from sleipnir import autodiff
 from sleipnir.autodiff import Complex, ComplexMatrix, ExpressionType, Gradient, Real
@@ -308,7 +309,11 @@ def test_numpy_array_operators() -> None:
     z = Complex(1 + 2j)
 
     # Real and complex arrays
-    for A in [np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([[1j, 2.0], [3.0, 4j]])]:
+    arrays: list[NDArray[np.float64] | NDArray[np.complex128]] = [
+        np.array([[1.0, 2.0], [3.0, 4.0]]),
+        np.array([[1j, 2.0], [3.0, 4j]]),
+    ]
+    for A in arrays:
         for result, expected in [
             (z * A, (1 + 2j) * A),
             (A * z, A * (1 + 2j)),

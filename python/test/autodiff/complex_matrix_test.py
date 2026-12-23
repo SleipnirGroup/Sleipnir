@@ -407,7 +407,7 @@ def test_sparse_matrix_multiplication() -> None:
     v = np.array([1.0, 2j])
     for lhs in [B, B[:, :]]:
         with pytest.raises(TypeError):
-            _ = lhs @ v
+            _ = lhs @ v  # type: ignore[operator]
 
     # Real sparse matrices
     R_dense = np.array([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0], [-1.0, 0.0, 4.0]])

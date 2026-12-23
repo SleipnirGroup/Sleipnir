@@ -16,7 +16,8 @@ stubgen can't express some things the bindings support at runtime:
    of methods Python classes override (Manifold's) are left alone since
    those are never widened types.
    Sparse matrix parameters annotated as scipy.sparse.csc_matrix also accept
-   scipy.sparse.csr_matrix.
+   scipy.sparse.csr_matrix. Array parameters that nanobind copies into an Eigen
+   matrix also accept arrays of narrower types (e.g., integers).
 2. Sparse matrices are annotated as scipy.sparse.csc_matrix[float] or
    scipy.sparse.csc_matrix[complex], but scipy-stubs expects a NumPy numeric
    scalar type argument.
@@ -142,6 +143,22 @@ SPARSE = re.compile(
     re.VERBOSE,
 )
 
+# A float64 or complex128 array parameter that nanobind copies into an Eigen
+# matrix, which stubgen annotates with order='F'. nanobind converts arrays of
+# narrower types while copying. Parameters without order='F' are views of the
+# array, so they only accept the annotated type.
+#
+#   x: Annotated[NDArray[numpy.float64], dict(shape=(None, None), order='F')]
+#   -> x: Annotated[NDArray[numpy.float64 | numpy.float32 | ...], ...]
+ARRAY_DICT = r"dict\(shape=\(None, None\), order='F'\)"
+REAL_ARRAY = re.compile(rf"Annotated\[NDArray\[numpy\.float64\], ({ARRAY_DICT})\]")
+COMPLEX_ARRAY = re.compile(
+    rf"Annotated\[NDArray\[numpy\.complex128\], ({ARRAY_DICT})\]"
+)
+
+# Scalar types of the arrays that convert to float64 arrays
+REAL_SCALARS = "numpy.float64 | numpy.float32 | numpy.integer | numpy.bool"
+
 
 @dataclass(frozen=True)
 class Widening:
@@ -182,6 +199,22 @@ WIDENINGS = [
     Widening(MATRIX, r"\1RealSubmatrix", r"\1RealMatrix | \1RealSubmatrix"),
     Widening(MATRIX_FOR_UNIT_VECTOR, r"\1UnitVector", r"\1RealMatrix\2 | \1UnitVector"),
     Widening(REAL, "float", r"\1Real | float"),
+    Widening(
+        REAL_ARRAY,
+        r"Annotated[NDArray[numpy.float32], \1]",
+        rf"Annotated[NDArray[{REAL_SCALARS}], \1]",
+    ),
+    # Only applies if no sibling overload takes a real array
+    Widening(
+        COMPLEX_ARRAY,
+        r"Annotated[NDArray[numpy.float64], \1]",
+        rf"Annotated[NDArray[numpy.complex128 | numpy.complex64 | {REAL_SCALARS}], \1]",
+    ),
+    Widening(
+        COMPLEX_ARRAY,
+        r"Annotated[NDArray[numpy.complex64], \1]",
+        r"Annotated[NDArray[numpy.complex128 | numpy.complex64], \1]",
+    ),
 ]
 
 
@@ -231,7 +264,8 @@ def widen_signatures(stub: str) -> str:
     Widens every RealMatrix in function parameter annotations to
     RealMatrix | RealSubmatrix | UnitVector, every Real to Real | float, every
     Complex to Complex | complex | Real | float, and every ComplexMatrix to
-    ComplexMatrix | ComplexSubmatrix.
+    ComplexMatrix | ComplexSubmatrix. Arrays are widened to the scalar types
+    that convert to the annotated one.
 
     A parameter isn't widened if a sibling overload is identical except it takes
     the source type there (e.g., float instead of Real); widening it would make
@@ -262,10 +296,10 @@ def widen_signatures(stub: str) -> str:
 
                 widenings = []
                 for widening in WIDENINGS:
-                    if overload.name in COMPARISONS and widening.pattern not in (
-                        REAL,
-                        COMPLEX,
-                        COMPLEX_FOR_REAL,
+                    if overload.name in COMPARISONS and widening.pattern in (
+                        COMPLEX_MATRIX,
+                        MATRIX,
+                        MATRIX_FOR_UNIT_VECTOR,
                     ):
                         continue
 

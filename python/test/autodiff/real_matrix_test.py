@@ -348,7 +348,7 @@ def test_sparse_matrix_multiplication() -> None:
     v = np.array([1.0, 2.0])
     for lhs in [B, B[:, :]]:
         with pytest.raises(TypeError):
-            _ = lhs @ v
+            _ = lhs @ v  # type: ignore[operator]
 
 
 def test_compound_assignment_operators() -> None:

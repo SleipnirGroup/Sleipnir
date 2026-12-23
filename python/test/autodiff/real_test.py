@@ -155,9 +155,9 @@ def test_numpy_array_operators() -> None:
 
     # Other operations with NumPy arrays raise TypeError
     with pytest.raises(TypeError):
-        _ = A + x
+        _ = A + x  # type: ignore[operator]
     with pytest.raises(TypeError):
-        _ = A <= x
+        _ = A <= x  # type: ignore[operator]
     with pytest.raises(TypeError):
         _ = np.array([1.0, 2.0]) * x
 
