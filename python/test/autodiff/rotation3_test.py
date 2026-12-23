@@ -92,7 +92,7 @@ def test_rotation3_tolerance() -> None:
     # keeps it within 0.4 rad of the identity
     q_target_axis = np.array([1.0, 1.0, 0.0])
     q_target = Rotation.from_rotvec(2.0 * q_target_axis / np.linalg.norm(q_target_axis))
-    target = Rotation3(*q_target.as_quat(scalar_first=True))
+    target = Rotation3(q_target.as_quat(scalar_first=True))
 
     problem = Problem()
     q = problem.rotation3_decision_variable()
@@ -120,8 +120,8 @@ def test_rotation3_relative_to() -> None:
     qa = Rotation.from_rotvec(0.5 * qa_axis / np.linalg.norm(qa_axis))
     qb_axis = np.array([0.0, -1.0, 3.0])
     qb = Rotation.from_rotvec(-1.2 * qb_axis / np.linalg.norm(qb_axis))
-    q1 = Rotation3(*qa.as_quat(scalar_first=True))
-    q2 = Rotation3(*qb.as_quat(scalar_first=True))
+    q1 = Rotation3(qa.as_quat(scalar_first=True))
+    q2 = Rotation3(qb.as_quat(scalar_first=True))
     assert (q2 * q1.relative_to(q2)).value() == pytest.approx(
         qa.as_quat(scalar_first=True)
     )

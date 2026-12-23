@@ -165,7 +165,7 @@ def test_rotation_averaging() -> None:
     residuals = []
     cost = Real(0.0)
     for rotation in rotations:
-        r = (Rotation3(*rotation.as_quat(scalar_first=True)).inverse() * q).to_vector()
+        r = (Rotation3(rotation.as_quat(scalar_first=True)).inverse() * q).to_vector()
         cost += r.squared_norm()
         residuals.append(r)
     problem.minimize(cost)

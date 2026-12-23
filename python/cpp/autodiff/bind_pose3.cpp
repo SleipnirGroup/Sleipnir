@@ -4,10 +4,12 @@
 #include <nanobind/nanobind.h>
 
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/autodiff/twist3.hpp>
+#include <sleipnir/util/assert.hpp>
 
 #include "docstrings.hpp"
 #include "real_vector_caster.hpp"
@@ -21,6 +23,22 @@ void bind_pose3(nb::class_<Pose3<double>>& cls) {
 
   using P = Pose3<double>;
 
+  cls.def(
+      "__init__",
+      [](P* self, const Eigen::MatrixXd& translation,
+         const Eigen::Vector4d& rotation) {
+        slp_assert(translation.rows() == 3 && translation.cols() == 1);
+        new (self) P{Eigen::Vector3d{translation},
+                     Eigen::Quaterniond{rotation[0], rotation[1], rotation[2],
+                                        rotation[3]}};
+      },
+      "translation"_a, "rotation"_a,
+      R"doc(Constructs a constant pose.
+
+Args:
+    translation: The translation.
+    rotation: The rotation as a quaternion [w, x, y, z]. It's normalized,
+        so it must have nonzero norm.)doc");
   cls.def(nb::init<const RealMatrix<double>&, Rotation3<double>>(),
           "translation"_a, "rotation"_a, DOC(slp, Pose3, Pose3, 2));
   cls.def(

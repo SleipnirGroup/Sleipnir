@@ -8,7 +8,6 @@ from sleipnir.autodiff import (
     Hessian,
     Jacobian,
     Pose3,
-    Rotation3,
     Twist3,
     block,
 )
@@ -47,7 +46,7 @@ def test_twist3_exp_and_log() -> None:
     pose_rotation = Rotation.from_rotvec(2.9 * pose_axis / np.linalg.norm(pose_axis))
     pose = Pose3(
         np.array([[3.0], [1.0], [-2.0]]),
-        Rotation3(*pose_rotation.as_quat(scalar_first=True)),
+        pose_rotation.as_quat(scalar_first=True),
     )
     assert pose.log().exp().to_matrix().value() == pytest.approx(
         pose.to_matrix().value()

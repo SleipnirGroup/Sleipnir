@@ -24,6 +24,19 @@ void bind_rotation3(nb::class_<Rotation3<double>>& cls) {
 
   cls.def(
       "__init__",
+      [](UQ* self, const Eigen::Vector4d& q) {
+        new (self) UQ{Eigen::Quaterniond{q[0], q[1], q[2], q[3]}};
+      },
+      "q"_a,
+      R"doc(Constructs a constant rotation from a quaternion, which is normalized.
+
+Args:
+    q: The quaternion [w, x, y, z].
+
+Precondition:
+    q has nonzero norm.)doc");
+  cls.def(
+      "__init__",
       [](UQ* self, double w, double x, double y, double z) {
         new (self) UQ{Eigen::Quaterniond{w, x, y, z}};
       },
