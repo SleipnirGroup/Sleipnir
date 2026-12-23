@@ -178,7 +178,7 @@ A constant `Rotation3` is constructed from an `Eigen::Quaternion`, and `value()`
 </div>
 <div class="lang-py">
 
-`Rotation3(w, x, y, z)` constructs a rotation from a quaternion, and `value()` returns [w, x, y, z].
+`Rotation3(q)` constructs a rotation from a quaternion array [w, x, y, z], and `value()` returns one. `Rotation3(w, x, y, z)` takes the components separately.
 
 </div>
 
@@ -360,7 +360,7 @@ The logarithm of a relative pose, `pose.relative_to(reference).log()`, is a pose
 
 A similarity transform adds a scale s > 0 to a pose. It maps a point p to sRp + t. The scale is stored as the log scale σ = ln s. σ can be any real number, and s = exp(σ) stays positive, so no bound constraint is needed. Stepping σ by p_σ multiplies s by exp(p_σ). Likewise, stepping a rotation composes it with another rotation.
 
-`log_scale()` returns σ, and `scale()` returns exp(σ). To set a scale s, call `log_scale().set_value(log(s))`. `Similarity2(translation, angle, scale)` constructs a constant 2D similarity transform. `Similarity2(translation, rotation, log_scale)` and `Similarity3(translation, rotation, log_scale)` construct one from parts. `==` also constrains the log scales equal.
+`log_scale()` returns σ, and `scale()` returns exp(σ). To set a scale s, call `log_scale().set_value(log(s))`. `Similarity2(translation, angle, scale)` constructs a constant 2D similarity transform. `Similarity3(translation, quaternion, scale)` constructs a constant 3D one. `Similarity2(translation, rotation, log_scale)` and `Similarity3(translation, rotation, log_scale)` construct one from parts. `==` also constrains the log scales equal.
 
 Similarity twists add a log-scale part σ to a twist: `SimilarityTwist2(linear, angular, log_scale)` and `SimilarityTwist3(linear, angular, log_scale)`. `exp()` and `log()` map between them and similarity transforms like they do for poses.
 

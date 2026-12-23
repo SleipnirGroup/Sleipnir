@@ -84,15 +84,15 @@ def main() -> None:
         )
         # Yaw θ, then pitch the nose up by the road's slope angle φ
         φ = math.atan(math.cos(2.0 * θ) / 5.0)
-        rotation = Rotation3(
-            math.cos(θ / 2.0) * math.cos(φ / 2.0),
-            math.sin(θ / 2.0) * math.sin(φ / 2.0),
-            -math.cos(θ / 2.0) * math.sin(φ / 2.0),
-            math.sin(θ / 2.0) * math.cos(φ / 2.0),
+        rotation = np.array(
+            [
+                math.cos(θ / 2.0) * math.cos(φ / 2.0),
+                math.sin(θ / 2.0) * math.sin(φ / 2.0),
+                -math.cos(θ / 2.0) * math.sin(φ / 2.0),
+                math.sin(θ / 2.0) * math.cos(φ / 2.0),
+            ]
         )
-        true_world2keyframe.append(
-            Similarity3(translation, rotation, i * math.log(drift))
-        )
+        true_world2keyframe.append(Similarity3(translation, rotation, drift**i))
 
     # Visual odometry measures the relative position and rotation between
     # consecutive keyframes in the earlier keyframe's map units. It assumes the

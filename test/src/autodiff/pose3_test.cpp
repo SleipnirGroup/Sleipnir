@@ -9,7 +9,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/expression_type.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
+#include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 
@@ -87,6 +89,10 @@ TEMPLATE_TEST_CASE("Pose3 - Operations", "[Pose3]", SCALAR_TYPES) {
              WithinAbs(Eigen::Matrix4<T>{T1.inverse()}, tolerance));
   CHECK_THAT((pose1 * pose1.inverse()).to_matrix().value(),
              WithinAbs(Eigen::Matrix4<T>::Identity(), tolerance));
+
+  // Poses can also be made from a translation and a Rotation3
+  const slp::Pose3 pose2_from_parts{slp::RealVector<T>{t2}, slp::Rotation3{q2}};
+  CHECK_THAT(pose2_from_parts.to_matrix().value(), WithinAbs(T2, tolerance));
 
   const Eigen::Vector3<T> p{T(0.3), T(-1.2), T(0.8)};
   Eigen::Vector3<T> expected = (T1 * p.homogeneous()).head(3);

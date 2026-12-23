@@ -8,7 +8,6 @@ from sleipnir.autodiff import (
     Hessian,
     Jacobian,
     RealMatrix,
-    Rotation3,
     Similarity3,
     SimilarityTwist3,
     block,
@@ -67,7 +66,7 @@ def test_similarity_twist3_exp_and_log() -> None:
     q = Rotation.from_rotvec(2.9 * np.ones(3) / np.sqrt(3.0))
     similarity = Similarity3(
         np.array([[3.0], [1.0], [-2.0]]),
-        Rotation3(*q.as_quat(scalar_first=True)),
+        q.as_quat(scalar_first=True),
         0.2,
     )
     assert similarity.log().exp().to_matrix().value() == pytest.approx(

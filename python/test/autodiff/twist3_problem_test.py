@@ -12,9 +12,7 @@ def test_twist_between_two_poses() -> None:
 
     q_start_axis = np.array([0.0, 1.0, 1.0])
     q_start = Rotation.from_rotvec(1.0 * q_start_axis / np.linalg.norm(q_start_axis))
-    start = Pose3(
-        np.array([[-1.0], [0.5], [2.0]]), Rotation3(*q_start.as_quat(scalar_first=True))
-    )
+    start = Pose3(np.array([[-1.0], [0.5], [2.0]]), q_start.as_quat(scalar_first=True))
     end = start * Twist3(v_true, ω_true).exp()
 
     problem = Problem()

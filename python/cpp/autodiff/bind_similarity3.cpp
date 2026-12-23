@@ -4,11 +4,13 @@
 #include <nanobind/nanobind.h>
 
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/rotation3.hpp>
 #include <sleipnir/autodiff/similarity3.hpp>
 #include <sleipnir/autodiff/similarity_twist3.hpp>
+#include <sleipnir/util/assert.hpp>
 
 #include "docstrings.hpp"
 #include "real_vector_caster.hpp"
@@ -22,6 +24,29 @@ void bind_similarity3(nb::class_<Similarity3<double>>& cls) {
 
   using S = Similarity3<double>;
 
+  cls.def(
+      "__init__",
+      [](S* self, const Eigen::MatrixXd& translation,
+         const Eigen::Vector4d& rotation, double scale) {
+        slp_assert(translation.rows() == 3 && translation.cols() == 1);
+        new (self) S{Eigen::Vector3d{translation},
+                     Eigen::Quaterniond{rotation[0], rotation[1], rotation[2],
+                                        rotation[3]},
+                     scale};
+      },
+      "translation"_a, "rotation"_a, "scale"_a,
+      R"doc(Constructs a constant similarity transform.
+
+Args:
+    translation: The translation.
+    rotation: The rotation as a quaternion [w, x, y, z]. It's normalized.
+    scale: The scale.
+
+Precondition:
+    rotation has nonzero norm.
+
+Precondition:
+    scale > 0.)doc");
   cls.def(
       nb::init<const RealMatrix<double>&, Rotation3<double>, Real<double>>(),
       "translation"_a, "rotation"_a, "log_scale"_a,

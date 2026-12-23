@@ -120,7 +120,7 @@ def solve(
 
     return Pose3(
         field2robot.translation().value(),
-        Rotation3(*field2robot.rotation().value()),
+        field2robot.rotation().value(),
     )
 
 
