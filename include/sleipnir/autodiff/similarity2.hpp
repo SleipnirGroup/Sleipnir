@@ -8,8 +8,8 @@
 
 #include <Eigen/Core>
 
-#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/detail/trig_series.hpp"
+#include "sleipnir/autodiff/manifold/manifold_point.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/rotation2.hpp"
@@ -33,7 +33,7 @@ namespace slp {
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Similarity2 : public detail::SleipnirBase {
+class Similarity2 : public ManifoldPoint<Scalar_> {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;
@@ -161,6 +161,20 @@ class Similarity2 : public detail::SleipnirBase {
     const auto& y = m_translation[1];
 
     return RealMatrix<Scalar>{{sc, -ss, x}, {ss, sc, y}, {0, 0, 1}};
+  }
+
+  RealVector<Scalar> tangent_displacement() const override {
+    const Eigen::VectorX<Scalar> t = RealVector<Scalar>{m_translation}.value();
+    const Scalar σ = Real<Scalar>{m_log_scale}.value();
+    return block<Scalar>({{m_translation - t},
+                          {m_rotation.tangent_displacement()},
+                          {RealMatrix<Scalar>{m_log_scale - σ}}});
+  }
+
+  RealVector<Scalar> tangent_variables() const override {
+    return block<Scalar>({{m_translation},
+                          {m_rotation.tangent_variables()},
+                          {RealMatrix<Scalar>{m_log_scale}}});
   }
 
  private:

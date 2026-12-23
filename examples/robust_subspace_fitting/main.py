@@ -17,41 +17,14 @@ from typing import override
 import numpy as np
 from numpy.typing import NDArray
 from scipy.linalg import expm
-from sleipnir.autodiff import Manifold, ManifoldPoint, Real, RealMatrix, RealSubmatrix
+from sleipnir.autodiff import Manifold, Real, RealMatrix
 from sleipnir.optimization import ExitStatus, Problem, cauchy_loss
-
-
-class Subspace:
-    """
-    A k-dimensional subspace of decision variables or parameters, stored as an
-    orthogonal matrix whose first k columns span it. It starts at the span of
-    the first k standard basis vectors.
-    """
-
-    def __init__(self, manifold: "GrassmannManifold", point: ManifoldPoint) -> None:
-        self._k = manifold.k
-        self._point = point
-        self._point.set_value(np.eye(point.rows(), point.cols()))
-
-    def basis(self) -> RealSubmatrix:
-        """
-        Returns an orthonormal basis of the subspace.
-        """
-        return self._point.local_parameterization()[:, : self._k]
-
-    def set_value(self, M: NDArray[np.float64]) -> None:
-        """
-        Sets the value to the orthogonal matrix nearest to M, whose first k
-        columns span the subspace.
-        """
-        # The nearest orthogonal matrix to M = UΣVᵀ is UVᵀ
-        U, _, Vt = np.linalg.svd(M)
-        self._point.set_value(U @ Vt)
 
 
 class GrassmannManifold(Manifold):
     """
-    The k-dimensional subspaces of ℝⁿ.
+    The k-dimensional subspaces of ℝⁿ. Variables start at the span of the first
+    k standard basis vectors.
 
     A point is an n × n orthogonal matrix Q whose first k columns span the
     subspace. A step p holds the entries of a (n − k) × k matrix K and rotates Q
@@ -64,36 +37,27 @@ class GrassmannManifold(Manifold):
     or within its complement don't change the subspace, so steps omit them.
     """
 
-    point_type = Subspace
-
-    def __init__(self, k: int) -> None:
-        super().__init__()
+    def __init__(self, n: int, k: int) -> None:
+        super().__init__(np.eye(n), k * (n - k))
         self.k = k
 
     @override
-    def tangent_size(self, rows: int, cols: int) -> int:
-        return self.k * (rows - self.k)
+    def projection(self, M: NDArray[np.float64]) -> NDArray[np.float64]:
+        # The nearest orthogonal matrix to M = UΣVᵀ is UVᵀ
+        U, _, Vt = np.linalg.svd(M)
+        return U @ Vt
 
     @override
     def retraction(
-        self,
-        rows: int,
-        cols: int,
-        x: NDArray[np.float64],
-        α: float,
-        p: NDArray[np.float64],
+        self, x: NDArray[np.float64], α: float, p: NDArray[np.float64]
     ) -> NDArray[np.float64]:
         # Q exp(αS), which rotates the subspace toward its complement by angles
         # equal to K's singular values
-        return (x.reshape(rows, cols) @ expm(α * self.skew(p, rows))).ravel()
+        return x @ expm(α * self.skew(p))
 
     @override
     def log(
-        self,
-        rows: int,
-        cols: int,
-        x: NDArray[np.float64],
-        y: NDArray[np.float64],
+        self, x: NDArray[np.float64], y: NDArray[np.float64]
     ) -> NDArray[np.float64]:
         # Let X and X⊥ be the first k and last n − k columns of Q, and X' be
         # the first k columns of Q' = Q exp(S). With the SVD K = UΣVᵀ, the
@@ -106,28 +70,26 @@ class GrassmannManifold(Manifold):
         # BA⁻¹ doesn't depend on which basis of the subspace X' is, so its SVD
         # UΛVᵀ gives K = U atan(Λ)Vᵀ.
         k = self.k
-        Q = x.reshape(rows, cols)
-        X_prime = y.reshape(rows, cols)[:, :k]
-        A = Q[:, :k].T @ X_prime
-        B = Q[:, k:].T @ X_prime
+        X_prime = y[:, :k]
+        A = x[:, :k].T @ X_prime
+        B = x[:, k:].T @ X_prime
         U, Λ, Vt = np.linalg.svd(np.linalg.solve(A.T, B.T).T, full_matrices=False)
         return (U @ np.diag(np.arctan(Λ)) @ Vt).ravel()
 
     @override
     def retraction_taylor(self, x: RealMatrix, p: RealMatrix) -> RealMatrix:
         # R_Q(p) = Q exp(S), where exp(S) = I + S + S²/2 + O(‖p‖³)
-        n = x.rows()
+        n = self.rows()
         k = self.k
-        S: list[list[Real | float]] = [[0.0] * n for _ in range(n)]
-        for i in range(n - k):
-            for j in range(k):
-                S[k + i][j] = p[i * k + j]
-                S[j][k + i] = -p[i * k + j]
-        S_matrix = RealMatrix(S)
-        return x + x @ S_matrix + x @ S_matrix @ S_matrix / 2
+        K = RealMatrix([[p[i * k + j] for j in range(k)] for i in range(n - k)])
+        S = RealMatrix(n, n)
+        S[k:, :k] = K
+        S[:k, k:] = -K.T
+        return x + x @ S + x @ S @ S / 2
 
-    def skew(self, p: NDArray[np.float64], n: int) -> NDArray[np.float64]:
+    def skew(self, p: NDArray[np.float64]) -> NDArray[np.float64]:
         """Returns S for a step p."""
+        n = self.rows()
         k = self.k
         K = p.reshape(n - k, k)
         S = np.zeros((n, n))
@@ -176,15 +138,15 @@ def main() -> None:
     )
 
     problem = Problem()
-    Q = problem.manifold_decision_variable(GrassmannManifold(2), 4, 4)
+    Q = problem.manifold_decision_variable(GrassmannManifold(4, 2))
 
     # Start from principal component analysis. The left singular vectors of Yᵀ
     # are orthogonal and sorted by singular value, so the first two span its
     # subspace.
     Q.set_value(np.linalg.svd(Y.T)[0])
 
-    # The subspace's basis
-    X = Q.basis()
+    # The first two columns of Q are the subspace's basis
+    X = Q.expression()[:, :2]
 
     # Cauchy loss of each reading's distance from the subspace, ‖y − XXᵀy‖.
     # Readings much farther than c from the subspace barely affect the cost, so

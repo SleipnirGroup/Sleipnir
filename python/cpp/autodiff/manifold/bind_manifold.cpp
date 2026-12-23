@@ -5,7 +5,6 @@
 
 #include <Eigen/Core>
 #include <sleipnir/autodiff/manifold/manifold.hpp>
-#include <sleipnir/autodiff/matrix.hpp>
 
 #include "docstrings.hpp"
 #include "py_manifold.hpp"
@@ -18,60 +17,37 @@ namespace slp {
 void bind_manifold(nb::class_<Manifold<double>, PyManifold>& cls) {
   using namespace nb::literals;
 
-  using M = Manifold<double>;
+  using Base = Manifold<double>;
 
-  cls.def(nb::init<>(), "Constructs the manifold.");
+  cls.def(nb::init<Eigen::MatrixXd, int>(), "initial_value"_a, "tangent_size"_a,
+          DOC(slp, Manifold, Manifold));
 
-  cls.def("tangent_size", &M::tangent_size, "rows"_a, "cols"_a,
+  cls.def("rows", &Base::rows, DOC(slp, Manifold, rows));
+  cls.def("cols", &Base::cols, DOC(slp, Manifold, cols));
+  cls.def("tangent_size", &Base::tangent_size,
           DOC(slp, Manifold, tangent_size));
+  // The initial value is returned by value so Python code can't modify the
+  // manifold's copy
+  cls.def("initial_value", &Base::initial_value, nb::rv_policy::copy,
+          DOC(slp, Manifold, initial_value));
+  cls.def(
+      "projection",
+      [](const Base& self, const Eigen::MatrixXd& M) {
+        return self.projection(M);
+      },
+      "M"_a, DOC(slp, Manifold, projection));
   cls.def(
       "retraction",
-      [](const M& self, int rows, int cols, const Eigen::VectorXd& x, double α,
-         const Eigen::VectorXd& p) {
-        Eigen::VectorXd result{x.rows()};
-        self.retraction(rows, cols, x, α, p, result);
-        return result;
-      },
-      "rows"_a, "cols"_a, "x"_a, "α"_a, "p"_a,
-      R"doc(Returns the retraction Rₓ(αp), which maps a step back onto the
-manifold.
-
-It must satisfy Rₓ(0) = x, and its Jacobian ∂R/∂p at p = 0 must have full
-column rank. Rₓ(αp) should move x a distance proportional to α‖p‖, like an
-exponential map.
-
-Args:
-    rows: The number of rows in the point's matrix.
-    cols: The number of columns in the point's matrix.
-    x: The point on the manifold.
-    α: The step size [0, 1].
-    p: The tangent vector.
-
-Returns:
-    The retracted point, whose entries are read in row-major order.)doc");
+      [](const Base& self, const Eigen::MatrixXd& x, double α,
+         const Eigen::VectorXd& p) { return self.retraction(x, α, p); },
+      "x"_a, "α"_a, "p"_a, DOC(slp, Manifold, retraction));
   cls.def(
       "log",
-      [](const M& self, int rows, int cols, const Eigen::VectorXd& x,
-         const Eigen::VectorXd& y) {
-        Eigen::VectorXd result{self.tangent_size(rows, cols)};
-        self.log(rows, cols, x, y, result);
-        return result;
+      [](const Base& self, const Eigen::MatrixXd& x, const Eigen::MatrixXd& y) {
+        return self.log(x, y);
       },
-      "rows"_a, "cols"_a, "x"_a, "y"_a,
-      R"doc(Returns logₓ(y), a tangent vector at x that points from x toward y.
-
-It must satisfy logₓ(Rₓ(p)) = p for p near 0. ‖logₓ(y)‖ should be the
-geodesic distance from x to y.
-
-Args:
-    rows: The number of rows in the point's matrix.
-    cols: The number of columns in the point's matrix.
-    x: The point on the manifold the tangent space is at.
-    y: The other point on the manifold.
-
-Returns:
-    The tangent vector.)doc");
-  cls.def("retraction_taylor", &M::retraction_taylor, "x"_a, "p"_a,
+      "x"_a, "y"_a, DOC(slp, Manifold, log));
+  cls.def("retraction_taylor", &Base::retraction_taylor, "x"_a, "p"_a,
           DOC(slp, Manifold, retraction_taylor));
 }
 

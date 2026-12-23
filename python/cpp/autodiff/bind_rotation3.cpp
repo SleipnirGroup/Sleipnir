@@ -5,6 +5,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/autodiff/rotation3.hpp>
@@ -17,7 +18,7 @@ namespace nb = nanobind;
 
 namespace slp {
 
-void bind_rotation3(nb::class_<Rotation3<double>>& cls) {
+void bind_rotation3(nb::class_<Rotation3<double>, ManifoldPoint<double>>& cls) {
   using namespace nb::literals;
 
   using UQ = Rotation3<double>;

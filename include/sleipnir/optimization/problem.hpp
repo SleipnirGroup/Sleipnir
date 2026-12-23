@@ -26,7 +26,7 @@
 #include "sleipnir/autodiff/hessian.hpp"
 #include "sleipnir/autodiff/jacobian.hpp"
 #include "sleipnir/autodiff/manifold/manifold.hpp"
-#include "sleipnir/autodiff/manifold/manifold_point.hpp"
+#include "sleipnir/autodiff/manifold/manifold_variable.hpp"
 #include "sleipnir/autodiff/manifold/so2_manifold.hpp"
 #include "sleipnir/autodiff/manifold/so3_manifold.hpp"
 #include "sleipnir/autodiff/manifold/sphere_manifold.hpp"
@@ -300,7 +300,8 @@ class Problem {
   /// @return A unit vector of decision variables in the optimization problem.
   [[nodiscard]]
   UnitVector<Scalar> unit_vector_decision_variable(int rows) {
-    return manifold_decision_variable(SphereManifold<Scalar>{}, rows);
+    return UnitVector<Scalar>{
+        manifold_decision_variable(SphereManifold<Scalar>{rows})};
   }
 
   /// Creates a unit vector of parameters in the optimization problem.
@@ -315,7 +316,7 @@ class Problem {
   /// @return A unit vector of parameters in the optimization problem.
   [[nodiscard]]
   UnitVector<Scalar> unit_vector_parameter(int rows) {
-    return manifold_parameter(SphereManifold<Scalar>{}, rows);
+    return UnitVector<Scalar>{manifold_parameter(SphereManifold<Scalar>{rows})};
   }
 
   /// Creates a 2D rotation decision variable in the optimization problem.
@@ -325,7 +326,7 @@ class Problem {
   /// @return A 2D rotation of decision variables in the optimization problem.
   [[nodiscard]]
   Rotation2<Scalar> rotation2_decision_variable() {
-    return manifold_decision_variable(SO2Manifold<Scalar>{});
+    return Rotation2<Scalar>{manifold_decision_variable(SO2Manifold<Scalar>{})};
   }
 
   /// Creates a 2D rotation parameter in the optimization problem.
@@ -338,7 +339,7 @@ class Problem {
   /// @return A 2D rotation of parameters in the optimization problem.
   [[nodiscard]]
   Rotation2<Scalar> rotation2_parameter() {
-    return manifold_parameter(SO2Manifold<Scalar>{});
+    return Rotation2<Scalar>{manifold_parameter(SO2Manifold<Scalar>{})};
   }
 
   /// Creates a 3D rotation decision variable in the optimization problem.
@@ -348,7 +349,7 @@ class Problem {
   /// @return A 3D rotation of decision variables in the optimization problem.
   [[nodiscard]]
   Rotation3<Scalar> rotation3_decision_variable() {
-    return manifold_decision_variable(SO3Manifold<Scalar>{});
+    return Rotation3<Scalar>{manifold_decision_variable(SO3Manifold<Scalar>{})};
   }
 
   /// Creates a 3D rotation parameter in the optimization problem.
@@ -361,7 +362,7 @@ class Problem {
   /// @return A 3D rotation of parameters in the optimization problem.
   [[nodiscard]]
   Rotation3<Scalar> rotation3_parameter() {
-    return manifold_parameter(SO3Manifold<Scalar>{});
+    return Rotation3<Scalar>{manifold_parameter(SO3Manifold<Scalar>{})};
   }
 
   /// Creates a 2D pose decision variable in the optimization problem.
@@ -533,37 +534,31 @@ class Problem {
   /// The solver keeps the point on the manifold by stepping along it instead of
   /// through the ambient space, so no equality constraint is needed.
   ///
-  /// The point has the initial value its Point type's constructor sets.
+  /// The point has an initial value of manifold.initial_value().
   ///
   /// @tparam M The manifold's type.
   /// @param manifold The manifold. The problem stores a copy.
-  /// @param dimensions The rows, then the columns, of the point's matrix,
-  ///     omitting any the manifold fixes with ROWS or COLS.
-  /// @pre manifold.tangent_size(rows, cols) ≥ 1 for the point's rows and
-  ///     columns.
-  /// @return The manifold's Point, made of decision variables.
-  template <typename M, std::same_as<int>... Dimensions>
-    requires ManifoldLike<std::remove_cvref_t<M>, Scalar> &&
-             (sizeof...(Dimensions) ==
-              detail::FREE_DIMENSIONS<std::remove_cvref_t<M>>)
+  /// @return A point of decision variables on the manifold.
+  template <typename M>
+    requires std::derived_from<std::remove_cvref_t<M>, Manifold<Scalar>>
   [[nodiscard]]
-  typename std::remove_cvref_t<M>::Point manifold_decision_variable(
-      M&& manifold, Dimensions... dimensions) {
-    const auto [rows, cols] =
-        detail::point_shape<std::remove_cvref_t<M>>(dimensions...);
+  ManifoldVariable<std::remove_cvref_t<M>> manifold_decision_variable(
+      M&& manifold) {
+    // The solver sees points as column-major matrices
+    RealMatrix<Scalar> x(manifold.rows(), manifold.cols());
+    for (int col = 0; col < x.cols(); ++col) {
+      for (int row = 0; row < x.rows(); ++row) {
+        m_decision_variables.push_back(x[row, col]);
+      }
+    }
 
-    RealMatrix<Scalar> x(rows, cols);
-    m_decision_variables.insert(m_decision_variables.end(), x.begin(), x.end());
-
-    RealVector<Scalar> p(manifold.tangent_size(rows, cols));
+    RealVector<Scalar> p(manifold.tangent_size());
     m_tangent_variables.insert(m_tangent_variables.end(), p.begin(), p.end());
 
-    typename std::remove_cvref_t<M>::Point point{
-        manifold, ManifoldPoint<Scalar>{x, manifold.retraction_taylor(x, p)}};
+    m_product_manifold.append(manifold);
 
-    m_product_manifold.append(std::forward<M>(manifold), dimensions...);
-
-    return point;
+    return ManifoldVariable<std::remove_cvref_t<M>>{std::forward<M>(manifold),
+                                                    std::move(x), std::move(p)};
   }
 
   /// Creates a parameter on a manifold in the optimization problem.
@@ -571,25 +566,22 @@ class Problem {
   /// A parameter is a constant whose value can be changed between solves with
   /// set_value(). Unlike constants, parameters aren't folded into expressions.
   ///
-  /// The point has the initial value its Point type's constructor sets.
+  /// The point has an initial value of manifold.initial_value().
   ///
   /// @tparam M The manifold's type.
-  /// @param manifold The manifold.
-  /// @param dimensions The rows, then the columns, of the point's matrix,
-  ///     omitting any the manifold fixes with ROWS or COLS.
-  /// @return The manifold's Point, made of parameters.
-  template <typename M, std::same_as<int>... Dimensions>
-    requires ManifoldLike<std::remove_cvref_t<M>, Scalar> &&
-             (sizeof...(Dimensions) ==
-              detail::FREE_DIMENSIONS<std::remove_cvref_t<M>>)
+  /// @param manifold The manifold. The parameter stores a copy.
+  /// @return A point of parameters on the manifold.
+  template <typename M>
+    requires std::derived_from<std::remove_cvref_t<M>, Manifold<Scalar>>
   [[nodiscard]]
-  typename std::remove_cvref_t<M>::Point manifold_parameter(
-      M&& manifold, Dimensions... dimensions) {
-    const auto [rows, cols] =
-        detail::point_shape<std::remove_cvref_t<M>>(dimensions...);
-    RealMatrix<Scalar> params = real_parameter(rows, cols);
-    return typename std::remove_cvref_t<M>::Point{
-        std::as_const(manifold), ManifoldPoint<Scalar>{params, params}};
+  ManifoldVariable<std::remove_cvref_t<M>> manifold_parameter(M&& manifold) {
+    RealMatrix<Scalar> x = real_parameter(manifold.rows(), manifold.cols());
+
+    // The point moves along the manifold with tangent coordinates held at zero
+    RealVector<Scalar> p = real_parameter(manifold.tangent_size());
+
+    return ManifoldVariable<std::remove_cvref_t<M>>{std::forward<M>(manifold),
+                                                    std::move(x), std::move(p)};
   }
 
   /// Tells the solver to minimize the output of the given cost function.

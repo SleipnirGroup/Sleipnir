@@ -735,68 +735,124 @@ constexpr char mkd_doc_slp_Manifold[] =
 R"doc(Base class for manifolds that decision variables can lie on.
 
 Derive from this class to define a manifold, then create decision
-variables on it with Problem::manifold_decision_variable(). A derived
-class must satisfy ManifoldLike.
-
-A point x on the manifold is a rows × cols matrix, which the solver
-stores as rows·cols entries in row-major order. Steps p are tangent
-vectors with tangent_size(rows, cols) entries.
-
-A derived class whose points always have the same number of rows
-and/or columns should declare `static constexpr int ROWS` and/or
-`static constexpr int COLS`. Problem::manifold_decision_variable() and
-Problem::manifold_parameter() then fill in those dimensions instead of
-taking them as arguments.
+variables on it with Problem::manifold_decision_variable().
 
 Template Args:
-    Scalar: Scalar type.)doc";
+    Scalar_: Scalar type.)doc";
 
 constexpr char mkd_doc_slp_ManifoldPoint[] =
-R"doc(A point on a manifold, created by
-Problem::manifold_decision_variable() and
-Problem::manifold_parameter() for the manifold's Point type to wrap.
+R"doc(Base class for points on manifolds, like unit vectors, rotations,
+poses, and similarity transforms.
 
-Read and write the point with value() and set_value(). Build the cost
-and constraints from local_parameterization().
+A manifold is a set that looks flat up close, like the surface of a
+sphere. The tangent space at a point's current value X̄ is the flat
+space that approximates the manifold there. For a sphere, it's the
+plane that touches the sphere at X̄. A small move away from X̄ is a
+vector in the tangent space with one entry per degree of freedom: two
+for a point on a sphere and three for a 3D rotation.
+
+Derivatives are defined in terms of small moves, so they use these
+vectors. The derivative of a point X with respect to a point Y is a
+matrix that maps a small move of Y to the resulting small move of X.
+Computing it takes one map in each direction between the manifold and
+the tangent space.
+
+For the input Y, a retraction R turns a vector p into a point: Y =
+R(p), where R(0) = Ȳ. tangent_variables() returns p. Only decision
+variables and parameters have a p, because they're defined as R(p).
+
+For the output X, a chart φ turns a point into a vector: ξ = φ(X),
+where φ(X̄) = 0. tangent_displacement() returns ξ. Every point has a
+ξ, because ξ is computed from the point itself.
+
+The derivative is the Jacobian ∂ξ/∂p. For example, let A and B be 3D
+rotation decision variables and X = AB. X has no p of its own, but its
+ξ depends on the p of A and the p of B. The derivative of X with
+respect to A is Bᵀ, and the derivative of X with respect to B is the
+identity matrix.
 
 Template Args:
     Scalar: Scalar type.)doc";
 
-constexpr char mkd_doc_slp_ManifoldPoint_ManifoldPoint[] = R"doc()doc";
+constexpr char mkd_doc_slp_ManifoldPoint_tangent_displacement[] =
+R"doc(Returns this point's displacement ξ = φ(X) from its current value, as
+a vector in the tangent space there.
 
-constexpr char mkd_doc_slp_ManifoldPoint_cols[] =
-R"doc(Returns the number of columns in the point's matrix.
+It's an expression of the variables the point depends on, and it's
+zero at the current value. Differentiate it to get the point's
+derivative.
 
 Returns:
-    The number of columns in the point's matrix.
+    The displacement.
 
 )doc";
 
-constexpr char mkd_doc_slp_ManifoldPoint_local_parameterization[] =
-R"doc(Returns the local parameterization around the point, in terms of a
-step along the manifold.
+constexpr char mkd_doc_slp_ManifoldPoint_tangent_variables[] =
+R"doc(Returns the tangent variables p that move this point along its
+manifold.
 
-Build the cost and constraints from it.
+Differentiate with respect to them to get a derivative with respect to
+this point. Translations and log scales are their own tangent
+variables.
 
 Returns:
-    The local parameterization around the point.
+    The tangent variables.
+
+Precondition:
+    The point is a decision variable or parameter.
 
 )doc";
 
-constexpr char mkd_doc_slp_ManifoldPoint_m_ambient_coordinates[] = R"doc()doc";
+constexpr char mkd_doc_slp_ManifoldVariable[] =
+R"doc(A decision variable or parameter on a manifold, created by
+Problem::manifold_decision_variable() or
+Problem::manifold_parameter().
 
-constexpr char mkd_doc_slp_ManifoldPoint_m_local_parameterization[] = R"doc()doc";
+Read and write the point with value() and set_value(). Build the cost
+and constraints from expression().
 
-constexpr char mkd_doc_slp_ManifoldPoint_rows[] =
-R"doc(Returns the number of rows in the point's matrix.
+Template Args:
+    M: The manifold's type.)doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_ManifoldVariable[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_cols[] =
+R"doc(Returns the number of columns in the point.
 
 Returns:
-    The number of rows in the point's matrix.
+    The number of columns in the point.
 
 )doc";
 
-constexpr char mkd_doc_slp_ManifoldPoint_set_value[] =
-R"doc(Sets the point's value.
+constexpr char mkd_doc_slp_ManifoldVariable_expression[] =
+R"doc(Returns the point as an expression of its tangent variables.
+
+It's the retraction R(p) described in ManifoldPoint. Build the cost
+and constraints from it.
+
+Returns:
+    The point as an expression of its tangent variables.
+
+)doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_m_ambient_coordinates[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_m_expression[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_m_manifold[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_m_tangent_variables[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_rows[] =
+R"doc(Returns the number of rows in the point.
+
+Returns:
+    The number of rows in the point.
+
+)doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_set_value[] =
+R"doc(Sets the point's value to the manifold's projection of the values.
 
 Args:
     values: The values.
@@ -804,12 +860,13 @@ Args:
 Precondition:
     values has as many rows and columns as the point.
 
-Precondition:
-    values is on the manifold.
-
 )doc";
 
-constexpr char mkd_doc_slp_ManifoldPoint_value[] =
+constexpr char mkd_doc_slp_ManifoldVariable_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_tangent_variables[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_ManifoldVariable_value[] =
 R"doc(Returns the point's value.
 
 Returns:
@@ -817,23 +874,71 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Manifold_Manifold[] =
+R"doc(Constructs a manifold.
+
+Args:
+    initial_value: The initial value of variables on the manifold.
+                   Every point on the manifold is a matrix with this
+                   many rows and columns.
+    tangent_size: The number of entries in a tangent vector, which is
+                  the manifold's number of degrees of freedom.
+
+Precondition:
+    tangent_size ≥ 1.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_cols[] =
+R"doc(Returns the number of columns in a point.
+
+Returns:
+    The number of columns in a point.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_initial_value[] =
+R"doc(Returns the initial value of variables on the manifold.
+
+Returns:
+    The initial value of variables on the manifold.
+
+)doc";
+
 constexpr char mkd_doc_slp_Manifold_log[] =
-R"doc(Computes logₓ(y), a tangent vector at x that points from x toward y.
+R"doc(Returns logₓ(y), a tangent vector at x that points from x toward y.
 
 It must satisfy logₓ(Rₓ(p)) = p for p near 0. ‖logₓ(y)‖ should be the
 geodesic distance from x to y.
 
 Args:
-    rows [in]: The number of rows in the point's matrix.
-    cols [in]: The number of columns in the point's matrix.
-    x [in]: The point on the manifold the tangent space is at.
-    y [in]: The other point on the manifold.
-    result [out]: The tangent vector.
+    x: The point on the manifold the tangent space is at.
+    y: The other point on the manifold.
+
+Returns:
+    The tangent vector.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_m_initial_value[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Manifold_m_tangent_size[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Manifold_projection[] =
+R"doc(Returns the point on the manifold nearest to a matrix.
+
+ManifoldVariable::set_value() uses it to keep values on the manifold.
+
+Args:
+    M: The matrix.
+
+Returns:
+    The nearest point.
 
 )doc";
 
 constexpr char mkd_doc_slp_Manifold_retraction[] =
-R"doc(Computes the retraction Rₓ(αp), which maps a step back onto the
+R"doc(Returns the retraction Rₓ(αp), which maps a step back onto the
 manifold.
 
 It must satisfy Rₓ(0) = x, and its Jacobian ∂R/∂p at p = 0 must have
@@ -841,12 +946,12 @@ full column rank. Rₓ(αp) should move x a distance proportional to
 α‖p‖, like an exponential map.
 
 Args:
-    rows [in]: The number of rows in the point's matrix.
-    cols [in]: The number of columns in the point's matrix.
-    x [in]: The point on the manifold.
-    α [in]: The step size [0, 1].
-    p [in]: The tangent vector.
-    result [out]: The retracted point.
+    x: The point on the manifold.
+    α: The step size [0, 1].
+    p: The tangent vector.
+
+Returns:
+    The retracted point.
 
 )doc";
 
@@ -857,24 +962,27 @@ expression of x and p.
 It must match retraction() to second order at p = 0.
 
 Args:
-    x: The point's decision variables as a rows × cols matrix.
-    p: The tangent variables.
+    x: The point on the manifold.
+    p: The tangent vector.
 
 Returns:
-    The polynomial as a rows × cols matrix.
+    The polynomial.
+
+)doc";
+
+constexpr char mkd_doc_slp_Manifold_rows[] =
+R"doc(Returns the number of rows in a point.
+
+Returns:
+    The number of rows in a point.
 
 )doc";
 
 constexpr char mkd_doc_slp_Manifold_tangent_size[] =
-R"doc(Returns the dimension of the tangent space at a point whose matrix is
-rows × cols.
-
-Args:
-    rows: The number of rows in the point's matrix.
-    cols: The number of columns in the point's matrix.
+R"doc(Returns the number of entries in a tangent vector.
 
 Returns:
-    The dimension of the tangent space, which is at least 1.
+    The number of entries in a tangent vector.
 
 )doc";
 
@@ -2264,6 +2372,10 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Pose2_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Pose2_tangent_variables[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_Pose2_to_matrix[] =
 R"doc(Returns the 3x3 homogeneous transformation matrix.
 
@@ -2380,6 +2492,10 @@ Returns:
     The rotation.
 
 )doc";
+
+constexpr char mkd_doc_slp_Pose3_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Pose3_tangent_variables[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Pose3_to_matrix[] =
 R"doc(Returns the 4x4 homogeneous transformation matrix.
@@ -2616,22 +2732,16 @@ The solver keeps the point on the manifold by stepping along it
 instead of through the ambient space, so no equality constraint is
 needed.
 
-The point has the initial value its Point type's constructor sets.
+The point has an initial value of manifold.initial_value().
 
 Args:
     manifold: The manifold. The problem stores a copy.
-    dimensions: The rows, then the columns, of the point's matrix,
-                omitting any the manifold fixes with ROWS or COLS.
 
 Template Args:
     M: The manifold's type.
 
 Returns:
-    The manifold's Point, made of decision variables.
-
-Precondition:
-    manifold.tangent_size(rows, cols) ≥ 1 for the point's rows and
-    columns.
+    A point of decision variables on the manifold.
 
 )doc";
 
@@ -2642,18 +2752,16 @@ A parameter is a constant whose value can be changed between solves
 with set_value(). Unlike constants, parameters aren't folded into
 expressions.
 
-The point has the initial value its Point type's constructor sets.
+The point has an initial value of manifold.initial_value().
 
 Args:
-    manifold: The manifold.
-    dimensions: The rows, then the columns, of the point's matrix,
-                omitting any the manifold fixes with ROWS or COLS.
+    manifold: The manifold. The parameter stores a copy.
 
 Template Args:
     M: The manifold's type.
 
 Returns:
-    The manifold's Point, made of parameters.
+    A point of parameters on the manifold.
 
 )doc";
 
@@ -3243,15 +3351,10 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Rotation2_Rotation2_2[] =
-R"doc(Constructs a rotation of decision variables or parameters with an
-initial value of zero radians.
+R"doc(Constructs a rotation of decision variables or parameters.
 
 Args:
-    manifold: SO(2).
-    point: The point on SO(2), as the complex number's components.
-
-Precondition:
-    point is 2x1.
+    variable: The variable.
 
 )doc";
 
@@ -3299,9 +3402,9 @@ Returns:
 
 constexpr char mkd_doc_slp_Rotation2_m_cos[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_Rotation2_m_point[] = R"doc()doc";
-
 constexpr char mkd_doc_slp_Rotation2_m_sin[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Rotation2_m_variable[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Rotation2_relative_to[] =
 R"doc(Returns this rotation relative to another rotation.
@@ -3359,6 +3462,10 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Rotation2_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Rotation2_tangent_variables[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_Rotation2_to_matrix[] =
 R"doc(Returns the 2x2 rotation matrix.
 
@@ -3386,6 +3493,9 @@ keeps them unit-length during the solve, from constant Eigen
 quaternions, and by composition and inversion.
 
 q and −q represent the same rotation.
+
+A rotation's tangent coordinates are a rotation vector in its own
+frame.
 
 Template Args:
     Scalar_: Scalar type.)doc";
@@ -3417,16 +3527,10 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_Rotation3_Rotation3_3[] =
-R"doc(Constructs a rotation of decision variables or parameters with an
-initial value of the identity.
+R"doc(Constructs a rotation of decision variables or parameters.
 
 Args:
-    manifold: The rotation's manifold.
-    point: The point on SO(3), as the quaternion's (w, x, y, z)
-           components.
-
-Precondition:
-    point is 4x1.
+    variable: The variable.
 
 )doc";
 
@@ -3446,7 +3550,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_Rotation3_m_point[] = R"doc()doc";
+constexpr char mkd_doc_slp_Rotation3_m_variable[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Rotation3_m_w[] = R"doc()doc";
 
@@ -3481,6 +3585,10 @@ Precondition:
     q has nonzero norm.
 
 )doc";
+
+constexpr char mkd_doc_slp_Rotation3_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Rotation3_tangent_variables[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Rotation3_to_matrix[] =
 R"doc(Returns the 3x3 rotation matrix.
@@ -3674,6 +3782,10 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_Similarity2_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Similarity2_tangent_variables[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_Similarity2_to_matrix[] =
 R"doc(Returns the 3x3 homogeneous transformation matrix.
 
@@ -3846,6 +3958,10 @@ Returns:
     The scale, exp(log_scale()).
 
 )doc";
+
+constexpr char mkd_doc_slp_Similarity3_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_Similarity3_tangent_variables[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Similarity3_to_matrix[] =
 R"doc(Returns the 4x4 homogeneous transformation matrix.
@@ -5128,6 +5244,9 @@ like addition and scaling, return a RealVector.
 Elements are read-only. A UnitVector converts implicitly to a
 RealVector or RealMatrix for use in general expressions.
 
+A unit vector's tangent coordinates are in an orthonormal basis of its
+tangent space, which depends on its current value.
+
 Template Args:
     Scalar_: Scalar type.)doc";
 
@@ -5154,15 +5273,10 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_UnitVector_UnitVector_2[] =
-R"doc(Constructs a unit vector of decision variables or parameters with an
-initial value of e₁ = [1, 0, …, 0]ᵀ.
+R"doc(Constructs a unit vector of decision variables or parameters.
 
 Args:
-    manifold: The unit sphere.
-    point: The point on the unit sphere.
-
-Precondition:
-    point is a column vector with at least two rows.
+    variable: The variable.
 
 )doc";
 
@@ -5206,9 +5320,9 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_UnitVector_m_point[] = R"doc()doc";
-
 constexpr char mkd_doc_slp_UnitVector_m_storage[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_UnitVector_m_variable[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_UnitVector_operator_array[] =
 R"doc(Returns an element.
@@ -5274,6 +5388,10 @@ Precondition:
     values has nonzero norm.
 
 )doc";
+
+constexpr char mkd_doc_slp_UnitVector_tangent_displacement[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_UnitVector_tangent_variables[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_UnitVector_value[] =
 R"doc(Returns an element's value.
@@ -5907,20 +6025,6 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_detail_gradient_tree_2[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_detail_point_shape[] =
-R"doc(Returns the rows and columns of a point's matrix on a manifold.
-
-Args:
-    dimensions: The rows, then the columns, omitting any M fixes.
-
-Template Args:
-    M: The manifold type.
-
-Returns:
-    The rows and columns of the point's matrix.
-
-)doc";
 
 constexpr char mkd_doc_slp_detail_solve[] =
 R"doc(Solves the matrix equation AX = B for X.

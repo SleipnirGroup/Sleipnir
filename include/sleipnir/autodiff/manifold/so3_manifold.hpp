@@ -10,7 +10,7 @@
 #include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/rotation3.hpp"
+#include "sleipnir/util/assert.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
 
@@ -28,25 +28,19 @@ template <typename Scalar>
 class SO3Manifold final : public Manifold<Scalar> {
  public:
   using typename Manifold<Scalar>::DenseVector;
+  using typename Manifold<Scalar>::DenseMatrix;
 
-  /// The type of decision variables and parameters on this manifold.
-  using Point = Rotation3<Scalar>;
+  /// Constructs SO(3), whose variables have an initial value of the identity.
+  SO3Manifold() : Manifold<Scalar>{DenseVector::Unit(4, 0), 3} {}
 
-  /// The number of rows in a point's matrix.
-  static constexpr int ROWS = 4;
-
-  /// The number of columns in a point's matrix.
-  static constexpr int COLS = 1;
-
-  int tangent_size([[maybe_unused]] int rows,
-                   [[maybe_unused]] int cols) const override {
-    return 3;
+  DenseMatrix projection(Eigen::Ref<const DenseMatrix> M) const override {
+    Scalar norm = M.norm();
+    slp_assert(norm > Scalar(0));
+    return M / norm;
   }
 
-  void retraction([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-                  Eigen::Ref<const DenseVector> x, Scalar α,
-                  Eigen::Ref<const DenseVector> p,
-                  Eigen::Ref<DenseVector> result) const override {
+  DenseMatrix retraction(Eigen::Ref<const DenseMatrix> x, Scalar α,
+                         Eigen::Ref<const DenseVector> p) const override {
     using std::cos;
     using std::sin;
     using std::sqrt;
@@ -70,12 +64,11 @@ class SO3Manifold final : public Manifold<Scalar> {
 
     Eigen::Vector<Scalar, 4> r{cos(θ), sinc * φ[0], sinc * φ[1], sinc * φ[2]};
     // ‖qr‖ = ‖q‖‖r‖ = 1, so normalization only removes rounding error
-    result = (left_product_matrix(x) * r).normalized();
+    return (left_product_matrix(x.col(0)) * r).normalized();
   }
 
-  void log([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-           Eigen::Ref<const DenseVector> x, Eigen::Ref<const DenseVector> y,
-           Eigen::Ref<DenseVector> result) const override {
+  DenseVector log(Eigen::Ref<const DenseMatrix> x,
+                  Eigen::Ref<const DenseMatrix> y) const override {
     using std::atan2;
     using std::sqrt;
 
@@ -85,9 +78,9 @@ class SO3Manifold final : public Manifold<Scalar> {
     //   p = 2θ/n r_u
     //
     // which is the geodesic distance 2θ times the unit rotation axis.
-    Eigen::Vector<Scalar, 4> q = x;
+    Eigen::Vector<Scalar, 4> q = x.col(0);
     q.template tail<3>() = -q.template tail<3>();
-    Eigen::Vector<Scalar, 4> r = left_product_matrix(q) * y;
+    Eigen::Vector<Scalar, 4> r = left_product_matrix(q) * y.col(0);
     if (r[0] < Scalar(0)) {
       r = -r;
     }
@@ -101,7 +94,7 @@ class SO3Manifold final : public Manifold<Scalar> {
     } else {
       k = Scalar(2) * atan2(n, r[0]) / n;
     }
-    result = k * r.template tail<3>();
+    return k * r.template tail<3>();
   }
 
   RealMatrix<Scalar> retraction_taylor(

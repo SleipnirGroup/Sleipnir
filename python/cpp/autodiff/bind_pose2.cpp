@@ -4,6 +4,7 @@
 #include <nanobind/nanobind.h>
 
 #include <Eigen/Core>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/autodiff/rotation2.hpp>
@@ -17,7 +18,7 @@ namespace nb = nanobind;
 
 namespace slp {
 
-void bind_pose2(nb::class_<Pose2<double>>& cls) {
+void bind_pose2(nb::class_<Pose2<double>, ManifoldPoint<double>>& cls) {
   using namespace nb::literals;
 
   using P = Pose2<double>;

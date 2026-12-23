@@ -12,10 +12,11 @@
 
 #include <Eigen/Core>
 
-#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
 #include "sleipnir/autodiff/expression_type.hpp"
-#include "sleipnir/autodiff/manifold/manifold.hpp"
+#include "sleipnir/autodiff/manifold/detail/sphere_tangent_basis.hpp"
 #include "sleipnir/autodiff/manifold/manifold_point.hpp"
+#include "sleipnir/autodiff/manifold/manifold_variable.hpp"
+#include "sleipnir/autodiff/manifold/sphere_manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
 #include "sleipnir/autodiff/real.hpp"
@@ -97,9 +98,12 @@ class Rotation3;
 /// Elements are read-only. A UnitVector converts implicitly to a RealVector or
 /// RealMatrix for use in general expressions.
 ///
+/// A unit vector's tangent coordinates are in an orthonormal basis of its
+/// tangent space, which depends on its current value.
+///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class UnitVector : public detail::SleipnirBase {
+class UnitVector : public ManifoldPoint<Scalar_> {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;
@@ -122,20 +126,11 @@ class UnitVector : public detail::SleipnirBase {
     }
   }
 
-  /// Constructs a unit vector of decision variables or parameters with an
-  /// initial value of e₁ = [1, 0, …, 0]ᵀ.
+  /// Constructs a unit vector of decision variables or parameters.
   ///
-  /// @param manifold The unit sphere.
-  /// @param point The point on the unit sphere.
-  /// @pre point is a column vector with at least two rows.
-  UnitVector([[maybe_unused]]
-             const Manifold<Scalar>& manifold,
-             ManifoldPoint<Scalar> point)
-      : m_storage{point.local_parameterization()}, m_point{std::move(point)} {
-    slp_assert(rows() >= 2);
-
-    set_value(Eigen::VectorX<Scalar>::Unit(rows(), 0));
-  }
+  /// @param variable The variable.
+  explicit UnitVector(ManifoldVariable<SphereManifold<Scalar>> variable)
+      : m_storage{variable.expression()}, m_variable{std::move(variable)} {}
 
   /// Returns the number of rows.
   ///
@@ -194,11 +189,11 @@ class UnitVector : public detail::SleipnirBase {
   void set_value(const Eigen::MatrixBase<Derived>& values) {
     slp_assert(rows() == values.rows() && values.cols() == 1);
 
-    Scalar norm = values.norm();
-    slp_assert(norm > Scalar(0));
-    if (m_point) {
-      m_point->set_value(values / norm);
+    if (m_variable) {
+      m_variable->set_value(values);
     } else {
+      Scalar norm = values.norm();
+      slp_assert(norm > Scalar(0));
       m_storage.set_value((values / norm).eval());
     }
   }
@@ -243,11 +238,26 @@ class UnitVector : public detail::SleipnirBase {
   /// @return An iterator to the end of the vector.
   auto end() const { return m_storage.cend(); }
 
+  RealVector<Scalar> tangent_displacement() const override {
+    const Eigen::VectorX<Scalar> value = RealVector<Scalar>{m_storage}.value();
+    return RealMatrix<Scalar>{Eigen::MatrixX<Scalar>{
+               detail::sphere_tangent_basis<Scalar>(value).transpose()}} *
+           m_storage;
+  }
+
+  RealVector<Scalar> tangent_variables() const override {
+    slp_assert(m_variable);
+    return m_variable->tangent_variables();
+  }
+
  private:
+  // The elements. If m_variable has a value, they're copies of its expressions.
+  // They're stored separately because constants and results of operations have
+  // elements but no m_variable.
   RealVector<Scalar> m_storage;
 
-  // A decision variable's manifold point, which sets its decision variables
-  std::optional<ManifoldPoint<Scalar>> m_point;
+  // The decision variable or parameter, if the unit vector is one
+  std::optional<ManifoldVariable<SphereManifold<Scalar>>> m_variable;
 
   // The negation of a unit vector is unit-length, so it's wrapped without
   // normalizing

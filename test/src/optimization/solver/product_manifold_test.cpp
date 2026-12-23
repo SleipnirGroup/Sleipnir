@@ -21,17 +21,13 @@ namespace {
 /// @return The product manifold.
 template <typename T>
 slp::ProductManifold<T> make_manifold() {
-  static constexpr slp::SphereManifold<T> sphere;
-  static constexpr slp::SO2Manifold<T> so2;
-  static constexpr slp::SO3Manifold<T> so3;
-
   slp::ProductManifold<T> manifold;
   manifold.append_euclidean(1);
-  manifold.append(sphere, 3);
+  manifold.append(slp::SphereManifold<T>{3});
   manifold.append_euclidean(2);
-  manifold.append(so3);
-  manifold.append(sphere, 2);
-  manifold.append(so2);
+  manifold.append(slp::SO3Manifold<T>{});
+  manifold.append(slp::SphereManifold<T>{2});
+  manifold.append(slp::SO2Manifold<T>{});
   return manifold;
 }
 

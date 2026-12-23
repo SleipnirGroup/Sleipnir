@@ -7,7 +7,6 @@
 #endif
 
 #include <cmath>
-#include <utility>
 #include <vector>
 
 #include <Eigen/Core>
@@ -16,7 +15,6 @@
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/manifold/manifold.hpp>
-#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
 #include <sleipnir/optimization/problem.hpp>
@@ -31,99 +29,56 @@
 
 namespace {
 
-/// A 2D rotation matrix of decision variables or parameters.
-///
-/// @tparam T Scalar type.
-template <typename T>
-class RotationMatrix2 {
- public:
-  /// Constructs a rotation matrix with an initial value of the identity.
-  ///
-  /// @param manifold The manifold of 2D rotation matrices.
-  /// @param point The point on the manifold.
-  RotationMatrix2([[maybe_unused]]
-                  const slp::Manifold<T>& manifold,
-                  slp::ManifoldPoint<T> point)
-      : m_point{std::move(point)} {
-    set_value(Eigen::Matrix2<T>::Identity());
-  }
-
-  /// Returns the rotation matrix.
-  ///
-  /// @return The rotation matrix.
-  const slp::RealMatrix<T>& matrix() const {
-    return m_point.local_parameterization();
-  }
-
-  /// Returns the rotation matrix's value.
-  ///
-  /// @return The rotation matrix's value.
-  Eigen::Matrix2<T> value() { return m_point.value(); }
-
-  /// Sets the value to the rotation matrix nearest to a matrix.
-  ///
-  /// @param M The matrix.
-  void set_value(const Eigen::Matrix2<T>& M) {
-    using std::atan2;
-    using std::cos;
-    using std::sin;
-
-    // The nearest rotation to M has angle atan2(M₁₀ − M₀₁, M₀₀ + M₁₁)
-    T θ = atan2(M(1, 0) - M(0, 1), M(0, 0) + M(1, 1));
-    m_point.set_value(Eigen::Matrix2<T>{{cos(θ), -sin(θ)}, {sin(θ), cos(θ)}});
-  }
-
- private:
-  slp::ManifoldPoint<T> m_point;
-};
-
 /// 2D rotations, stored as 2 × 2 rotation matrices.
 ///
-/// The retraction is R_R(p) = R [cos p, −sin p; sin p, cos p].
+/// Variables have an initial value of the identity. The retraction is
+/// R_R(p) = R [cos p, −sin p; sin p, cos p].
 ///
 /// @tparam T Scalar type.
 template <typename T>
 class RotationMatrix2Manifold final : public slp::Manifold<T> {
  public:
   using typename slp::Manifold<T>::DenseVector;
+  using typename slp::Manifold<T>::DenseMatrix;
 
-  /// The type of decision variables and parameters on this manifold.
-  using Point = RotationMatrix2<T>;
+  RotationMatrix2Manifold()
+      : slp::Manifold<T>{DenseMatrix::Identity(2, 2), 1} {}
 
-  int tangent_size([[maybe_unused]] int rows,
-                   [[maybe_unused]] int cols) const override {
-    return 1;
-  }
-
-  void retraction([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-                  Eigen::Ref<const DenseVector> x, T α,
-                  Eigen::Ref<const DenseVector> p,
-                  Eigen::Ref<DenseVector> result) const override {
-    using std::atan2;
-    using std::cos;
-    using std::sin;
-
-    T θ = atan2(x[2], x[0]) + α * p[0];
-    T c = cos(θ);
-    T s = sin(θ);
-    result = Eigen::Vector4<T>{c, -s, s, c};
-  }
-
-  void log([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-           Eigen::Ref<const DenseVector> x, Eigen::Ref<const DenseVector> y,
-           Eigen::Ref<DenseVector> result) const override {
+  DenseMatrix projection(Eigen::Ref<const DenseMatrix> M) const override {
     using std::atan2;
 
-    // The angle of RᵀS, from cos(b − a) and sin(b − a)
-    result[0] = atan2(x[0] * y[2] - x[2] * y[0], x[0] * y[0] + x[2] * y[2]);
+    // The nearest rotation to M has angle atan2(M₁₀ − M₀₁, M₀₀ + M₁₁)
+    return rotation(atan2(M(1, 0) - M(0, 1), M(0, 0) + M(1, 1)));
+  }
+
+  DenseMatrix retraction(Eigen::Ref<const DenseMatrix> R, T α,
+                         Eigen::Ref<const DenseVector> p) const override {
+    return R * rotation(α * p[0]);
+  }
+
+  DenseVector log(Eigen::Ref<const DenseMatrix> R,
+                  Eigen::Ref<const DenseMatrix> S) const override {
+    using std::atan2;
+
+    // The angle of RᵀS
+    DenseMatrix relative = R.transpose() * S;
+    return DenseVector{{atan2(relative(1, 0), relative(0, 0))}};
   }
 
   slp::RealMatrix<T> retraction_taylor(
-      const slp::RealMatrix<T>& x, const slp::RealVector<T>& p) const override {
+      const slp::RealMatrix<T>& R, const slp::RealVector<T>& p) const override {
     // cos p = 1 − p²/2 + O(p⁴) and sin p = p + O(p³)
     slp::Real<T> c = T(1) - p[0] * p[0] / T(2);
     const slp::Real<T>& s = p[0];
-    return x * slp::RealMatrix<T>{{c, -s}, {s, c}};
+    return R * slp::RealMatrix<T>{{c, -s}, {s, c}};
+  }
+
+ private:
+  static DenseMatrix rotation(T θ) {
+    using std::cos;
+    using std::sin;
+
+    return DenseMatrix{{cos(θ), -sin(θ)}, {sin(θ), cos(θ)}};
   }
 };
 
@@ -159,8 +114,7 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold point set registration",
       {T(1), T(0)}, {T(0), T(2)}, {T(-1), T(-1)}, {T(2), T(1)}};
 
   slp::Problem<T> problem;
-  auto R =
-      problem.manifold_decision_variable(RotationMatrix2Manifold<T>{}, 2, 2);
+  auto R = problem.manifold_decision_variable(RotationMatrix2Manifold<T>{});
   auto t = problem.real_decision_variable(2);
   R.set_value(Eigen::Matrix2<T>{{cos(T(-2.8)), -sin(T(-2.8))},
                                 {sin(T(-2.8)), cos(T(-2.8))}});
@@ -168,13 +122,13 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold point set registration",
   slp::Real cost{T(0)};
   for (const auto& p : points) {
     Eigen::Vector2<T> measured = R_true * p + t_true;
-    cost += (R.matrix() * p + t - measured).squared_norm();
+    cost += (R.expression() * p + t - measured).squared_norm();
   }
   problem.minimize(cost);
 
   // Each iterate is a rotation matrix
   problem.add_callback([](const slp::IterationInfo<T>& info) {
-    Eigen::Matrix2<T> R_value{{info.x[0], info.x[1]}, {info.x[2], info.x[3]}};
+    Eigen::Matrix2<T> R_value{{info.x[0], info.x[2]}, {info.x[1], info.x[3]}};
     CHECK_THAT((R_value.transpose() * R_value - Eigen::Matrix2<T>::Identity())
                    .template lpNorm<Eigen::Infinity>(),
                WithinAbs(T(0), rounding_tolerance<T>(10)));
@@ -197,11 +151,13 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold default initial value",
   using T = TestType;
 
   slp::Problem<T> problem;
-  auto R =
-      problem.manifold_decision_variable(RotationMatrix2Manifold<T>{}, 2, 2);
+  auto R = problem.manifold_decision_variable(RotationMatrix2Manifold<T>{});
+
+  Eigen::Matrix2<T> initial_value = R.value();
+  CHECK(initial_value == Eigen::Matrix2<T>::Identity());
 
   // Rotate e₀ onto e₁, starting from the identity
-  problem.minimize((R.matrix() * Eigen::Vector2<T>{T(1), T(0)} -
+  problem.minimize((R.expression() * Eigen::Vector2<T>{T(1), T(0)} -
                     Eigen::Vector2<T>{T(0), T(1)})
                        .squared_norm());
 
@@ -224,12 +180,12 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold parameter", "[Problem][Manifold]",
   };
 
   slp::Problem<T> problem;
-  auto R = problem.manifold_parameter(RotationMatrix2Manifold<T>{}, 2, 2);
+  auto R = problem.manifold_parameter(RotationMatrix2Manifold<T>{});
   auto x = problem.real_decision_variable(2);
 
   // Find the rotated e₀
   problem.minimize(
-      (x - R.matrix() * Eigen::Vector2<T>{T(1), T(0)}).squared_norm());
+      (x - R.expression() * Eigen::Vector2<T>{T(1), T(0)}).squared_norm());
 
   for (T θ : {T(0.5), T(-1)}) {
     // set_value() projects a scaled rotation onto the rotation

@@ -572,4 +572,4 @@ Don't use a custom manifold for:
 * A product of built-in manifolds. Use one decision variable per factor, like a rotation and a unit vector for an essential matrix.
 * A set that inequalities define. Constraints already keep the iterates inside it.
 
-To define one, derive a class from `Manifold` and create decision variables on it with `problem.manifold_decision_variable()`. See `Manifold`'s API docs for what the class must provide. [robust_subspace_fitting](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/robust_subspace_fitting) fits a subspace to data with outliers on a Grassmann manifold, in C++ and Python.
+To define one, derive a class from `Manifold` and create decision variables on it with `problem.manifold_decision_variable()`. [robust_subspace_fitting](https://github.com/SleipnirGroup/Sleipnir/tree/main/examples/robust_subspace_fitting) fits a subspace to data with outliers on a Grassmann manifold, in C++ and Python.

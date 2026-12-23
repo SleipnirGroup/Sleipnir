@@ -419,5 +419,6 @@ Because the manifold curves, mapping a step back onto it is nonlinear. The solve
 * a `Rotation3`'s w, x, y, and z
 * a pose's translation followed by its rotation
 * a similarity transform's translation, rotation, and log scale
+* a custom manifold variable's matrix in column-major order
 
 The gradient, Hessian, and Jacobians are with respect to the tangent space. The tangent space has one dimension per degree of freedom. When the problem has manifold variables, these matrices have fewer columns than `x` has rows.

@@ -449,7 +449,7 @@ Decision variables created with the following functions lie on a manifold M embe
 | `Problem::pose3_decision_variable()`        | SE(3), as ℝ³ × SO(3)           |
 | `Problem::similarity2_decision_variable()`  | Sim(2), as ℝ² × SO(2) × ℝ      |
 | `Problem::similarity3_decision_variable()`  | Sim(3), as ℝ³ × SO(3) × ℝ      |
-| `Problem::manifold_decision_variable(M, …)` | M, any `Manifold`              |
+| `Problem::manifold_decision_variable(M)`    | M, any `Manifold`              |
 
 ### Retractions
 

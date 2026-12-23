@@ -9,7 +9,7 @@
 #include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
-#include "sleipnir/autodiff/rotation2.hpp"
+#include "sleipnir/util/assert.hpp"
 
 // See docs/algorithms.md#Works_cited for citation definitions.
 
@@ -26,25 +26,19 @@ template <typename Scalar>
 class SO2Manifold final : public Manifold<Scalar> {
  public:
   using typename Manifold<Scalar>::DenseVector;
+  using typename Manifold<Scalar>::DenseMatrix;
 
-  /// The type of decision variables and parameters on this manifold.
-  using Point = Rotation2<Scalar>;
+  /// Constructs SO(2), whose variables have an initial value of the identity.
+  SO2Manifold() : Manifold<Scalar>{DenseVector::Unit(2, 0), 1} {}
 
-  /// The number of rows in a point's matrix.
-  static constexpr int ROWS = 2;
-
-  /// The number of columns in a point's matrix.
-  static constexpr int COLS = 1;
-
-  int tangent_size([[maybe_unused]] int rows,
-                   [[maybe_unused]] int cols) const override {
-    return 1;
+  DenseMatrix projection(Eigen::Ref<const DenseMatrix> M) const override {
+    Scalar norm = M.norm();
+    slp_assert(norm > Scalar(0));
+    return M / norm;
   }
 
-  void retraction([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-                  Eigen::Ref<const DenseVector> x, Scalar α,
-                  Eigen::Ref<const DenseVector> p,
-                  Eigen::Ref<DenseVector> result) const override {
+  DenseMatrix retraction(Eigen::Ref<const DenseMatrix> x, Scalar α,
+                         Eigen::Ref<const DenseVector> p) const override {
     using std::cos;
     using std::sin;
 
@@ -53,17 +47,18 @@ class SO2Manifold final : public Manifold<Scalar> {
     // See equations (25) and (114) of [4].
     Scalar c = cos(α * p[0]);
     Scalar s = sin(α * p[0]);
-    result = Eigen::Vector<Scalar, 2>{c * x[0] - s * x[1], s * x[0] + c * x[1]}
-                 .normalized();
+    return Eigen::Vector<Scalar, 2>{c * x(0, 0) - s * x(1, 0),
+                                    s * x(0, 0) + c * x(1, 0)}
+        .normalized();
   }
 
-  void log([[maybe_unused]] int rows, [[maybe_unused]] int cols,
-           Eigen::Ref<const DenseVector> x, Eigen::Ref<const DenseVector> y,
-           Eigen::Ref<DenseVector> result) const override {
+  DenseVector log(Eigen::Ref<const DenseMatrix> x,
+                  Eigen::Ref<const DenseMatrix> y) const override {
     using std::atan2;
 
     // R_z(p) = z exp(ip) = w gives exp(ip) = z⁻¹w = z̄w, so p is z̄w's angle
-    result[0] = atan2(x[0] * y[1] - x[1] * y[0], x[0] * y[0] + x[1] * y[1]);
+    return DenseVector{{atan2(x(0, 0) * y(1, 0) - x(1, 0) * y(0, 0),
+                              x(0, 0) * y(0, 0) + x(1, 0) * y(1, 0))}};
   }
 
   RealMatrix<Scalar> retraction_taylor(

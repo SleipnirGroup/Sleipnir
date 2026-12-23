@@ -44,5 +44,5 @@ TEMPLATE_TEST_CASE(
                                  Eigen::Vector3<T>{T(-0.3), T(-0.5), T(-0.8)})
                             .normalized();
 
-  CHECK(retraction_taylor_order(slp::SphereManifold<T>{}, x) > T(2.5));
+  CHECK(retraction_taylor_order(slp::SphereManifold<T>{3}, x) > T(2.5));
 }

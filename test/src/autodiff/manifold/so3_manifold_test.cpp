@@ -19,9 +19,8 @@ TEMPLATE_TEST_CASE("Manifold - SO(3) retraction is a rotation", "[Manifold]",
 
   // R_q(p) = q exp(p/2), so retracting the identity by θ about z gives the
   // rotation by θ about z
-  constexpr slp::SO3Manifold<T> so3;
   slp::ProductManifold<T> manifold;
-  manifold.append(so3);
+  manifold.append(slp::SO3Manifold<T>{});
   Eigen::VectorX<T> q{{T(1), T(0), T(0), T(0)}};
   Eigen::VectorX<T> p{{T(0), T(0), T(1)}};
 

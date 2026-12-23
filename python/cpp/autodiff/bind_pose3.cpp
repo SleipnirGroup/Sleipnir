@@ -5,6 +5,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
+#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/pose3.hpp>
 #include <sleipnir/autodiff/rotation3.hpp>
@@ -18,7 +19,7 @@ namespace nb = nanobind;
 
 namespace slp {
 
-void bind_pose3(nb::class_<Pose3<double>>& cls) {
+void bind_pose3(nb::class_<Pose3<double>, ManifoldPoint<double>>& cls) {
   using namespace nb::literals;
 
   using P = Pose3<double>;

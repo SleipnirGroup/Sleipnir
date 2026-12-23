@@ -9,9 +9,9 @@
 
 #include <Eigen/Core>
 
-#include "sleipnir/autodiff/detail/sleipnir_base.hpp"
-#include "sleipnir/autodiff/manifold/manifold.hpp"
 #include "sleipnir/autodiff/manifold/manifold_point.hpp"
+#include "sleipnir/autodiff/manifold/manifold_variable.hpp"
+#include "sleipnir/autodiff/manifold/so2_manifold.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
 #include "sleipnir/autodiff/unit_vector.hpp"
@@ -30,7 +30,7 @@ namespace slp {
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
-class Rotation2 : public detail::SleipnirBase {
+class Rotation2 : public ManifoldPoint<Scalar_> {
  public:
   /// Scalar type alias.
   using Scalar = Scalar_;
@@ -41,22 +41,13 @@ class Rotation2 : public detail::SleipnirBase {
   explicit Rotation2(Scalar angle)
       : Rotation2{Real{scalar_cos(angle)}, Real{scalar_sin(angle)}} {}
 
-  /// Constructs a rotation of decision variables or parameters with an initial
-  /// value of zero radians.
+  /// Constructs a rotation of decision variables or parameters.
   ///
-  /// @param manifold SO(2).
-  /// @param point The point on SO(2), as the complex number's components.
-  /// @pre point is 2x1.
-  Rotation2([[maybe_unused]]
-            const Manifold<Scalar>& manifold,
-            ManifoldPoint<Scalar> point)
-      : m_cos{point.local_parameterization()[0]},
-        m_sin{point.local_parameterization()[1]},
-        m_point{std::move(point)} {
-    slp_assert(m_point->rows() == 2 && m_point->cols() == 1);
-
-    set_value(Scalar(0));
-  }
+  /// @param variable The variable.
+  explicit Rotation2(ManifoldVariable<SO2Manifold<Scalar>> variable)
+      : m_cos{variable.expression()[0]},
+        m_sin{variable.expression()[1]},
+        m_variable{std::move(variable)} {}
 
   /// Constructs a rotation from an angle that depends on other variables.
   ///
@@ -97,8 +88,8 @@ class Rotation2 : public detail::SleipnirBase {
   ///
   /// @param angle The rotation angle in radians.
   void set_value(Scalar angle) {
-    if (m_point) {
-      m_point->set_value(
+    if (m_variable) {
+      m_variable->set_value(
           Eigen::Vector2<Scalar>{scalar_cos(angle), scalar_sin(angle)});
     } else {
       m_cos.set_value(scalar_cos(angle));
@@ -132,6 +123,17 @@ class Rotation2 : public detail::SleipnirBase {
     return RealMatrix{{m_cos, -m_sin}, {m_sin, m_cos}};
   }
 
+  RealVector<Scalar> tangent_displacement() const override {
+    // sin(θ − θ̄) matches θ − θ̄ to first order
+    return RealVector<Scalar>{
+        relative_to(Rotation2{Rotation2{*this}.value()}).sin()};
+  }
+
+  RealVector<Scalar> tangent_variables() const override {
+    slp_assert(m_variable);
+    return m_variable->tangent_variables();
+  }
+
  private:
   // The product of unit complex numbers is unit-length, so it's wrapped without
   // normalizing
@@ -139,11 +141,14 @@ class Rotation2 : public detail::SleipnirBase {
   friend Rotation2<S> operator*(const Rotation2<S>& lhs,
                                 const Rotation2<S>& rhs);
 
+  // The components. If m_variable has a value, they're copies of its
+  // expressions. They're stored separately because constants and results of
+  // operations have components but no m_variable.
   Real<Scalar> m_cos;
   Real<Scalar> m_sin;
 
-  // A decision variable's manifold point, which sets its decision variables
-  std::optional<ManifoldPoint<Scalar>> m_point;
+  // The decision variable or parameter, if the rotation is one
+  std::optional<ManifoldVariable<SO2Manifold<Scalar>>> m_variable;
 
   Rotation2(Real<Scalar> cos, Real<Scalar> sin)
       : m_cos{std::move(cos)}, m_sin{std::move(sin)} {}

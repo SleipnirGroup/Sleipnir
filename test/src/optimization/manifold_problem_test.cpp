@@ -478,14 +478,11 @@ TEMPLATE_TEST_CASE("Problem - Manifold derivatives match finite differences",
 
   CHECK(problem.solve() == slp::ExitStatus::CALLBACK_REQUESTED_STOP);
 
-  constexpr slp::SphereManifold<T> sphere;
-  constexpr slp::SO2Manifold<T> so2;
-  constexpr slp::SO3Manifold<T> so3;
   slp::ProductManifold<T> manifold;
   manifold.append_euclidean(2);
-  manifold.append(sphere, 3);
-  manifold.append(so2);
-  manifold.append(so3);
+  manifold.append(slp::SphereManifold<T>{3});
+  manifold.append(slp::SO2Manifold<T>{});
+  manifold.append(slp::SO3Manifold<T>{});
   const int k = manifold.tangent_dimension();
   REQUIRE(g.rows() == k);
   REQUIRE(H.rows() == k);

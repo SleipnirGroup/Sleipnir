@@ -6,11 +6,8 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/trampoline.h>
 
-#include <utility>
-
 #include <Eigen/Core>
 #include <sleipnir/autodiff/manifold/manifold.hpp>
-#include <sleipnir/autodiff/manifold/manifold_point.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 
 #include "real_vector_caster.hpp"  // IWYU pragma: keep
@@ -20,51 +17,29 @@ namespace nb = nanobind;
 namespace slp {
 
 /// Trampoline that lets Python classes derive from Manifold.
-///
-/// Python overrides of retraction() and log() return their result
-/// instead of writing to an argument. The result may have any shape; its
-/// entries are read in row-major order.
 class PyManifold : public Manifold<double> {
  public:
   NB_TRAMPOLINE(Manifold<double>);
 
-  int tangent_size(int rows, int cols) const override {
-    NB_OVERRIDE_PURE(tangent_size, rows, cols);
+  // The overrides get copies of the arguments, so they can keep them
+
+  DenseMatrix projection(Eigen::Ref<const DenseMatrix> M) const override {
+    NB_OVERRIDE_PURE(projection, DenseMatrix{M});
   }
 
-  void retraction(int rows, int cols, Eigen::Ref<const DenseVector> x, double α,
-                  Eigen::Ref<const DenseVector> p,
-                  Eigen::Ref<DenseVector> result) const override {
-    result = call("retraction", rows, cols, DenseVector{x}, α, DenseVector{p});
+  DenseMatrix retraction(Eigen::Ref<const DenseMatrix> x, double α,
+                         Eigen::Ref<const DenseVector> p) const override {
+    NB_OVERRIDE_PURE(retraction, DenseMatrix{x}, α, DenseVector{p});
   }
 
-  void log(int rows, int cols, Eigen::Ref<const DenseVector> x,
-           Eigen::Ref<const DenseVector> y,
-           Eigen::Ref<DenseVector> result) const override {
-    result = call("log", rows, cols, DenseVector{x}, DenseVector{y});
+  DenseVector log(Eigen::Ref<const DenseMatrix> x,
+                  Eigen::Ref<const DenseMatrix> y) const override {
+    NB_OVERRIDE_PURE(log, DenseMatrix{x}, DenseMatrix{y});
   }
 
   RealMatrix<double> retraction_taylor(
       const RealMatrix<double>& x, const RealVector<double>& p) const override {
     NB_OVERRIDE_PURE(retraction_taylor, x, p);
-  }
-
- private:
-  /// Calls a Python override that returns an array, and returns the array's
-  /// entries in row-major order.
-  ///
-  /// @param name The override's name.
-  /// @param args The override's arguments.
-  /// @return The array's entries.
-  template <typename... Args>
-  DenseVector call(const char* name, Args&&... args) const {
-    // The ticket holds the GIL, so the result is converted within its scope
-    nb::detail::ticket ticket{nb_trampoline, name, nb::detail::str_hash(name),
-                              true};
-    nb::object result =
-        nb_trampoline.base().attr(ticket.key)(std::forward<Args>(args)...);
-    return nb::cast<DenseVector>(
-        nb::module_::import_("numpy").attr("ravel")(result));
   }
 };
 
@@ -72,42 +47,26 @@ class PyManifold : public Manifold<double> {
 /// to it.
 class PyManifoldRef final : public Manifold<double> {
  public:
-  /// Holds the manifold point that the binding constructs the Python manifold's
-  /// point_type from.
-  struct Point {
-    /// Constructs the holder.
-    ///
-    /// @param manifold The manifold.
-    /// @param point The manifold point.
-    Point([[maybe_unused]]
-          const PyManifoldRef& manifold,
-          ManifoldPoint<double> point)
-        : point{std::move(point)} {}
-
-    /// The manifold point.
-    ManifoldPoint<double> point;
-  };
-
   /// Constructs a reference to a Python manifold.
   ///
   /// @param manifold The manifold, which must be a Python object.
   explicit PyManifoldRef(const Manifold<double>& manifold)
-      : m_object{nb::borrow(nb::find(&manifold))}, m_manifold{&manifold} {}
+      : Manifold<double>{manifold.initial_value(), manifold.tangent_size()},
+        m_object{nb::borrow(nb::find(&manifold))},
+        m_manifold{&manifold} {}
 
-  int tangent_size(int rows, int cols) const override {
-    return m_manifold->tangent_size(rows, cols);
+  DenseMatrix projection(Eigen::Ref<const DenseMatrix> M) const override {
+    return m_manifold->projection(M);
   }
 
-  void retraction(int rows, int cols, Eigen::Ref<const DenseVector> x, double α,
-                  Eigen::Ref<const DenseVector> p,
-                  Eigen::Ref<DenseVector> result) const override {
-    m_manifold->retraction(rows, cols, x, α, p, result);
+  DenseMatrix retraction(Eigen::Ref<const DenseMatrix> x, double α,
+                         Eigen::Ref<const DenseVector> p) const override {
+    return m_manifold->retraction(x, α, p);
   }
 
-  void log(int rows, int cols, Eigen::Ref<const DenseVector> x,
-           Eigen::Ref<const DenseVector> y,
-           Eigen::Ref<DenseVector> result) const override {
-    m_manifold->log(rows, cols, x, y, result);
+  DenseVector log(Eigen::Ref<const DenseMatrix> x,
+                  Eigen::Ref<const DenseMatrix> y) const override {
+    return m_manifold->log(x, y);
   }
 
   RealMatrix<double> retraction_taylor(
