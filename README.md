@@ -10,6 +10,14 @@
 
 Sleipnir is a reverse mode autodiff library, interior-point method, and NLP solver DSL for C++23 and Python. The DSL automatically chooses the best solver based on the problem structure.
 
+Use cases include:
+
+* [Control](https://sleipnirgroup.github.io/Sleipnir/md_control.html) (e.g., trajectory optimization, model predictive control)
+* [Estimation](https://sleipnirgroup.github.io/Sleipnir/md_estimation.html) (e.g., localization, pose graph optimization, model fitting)
+* Resource allocation (e.g., AC optimal power flow, battery current budgeting)
+
+Decision variables can be real scalars or matrices, complex scalars or matrices, or points on [manifolds](https://sleipnirgroup.github.io/Sleipnir/md_manifolds.html) (e.g., unit vectors, rotations, poses, similarity transforms). User-defined manifolds are also supported.
+
 <div class="lang-cpp">
 
 ```cpp
