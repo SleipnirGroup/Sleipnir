@@ -21,14 +21,21 @@ class Similarity2;
 
 /// A 2D similarity twist of autodiff expressions.
 ///
-/// A similarity twist is a change in similarity transform, expressed in the
-/// frame of the transform it starts from. It's a linear part (dx, dy), an
-/// angular part dθ in radians, and a log-scale part dσ.
+/// A similarity twist is a velocity and log-scale rate, or the change in
+/// similarity transform from moving at constant rates for some time. It has a
+/// linear part (dx, dy), an angular part dθ, and a log-scale part dσ.
 ///
-/// exp() returns the similarity transform reached by moving along the twist
-/// from the identity, and Similarity2::log() is its inverse. A body-frame
-/// velocity and log-scale rate times a timestep is a similarity twist, so
-/// similarity * (velocity * dt).exp() integrates them for dt.
+/// exp() treats the similarity twist as a change in similarity transform with
+/// dθ in radians. It returns the similarity transform reached by moving along
+/// the twist from the identity. Similarity2::log() is its inverse.
+///
+/// `similarity * twist.exp()` applies the twist intrinsically, in the
+/// transform's own frame. `twist.exp() * similarity` applies it extrinsically,
+/// in the world frame.
+///
+/// To integrate a constant velocity and log-scale rate, with the angular part
+/// in rad/s, multiply them by a duration first:
+/// `similarity * (velocity * dt).exp()`.
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
@@ -41,7 +48,7 @@ class SimilarityTwist2 : public detail::SleipnirBase {
   /// parts.
   ///
   /// @param linear The linear part (dx, dy).
-  /// @param angular The angular part dθ in radians.
+  /// @param angular The angular part dθ.
   /// @param log_scale The log-scale part dσ.
   /// @pre linear is 2x1.
   SimilarityTwist2(RealVector<Scalar> linear, Real<Scalar> angular,
@@ -64,12 +71,12 @@ class SimilarityTwist2 : public detail::SleipnirBase {
   /// @return The linear part.
   const RealVector<Scalar>& linear() const { return m_linear; }
 
-  /// Returns the angular part dθ in radians.
+  /// Returns the angular part dθ.
   ///
   /// @return The angular part.
   Real<Scalar>& angular() { return m_angular; }
 
-  /// Returns the angular part dθ in radians.
+  /// Returns the angular part dθ.
   ///
   /// @return The angular part.
   const Real<Scalar>& angular() const { return m_angular; }

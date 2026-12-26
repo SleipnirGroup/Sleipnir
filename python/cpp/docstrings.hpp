@@ -4182,15 +4182,23 @@ Returns:
 constexpr char mkd_doc_slp_SimilarityTwist2[] =
 R"doc(A 2D similarity twist of autodiff expressions.
 
-A similarity twist is a change in similarity transform, expressed in
-the frame of the transform it starts from. It's a linear part (dx,
-dy), an angular part dθ in radians, and a log-scale part dσ.
+A similarity twist is a velocity and log-scale rate, or the change in
+similarity transform from moving at constant rates for some time. It
+has a linear part (dx, dy), an angular part dθ, and a log-scale part
+dσ.
 
-exp() returns the similarity transform reached by moving along the
-twist from the identity, and Similarity2::log() is its inverse. A
-body-frame velocity and log-scale rate times a timestep is a
-similarity twist, so similarity * (velocity * dt).exp() integrates
-them for dt.
+exp() treats the similarity twist as a change in similarity transform
+with dθ in radians. It returns the similarity transform reached by
+moving along the twist from the identity. Similarity2::log() is its
+inverse.
+
+`similarity * twist.exp()` applies the twist intrinsically, in the
+transform's own frame. `twist.exp() * similarity` applies it
+extrinsically, in the world frame.
+
+To integrate a constant velocity and log-scale rate, with the angular
+part in rad/s, multiply them by a duration first: `similarity *
+(velocity * dt).exp()`.
 
 Template Args:
     Scalar_: Scalar type.)doc";
@@ -4201,7 +4209,7 @@ parts.
 
 Args:
     linear: The linear part (dx, dy).
-    angular: The angular part dθ in radians.
+    angular: The angular part dθ.
     log_scale: The log-scale part dσ.
 
 Precondition:
@@ -4210,7 +4218,7 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_SimilarityTwist2_angular[] =
-R"doc(Returns the angular part dθ in radians.
+R"doc(Returns the angular part dθ.
 
 Returns:
     The angular part.
@@ -4218,7 +4226,7 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_SimilarityTwist2_angular_2[] =
-R"doc(Returns the angular part dθ in radians.
+R"doc(Returns the angular part dθ.
 
 Returns:
     The angular part.
@@ -4279,16 +4287,23 @@ constexpr char mkd_doc_slp_SimilarityTwist2_m_log_scale[] = R"doc()doc";
 constexpr char mkd_doc_slp_SimilarityTwist3[] =
 R"doc(A 3D similarity twist of autodiff expressions.
 
-A similarity twist is a change in similarity transform, expressed in
-the frame of the transform it starts from. It's a linear part (dx, dy,
-dz), an angular part (rx, ry, rz), a rotation vector in radians, and a
-log-scale part dσ.
+A similarity twist is a velocity and log-scale rate, or the change in
+similarity transform from moving at constant rates for some time. It
+has a linear part (dx, dy, dz), an angular part (rx, ry, rz), and a
+log-scale part dσ. The angular part is a rotation vector.
 
-exp() returns the similarity transform reached by moving along the
-twist from the identity, and Similarity3::log() is its inverse. A
-body-frame velocity and log-scale rate times a timestep is a
-similarity twist, so similarity * (velocity * dt).exp() integrates
-them for dt.
+exp() treats the similarity twist as a change in similarity transform
+with its angular part in radians. It returns the similarity transform
+reached by moving along the twist from the identity.
+Similarity3::log() is its inverse.
+
+`similarity * twist.exp()` applies the twist intrinsically, in the
+transform's own frame. `twist.exp() * similarity` applies it
+extrinsically, in the world frame.
+
+To integrate a constant velocity and log-scale rate, with the angular
+part in rad/s, multiply them by a duration first: `similarity *
+(velocity * dt).exp()`.
 
 Template Args:
     Scalar_: Scalar type.)doc";
@@ -4299,7 +4314,7 @@ parts.
 
 Args:
     linear: The linear part (dx, dy, dz).
-    angular: The angular part (rx, ry, rz) in radians.
+    angular: The angular part (rx, ry, rz).
     log_scale: The log-scale part dσ.
 
 Precondition:
@@ -4311,7 +4326,7 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_SimilarityTwist3_angular[] =
-R"doc(Returns the angular part (rx, ry, rz) in radians.
+R"doc(Returns the angular part (rx, ry, rz).
 
 Returns:
     The angular part.
@@ -4319,7 +4334,7 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_SimilarityTwist3_angular_2[] =
-R"doc(Returns the angular part (rx, ry, rz) in radians.
+R"doc(Returns the angular part (rx, ry, rz).
 
 Returns:
     The angular part.
@@ -5256,14 +5271,20 @@ previous inputs.)doc";
 constexpr char mkd_doc_slp_Twist2[] =
 R"doc(A 2D twist of autodiff expressions.
 
-A twist is a change in pose along an arc of constant curvature,
-expressed in the frame of the pose it starts from. It's a linear part
-(dx, dy) and an angular part dθ in radians.
+A twist is a velocity, or the change in pose from moving at a constant
+velocity for some time. It has a linear part (dx, dy) and an angular
+part dθ.
 
-exp() returns the pose reached by moving along the twist from the
-identity, and Pose2::log() is its inverse. A body-frame velocity times
-a timestep is a twist, so pose * (velocity * dt).exp() integrates a
-constant velocity for dt.
+exp() treats the twist as a change in pose with dθ in radians. It
+returns the pose reached by moving from the identity along an arc of
+constant curvature. Pose2::log() is its inverse.
+
+`pose * twist.exp()` applies the twist intrinsically, in the pose's
+own frame. `twist.exp() * pose` applies it extrinsically, in the world
+frame.
+
+To integrate a constant velocity, with its angular part in rad/s,
+multiply it by a duration first: `pose * (velocity * dt).exp()`.
 
 Template Args:
     Scalar_: Scalar type.)doc";
@@ -5273,7 +5294,7 @@ R"doc(Constructs a twist from its linear and angular parts.
 
 Args:
     linear: The linear part (dx, dy).
-    angular: The angular part dθ in radians.
+    angular: The angular part dθ.
 
 Precondition:
     linear is 2x1.
@@ -5281,7 +5302,7 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_Twist2_angular[] =
-R"doc(Returns the angular part dθ in radians.
+R"doc(Returns the angular part dθ.
 
 Returns:
     The angular part.
@@ -5289,7 +5310,7 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Twist2_angular_2[] =
-R"doc(Returns the angular part dθ in radians.
+R"doc(Returns the angular part dθ.
 
 Returns:
     The angular part.
@@ -5330,14 +5351,20 @@ constexpr char mkd_doc_slp_Twist2_m_linear[] = R"doc()doc";
 constexpr char mkd_doc_slp_Twist3[] =
 R"doc(A 3D twist of autodiff expressions.
 
-A twist is a change in pose along a screw motion, expressed in the
-frame of the pose it starts from. It's a linear part (dx, dy, dz) and
-an angular part (rx, ry, rz), a rotation vector in radians.
+A twist is a velocity, or the change in pose from moving at a constant
+velocity for some time. It has a linear part (dx, dy, dz) and an
+angular part (rx, ry, rz). The angular part is a rotation vector.
 
-exp() returns the pose reached by moving along the twist from the
-identity, and Pose3::log() is its inverse. A body-frame velocity times
-a timestep is a twist, so pose * (velocity * dt).exp() integrates a
-constant velocity for dt.
+exp() treats the twist as a change in pose with its angular part in
+radians. It returns the pose reached by moving from the identity along
+a screw motion. Pose3::log() is its inverse.
+
+`pose * twist.exp()` applies the twist intrinsically, in the pose's
+own frame. `twist.exp() * pose` applies it extrinsically, in the world
+frame.
+
+To integrate a constant velocity, with its angular part in rad/s,
+multiply it by a duration first: `pose * (velocity * dt).exp()`.
 
 Template Args:
     Scalar_: Scalar type.)doc";
@@ -5347,7 +5374,7 @@ R"doc(Constructs a twist from its linear and angular parts.
 
 Args:
     linear: The linear part (dx, dy, dz).
-    angular: The angular part (rx, ry, rz) in radians.
+    angular: The angular part (rx, ry, rz).
 
 Precondition:
     linear is 3x1.
@@ -5358,7 +5385,7 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_Twist3_angular[] =
-R"doc(Returns the angular part (rx, ry, rz) in radians.
+R"doc(Returns the angular part (rx, ry, rz).
 
 Returns:
     The angular part.
@@ -5366,7 +5393,7 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_Twist3_angular_2[] =
-R"doc(Returns the angular part (rx, ry, rz) in radians.
+R"doc(Returns the angular part (rx, ry, rz).
 
 Returns:
     The angular part.

@@ -318,14 +318,14 @@ A pose is a translation t and a rotation R. It maps a point p to Rp + t. Poses c
 
 ### Twists
 
-A rotation vector says how far to turn. A _twist_ says how far to move a pose. It has a linear part ρ and an angular part φ, expressed in the frame of the starting pose. Moving along a twist traces a constant-curvature arc in 2D and a screw motion in 3D.
+A rotation vector says how far to turn. A _twist_ is a velocity, or the change in pose from moving at a constant velocity for some time. It has a linear part ρ and an angular part φ. `pose * twist.exp()` applies a twist in the pose's own frame, and `twist.exp() * pose` applies it in the world frame. Moving along a twist traces a constant-curvature arc in 2D and a screw motion in 3D.
 
 `Twist2(linear, angular)` has a 2D linear part and a scalar angular part, and `Twist3(linear, angular)` has 3D linear and angular parts. Like rotations, twists have an exponential and a logarithm:
 
 * `twist.exp()` is the pose reached by moving along the twist from the identity.
 * `pose.log()` is the twist that reaches the pose.
 
-A body-frame velocity times a timestep is a twist. `pose * twist.exp()` therefore integrates a constant velocity over the timestep exactly, without the error of a forward Euler step. For example, a differential drive's dynamics are
+`exp()` takes a change in pose, so multiply a velocity by a timestep first. `pose * (velocity * dt).exp()` integrates a constant body-frame velocity over the timestep exactly, without the error of a forward Euler step. For example, a differential drive's dynamics are
 
 <div class="lang-cpp">
 
