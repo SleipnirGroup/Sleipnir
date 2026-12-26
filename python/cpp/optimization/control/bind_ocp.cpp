@@ -20,6 +20,7 @@
 
 #include "docstrings.hpp"
 #include "real_vector_caster.hpp"
+#include "small_vector_caster.hpp"
 
 namespace nb = nanobind;
 

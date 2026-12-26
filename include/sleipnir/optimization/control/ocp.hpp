@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <chrono>
 
+#include <gch/small_vector.hpp>
+
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
 #include "sleipnir/autodiff/real.hpp"
@@ -116,14 +118,18 @@ class OCP : public Problem<Scalar> {
     if (transcription_method == TranscriptionMethod::SINGLE_SHOOTING) {
       // The states aren't decision variables, but instead depend on the input
       // and previous states. The initial state is a parameter.
-      m_X = RealMatrix<Scalar>{detail::empty, num_states, m_num_steps + 1};
-      m_X.col(0) = this->real_parameter(num_states);
+      m_X.push_back(this->real_parameter(num_states));
     } else {
-      m_X = this->real_decision_variable(num_states, m_num_steps + 1);
+      for (int i = 0; i < m_num_steps + 1; ++i) {
+        m_X.push_back(this->real_decision_variable(num_states));
+      }
     }
 
-    // u is num_steps + 1 so that the final constraint function evaluation works
-    m_U = this->real_decision_variable(num_inputs, m_num_steps + 1);
+    // There are num_steps + 1 inputs so that the final constraint function
+    // evaluation works
+    for (int i = 0; i < m_num_steps + 1; ++i) {
+      m_U.push_back(this->real_decision_variable(num_inputs));
+    }
 
     create_timesteps(dt, timestep_method);
 
@@ -183,9 +189,7 @@ class OCP : public Problem<Scalar> {
                                              const RealVector<Scalar>& u)>
                          callback) {
     for (int i = 0; i < m_num_steps + 1; ++i) {
-      auto x = X().col(i);
-      auto u = U().col(i);
-      callback(x, u);
+      callback(m_X[i], m_U[i]);
     }
   }
 
@@ -202,11 +206,8 @@ class OCP : public Problem<Scalar> {
     Real<Scalar> time{0};
 
     for (int i = 0; i < m_num_steps + 1; ++i) {
-      auto x = X().col(i);
-      auto u = U().col(i);
       auto dt = this->dt()[0, i];
-      callback(time, x, u, dt);
-
+      callback(time, m_X[i], m_U[i], dt);
       time += dt;
     }
   }
@@ -218,8 +219,8 @@ class OCP : public Problem<Scalar> {
   template <typename T>
     requires RealScalarLike<T> || RealVectorLike<T>
   void set_lower_input_bound(const T& lower_bound) {
-    for (int i = 0; i < m_num_steps + 1; ++i) {
-      this->subject_to(U().col(i) >= lower_bound);
+    for (const auto& u : m_U) {
+      this->subject_to(u >= lower_bound);
     }
   }
 
@@ -230,8 +231,8 @@ class OCP : public Problem<Scalar> {
   template <typename T>
     requires RealScalarLike<T> || RealVectorLike<T>
   void set_upper_input_bound(const T& upper_bound) {
-    for (int i = 0; i < m_num_steps + 1; ++i) {
-      this->subject_to(U().col(i) <= upper_bound);
+    for (const auto& u : m_U) {
+      this->subject_to(u <= upper_bound);
     }
   }
 
@@ -249,22 +250,19 @@ class OCP : public Problem<Scalar> {
     this->subject_to(dt() <= max_timestep.count());
   }
 
-  /// Gets the state variables. After the problem is solved, this will contain
-  /// the optimized trajectory.
+  /// Gets the states. After the problem is solved, this will contain the
+  /// optimized trajectory.
   ///
-  /// Shaped (num_states)x(num_steps+1).
-  ///
-  /// @return The state variable matrix.
-  RealMatrix<Scalar>& X() { return m_X; }
+  /// @return The num_steps+1 states, one for each timestep.
+  gch::small_vector<RealVector<Scalar>>& X() { return m_X; }
 
-  /// Gets the input variables. After the problem is solved, this will contain
-  /// the inputs corresponding to the optimized trajectory.
+  /// Gets the inputs. After the problem is solved, this will contain the inputs
+  /// corresponding to the optimized trajectory.
   ///
-  /// Shaped (num_inputs)x(num_steps+1), although the last input step is unused
-  /// in the trajectory.
+  /// The last input only affects the trajectory with direct collocation.
   ///
-  /// @return The input variable matrix.
-  RealMatrix<Scalar>& U() { return m_U; }
+  /// @return The num_steps+1 inputs, one for each timestep.
+  gch::small_vector<RealVector<Scalar>>& U() { return m_U; }
 
   /// Gets the timestep variables. After the problem is solved, this will
   /// contain the timesteps corresponding to the optimized trajectory.
@@ -278,20 +276,20 @@ class OCP : public Problem<Scalar> {
   /// Gets the initial state in the trajectory.
   ///
   /// @return The initial state of the trajectory.
-  RealVector<Scalar> initial_state() { return m_X.col(0); }
+  RealVector<Scalar> initial_state() { return m_X.front(); }
 
   /// Gets the final state in the trajectory.
   ///
   /// @return The final state of the trajectory.
-  RealVector<Scalar> final_state() { return m_X.col(m_num_steps); }
+  RealVector<Scalar> final_state() { return m_X.back(); }
 
  private:
   int m_num_steps;
 
   TranscriptionMethod m_transcription_method;
 
-  RealMatrix<Scalar> m_X;
-  RealMatrix<Scalar> m_U;
+  gch::small_vector<RealVector<Scalar>> m_X;
+  gch::small_vector<RealVector<Scalar>> m_U;
   RealRowVector<Scalar> m_DT;
 
   /// Creates the timestep variables.
@@ -391,11 +389,11 @@ class OCP : public Problem<Scalar> {
       auto t_begin = time;
       auto t_end = t_begin + h;
 
-      auto x_begin = X().col(i);
-      auto x_end = X().col(i + 1);
+      const auto& x_begin = m_X[i];
+      const auto& x_end = m_X[i + 1];
 
-      auto u_begin = U().col(i);
-      auto u_end = U().col(i + 1);
+      const auto& u_begin = m_U[i];
+      const auto& u_end = m_U[i + 1];
 
       auto xdot_begin = f(t_begin, x_begin, u_begin, h);
       auto xdot_end = f(t_end, x_end, u_end, h);
@@ -423,9 +421,8 @@ class OCP : public Problem<Scalar> {
 
     for (int i = 0; i < m_num_steps; ++i) {
       Real dt = this->dt()[0, i];
-      this->subject_to(X().col(i + 1) == next_state(dynamics, dynamics_type,
-                                                    time, X().col(i),
-                                                    U().col(i), dt));
+      this->subject_to(m_X[i + 1] == next_state(dynamics, dynamics_type, time,
+                                                m_X[i], m_U[i], dt));
       time += dt;
     }
   }
@@ -440,8 +437,8 @@ class OCP : public Problem<Scalar> {
 
     for (int i = 0; i < m_num_steps; ++i) {
       Real dt = this->dt()[0, i];
-      X().col(i + 1) =
-          next_state(dynamics, dynamics_type, time, X().col(i), U().col(i), dt);
+      m_X.push_back(
+          next_state(dynamics, dynamics_type, time, m_X[i], m_U[i], dt));
       time += dt;
     }
   }

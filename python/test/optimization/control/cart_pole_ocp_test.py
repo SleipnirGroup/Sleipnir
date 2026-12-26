@@ -49,8 +49,8 @@ def test_cart_pole_ocp() -> None:
 
     # Initial guess
     for k in range(N + 1):
-        X[0, k].set_value(lerp(x_initial[0, 0], x_final[0, 0], k / N))
-        X[1, k].set_value(lerp(x_initial[1, 0], x_final[1, 0], k / N))
+        X[k][0].set_value(lerp(x_initial[0, 0], x_final[0, 0], k / N))
+        X[k][1].set_value(lerp(x_initial[1, 0], x_final[1, 0], k / N))
 
     # Initial conditions
     problem.constrain_initial_state(x_initial)
@@ -72,7 +72,7 @@ def test_cart_pole_ocp() -> None:
     U = problem.U()
 
     # Minimize sum squared inputs
-    problem.minimize(sum(U[:, k : k + 1].T @ U[:, k : k + 1] for k in range(N)))
+    problem.minimize(sum(U[k].T @ U[k] for k in range(N)))
 
     assert problem.cost_function_type() == ExpressionType.QUADRATIC
     assert problem.equality_constraint_type() == ExpressionType.NONLINEAR
@@ -81,20 +81,20 @@ def test_cart_pole_ocp() -> None:
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
     # Verify initial state
-    assert X.value(0, 0) == pytest.approx(x_initial[0, 0], abs=solution_tolerance(1))
-    assert X.value(1, 0) == pytest.approx(x_initial[1, 0], abs=solution_tolerance(1))
-    assert X.value(2, 0) == pytest.approx(x_initial[2, 0], abs=solution_tolerance(1))
-    assert X.value(3, 0) == pytest.approx(x_initial[3, 0], abs=solution_tolerance(1))
+    assert X[0].value(0) == pytest.approx(x_initial[0, 0], abs=solution_tolerance(1))
+    assert X[0].value(1) == pytest.approx(x_initial[1, 0], abs=solution_tolerance(1))
+    assert X[0].value(2) == pytest.approx(x_initial[2, 0], abs=solution_tolerance(1))
+    assert X[0].value(3) == pytest.approx(x_initial[3, 0], abs=solution_tolerance(1))
 
     # Verify solution
     for k in range(N):
         # Cart position constraints
-        assert X.value(0, k) >= -solution_tolerance(1)
-        assert X.value(0, k) <= d_max + solution_tolerance(1)
+        assert X[k].value(0) >= -solution_tolerance(1)
+        assert X[k].value(0) <= d_max + solution_tolerance(1)
 
         # Input constraints
-        assert U.value(0, k) >= -u_max - solution_tolerance(1)
-        assert U.value(0, k) <= u_max + solution_tolerance(1)
+        assert U[k].value(0) >= -u_max - solution_tolerance(1)
+        assert U[k].value(0) <= u_max + solution_tolerance(1)
 
         # Dynamics constraints
         #
@@ -102,10 +102,10 @@ def test_cart_pole_ocp() -> None:
         # cubic Hermite spline through each pair of adjacent states.
         f = cart_pole_dynamics_double
         h = problem.dt().value(0, k)
-        x_begin = X[:, k : k + 1].value()
-        x_end = X[:, k + 1 : k + 2].value()
-        u_begin = U[:, k : k + 1].value()
-        u_end = U[:, k + 1 : k + 2].value()
+        x_begin = X[k].value()
+        x_end = X[k + 1].value()
+        u_begin = U[k].value()
+        u_end = U[k + 1].value()
 
         xdot_begin = f(x_begin, u_begin)
         xdot_end = f(x_end, u_end)
@@ -121,12 +121,12 @@ def test_cart_pole_ocp() -> None:
             )
 
     # Verify final state
-    assert X.value(0, N) == pytest.approx(
+    assert X[N].value(0) == pytest.approx(
         x_final[0, 0], abs=solution_tolerance(1, SolutionType.DEGENERATE)
     )
-    assert X.value(1, N) == pytest.approx(x_final[1, 0], abs=solution_tolerance(1))
-    assert X.value(2, N) == pytest.approx(x_final[2, 0], abs=solution_tolerance(1))
-    assert X.value(3, N) == pytest.approx(x_final[3, 0], abs=solution_tolerance(1))
+    assert X[N].value(1) == pytest.approx(x_final[1, 0], abs=solution_tolerance(1))
+    assert X[N].value(2) == pytest.approx(x_final[2, 0], abs=solution_tolerance(1))
+    assert X[N].value(3) == pytest.approx(x_final[3, 0], abs=solution_tolerance(1))
 
     # Log states for offline viewing
     with open("Cart-pole states.csv", "w") as f:
@@ -137,7 +137,7 @@ def test_cart_pole_ocp() -> None:
         time = 0.0
         for k in range(N + 1):
             f.write(
-                f"{time},{X.value(0, k)},{X.value(1, k)},{X.value(2, k)},{X.value(3, k)}\n"
+                f"{time},{X[k].value(0)},{X[k].value(1)},{X[k].value(2)},{X[k].value(3)}\n"
             )
 
             time += problem.dt().value(0, k)
@@ -148,6 +148,6 @@ def test_cart_pole_ocp() -> None:
 
         time = 0.0
         for k in range(N + 1):
-            f.write(f"{time},{U.value(0, k)}\n")
+            f.write(f"{time},{U[k].value(0)}\n")
 
             time += problem.dt().value(0, k)

@@ -2090,25 +2090,22 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_OCP_U[] =
-R"doc(Gets the input variables. After the problem is solved, this will
-contain the inputs corresponding to the optimized trajectory.
+R"doc(Gets the inputs. After the problem is solved, this will contain the
+inputs corresponding to the optimized trajectory.
 
-Shaped (num_inputs)x(num_steps+1), although the last input step is
-unused in the trajectory.
+The last input only affects the trajectory with direct collocation.
 
 Returns:
-    The input variable matrix.
+    The num_steps+1 inputs, one for each timestep.
 
 )doc";
 
 constexpr char mkd_doc_slp_OCP_X[] =
-R"doc(Gets the state variables. After the problem is solved, this will
-contain the optimized trajectory.
-
-Shaped (num_states)x(num_steps+1).
+R"doc(Gets the states. After the problem is solved, this will contain the
+optimized trajectory.
 
 Returns:
-    The state variable matrix.
+    The num_steps+1 states, one for each timestep.
 
 )doc";
 

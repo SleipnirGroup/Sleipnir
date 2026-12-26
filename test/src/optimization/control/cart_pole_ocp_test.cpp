@@ -54,8 +54,8 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
   // Initial guess
   for (int k = 0; k < N + 1; ++k) {
-    X[0, k].set_value(lerp(x_initial[0], x_final[0], T(k) / T(N)));
-    X[1, k].set_value(lerp(x_initial[1], x_final[1], T(k) / T(N)));
+    X[k][0].set_value(lerp(x_initial[0], x_final[0], T(k) / T(N)));
+    X[k][1].set_value(lerp(x_initial[1], x_final[1], T(k) / T(N)));
   }
 
   // Initial conditions
@@ -81,7 +81,7 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
   // Minimize sum squared inputs
   slp::Real J = T(0);
   for (int k = 0; k < N; ++k) {
-    J += U.col(k).T() * U.col(k);
+    J += U[k].T() * U[k];
   }
   problem.minimize(J);
 
@@ -92,20 +92,20 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
   REQUIRE(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
   // Verify initial state
-  CHECK_THAT(X.value(0, 0), WithinAbs(x_initial[0], solution_tolerance<T>(1)));
-  CHECK_THAT(X.value(1, 0), WithinAbs(x_initial[1], solution_tolerance<T>(1)));
-  CHECK_THAT(X.value(2, 0), WithinAbs(x_initial[2], solution_tolerance<T>(1)));
-  CHECK_THAT(X.value(3, 0), WithinAbs(x_initial[3], solution_tolerance<T>(1)));
+  CHECK_THAT(X[0].value(0), WithinAbs(x_initial[0], solution_tolerance<T>(1)));
+  CHECK_THAT(X[0].value(1), WithinAbs(x_initial[1], solution_tolerance<T>(1)));
+  CHECK_THAT(X[0].value(2), WithinAbs(x_initial[2], solution_tolerance<T>(1)));
+  CHECK_THAT(X[0].value(3), WithinAbs(x_initial[3], solution_tolerance<T>(1)));
 
   // Verify solution
   for (int k = 0; k < N; ++k) {
     // Cart position constraints
-    CHECK(X.value(0, k) >= -solution_tolerance<T>(1));
-    CHECK(X.value(0, k) <= d_max + solution_tolerance<T>(1));
+    CHECK(X[k].value(0) >= -solution_tolerance<T>(1));
+    CHECK(X[k].value(0) <= d_max + solution_tolerance<T>(1));
 
     // Input constraints
-    CHECK(U.value(0, k) >= -u_max - solution_tolerance<T>(1));
-    CHECK(U.value(0, k) <= u_max + solution_tolerance<T>(1));
+    CHECK(U[k].value(0) >= -u_max - solution_tolerance<T>(1));
+    CHECK(U[k].value(0) <= u_max + solution_tolerance<T>(1));
 
     // Dynamics constraints
     //
@@ -113,10 +113,10 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
     // cubic Hermite spline through each pair of adjacent states.
     constexpr auto f = &CartPoleUtil<T>::dynamics_scalar;
     T h = problem.dt().value(0, k);
-    Eigen::Vector4<T> x_begin = X.col(k).value();
-    Eigen::Vector4<T> x_end = X.col(k + 1).value();
-    Eigen::Vector<T, 1> u_begin = U.col(k).value();
-    Eigen::Vector<T, 1> u_end = U.col(k + 1).value();
+    Eigen::Vector4<T> x_begin = X[k].value();
+    Eigen::Vector4<T> x_end = X[k + 1].value();
+    Eigen::Vector<T, 1> u_begin = U[k].value();
+    Eigen::Vector<T, 1> u_end = U[k + 1].value();
 
     Eigen::Vector4<T> xdot_begin = f(x_begin, u_begin);
     Eigen::Vector4<T> xdot_end = f(x_end, u_end);
@@ -136,12 +136,12 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
   }
 
   // Verify final state
-  CHECK_THAT(X.value(0, N),
+  CHECK_THAT(X[N].value(0),
              WithinAbs(x_final[0],
                        solution_tolerance<T>(1, SolutionType::DEGENERATE)));
-  CHECK_THAT(X.value(1, N), WithinAbs(x_final[1], solution_tolerance<T>(1)));
-  CHECK_THAT(X.value(2, N), WithinAbs(x_final[2], solution_tolerance<T>(1)));
-  CHECK_THAT(X.value(3, N), WithinAbs(x_final[3], solution_tolerance<T>(1)));
+  CHECK_THAT(X[N].value(1), WithinAbs(x_final[1], solution_tolerance<T>(1)));
+  CHECK_THAT(X[N].value(2), WithinAbs(x_final[2], solution_tolerance<T>(1)));
+  CHECK_THAT(X[N].value(3), WithinAbs(x_final[3], solution_tolerance<T>(1)));
 
   // Log states for offline viewing
   std::ofstream states{"OCP - Cart-pole states.csv"};
@@ -151,8 +151,8 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
     T time(0);
     for (int k = 0; k < N + 1; ++k) {
-      states << std::format("{},{},{},{},{}\n", time, X.value(0, k),
-                            X.value(1, k), X.value(2, k), X.value(3, k));
+      states << std::format("{},{},{},{},{}\n", time, X[k].value(0),
+                            X[k].value(1), X[k].value(2), X[k].value(3));
 
       time += problem.dt().value(0, k);
     }
@@ -165,7 +165,7 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
     T time(0);
     for (int k = 0; k < N + 1; ++k) {
-      inputs << std::format("{},{}\n", time, U.value(0, k));
+      inputs << std::format("{},{}\n", time, U[k].value(0));
 
       time += problem.dt().value(0, k);
     }
