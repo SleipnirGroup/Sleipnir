@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <utility>
 
 #include "sleipnir/autodiff/expression_type.hpp"
 #include "sleipnir/autodiff/matrix.hpp"
@@ -113,49 +112,22 @@ class OCP : public Problem<Scalar> {
       TimestepMethod timestep_method = TimestepMethod::FIXED,
       TranscriptionMethod transcription_method =
           TranscriptionMethod::DIRECT_TRANSCRIPTION)
-      : m_num_steps{num_steps},
-        m_dynamics{std::move(dynamics)},
-        m_dynamics_type{dynamics_type},
-        m_transcription_method{transcription_method} {
+      : m_num_steps{num_steps}, m_transcription_method{transcription_method} {
+    if (transcription_method == TranscriptionMethod::SINGLE_SHOOTING) {
+      // The states aren't decision variables, but instead depend on the input
+      // and previous states. The initial state is a parameter.
+      m_X = RealMatrix<Scalar>{detail::empty, num_states, m_num_steps + 1};
+      m_X.col(0) = this->real_parameter(num_states);
+    } else {
+      m_X = this->real_decision_variable(num_states, m_num_steps + 1);
+    }
+
     // u is num_steps + 1 so that the final constraint function evaluation works
     m_U = this->real_decision_variable(num_inputs, m_num_steps + 1);
 
-    if (timestep_method == TimestepMethod::FIXED) {
-      m_DT = RealRowVector<Scalar>{m_num_steps + 1};
-      for (int i = 0; i < num_steps + 1; ++i) {
-        m_DT[0, i] = dt.count();
-      }
-    } else if (timestep_method == TimestepMethod::VARIABLE_SINGLE) {
-      Real single_dt = this->real_decision_variable();
-      single_dt.set_value(dt.count());
+    create_timesteps(dt, timestep_method);
 
-      // Set the member variable matrix to track the decision variable
-      m_DT = RealRowVector<Scalar>{m_num_steps + 1};
-      for (int i = 0; i < num_steps + 1; ++i) {
-        m_DT[0, i] = single_dt;
-      }
-    } else if (timestep_method == TimestepMethod::VARIABLE) {
-      m_DT = this->real_decision_variable(1, m_num_steps + 1);
-      for (int i = 0; i < num_steps + 1; ++i) {
-        m_DT[0, i].set_value(dt.count());
-      }
-    }
-
-    if (transcription_method == TranscriptionMethod::DIRECT_TRANSCRIPTION) {
-      m_X = this->real_decision_variable(num_states, m_num_steps + 1);
-      constrain_direct_transcription();
-    } else if (transcription_method ==
-               TranscriptionMethod::DIRECT_COLLOCATION) {
-      m_X = this->real_decision_variable(num_states, m_num_steps + 1);
-      constrain_direct_collocation();
-    } else if (transcription_method == TranscriptionMethod::SINGLE_SHOOTING) {
-      // In single-shooting the states aren't decision variables, but instead
-      // depend on the input and previous states. The initial state is a
-      // parameter.
-      m_X = RealMatrix<Scalar>{detail::empty, num_states, m_num_steps + 1};
-      m_X.col(0) = this->real_parameter(num_states);
-      constrain_single_shooting();
-    }
+    constrain_dynamics(dynamics, dynamics_type);
   }
 
   /// Constrains the initial state.
@@ -177,13 +149,15 @@ class OCP : public Problem<Scalar> {
       x_0_value = RealVector<Scalar>{initial_state};
     }
 
-    // In single-shooting, the initial state is a parameter, so if the requested
-    // value is constant, set the parameter's value instead of adding a
-    // constraint
-    if (m_transcription_method == TranscriptionMethod::SINGLE_SHOOTING &&
-        std::ranges::all_of(x_0_value, [](const auto& elem) {
-          return elem.type() == ExpressionType::CONSTANT;
-        })) {
+    auto all_have_type = [](const RealVector<Scalar>& x, ExpressionType type) {
+      return std::ranges::all_of(
+          x, [&](const auto& elem) { return elem.type() == type; });
+    };
+
+    // If the initial state is a parameter and the requested value is constant,
+    // set the parameter's value instead of adding a constraint
+    if (all_have_type(x_0, ExpressionType::PARAMETER) &&
+        all_have_type(x_0_value, ExpressionType::CONSTANT)) {
       x_0.set_value(x_0_value.value());
     } else {
       this->subject_to(x_0 == x_0_value);
@@ -314,16 +288,39 @@ class OCP : public Problem<Scalar> {
  private:
   int m_num_steps;
 
-  function_ref<RealVector<Scalar>(
-      const Real<Scalar>& t, const RealVector<Scalar>& x,
-      const RealVector<Scalar>& u, const Real<Scalar>& dt)>
-      m_dynamics;
-  DynamicsType m_dynamics_type;
   TranscriptionMethod m_transcription_method;
 
   RealMatrix<Scalar> m_X;
   RealMatrix<Scalar> m_U;
   RealRowVector<Scalar> m_DT;
+
+  /// Creates the timestep variables.
+  ///
+  /// @param dt The timestep.
+  /// @param timestep_method The timestep method.
+  void create_timesteps(std::chrono::duration<Scalar> dt,
+                        TimestepMethod timestep_method) {
+    if (timestep_method == TimestepMethod::FIXED) {
+      m_DT = RealRowVector<Scalar>{m_num_steps + 1};
+      for (int i = 0; i < m_num_steps + 1; ++i) {
+        m_DT[0, i] = dt.count();
+      }
+    } else if (timestep_method == TimestepMethod::VARIABLE_SINGLE) {
+      Real single_dt = this->real_decision_variable();
+      single_dt.set_value(dt.count());
+
+      // Set the member variable matrix to track the decision variable
+      m_DT = RealRowVector<Scalar>{m_num_steps + 1};
+      for (int i = 0; i < m_num_steps + 1; ++i) {
+        m_DT[0, i] = single_dt;
+      }
+    } else if (timestep_method == TimestepMethod::VARIABLE) {
+      m_DT = this->real_decision_variable(1, m_num_steps + 1);
+      for (int i = 0; i < m_num_steps + 1; ++i) {
+        m_DT[0, i].set_value(dt.count());
+      }
+    }
+  }
 
   /// Performs 4th order Runge-Kutta integration of dx/dt = f(t, x, u) for dt.
   ///
@@ -343,19 +340,53 @@ class OCP : public Problem<Scalar> {
     return x + (k1 + k2 * Scalar(2) + k3 * Scalar(2) + k4) * (dt / Scalar(6));
   }
 
+  /// Applies the transcription method's dynamics constraints.
+  ///
+  /// @param dynamics The dynamics f(t, x, u, dt).
+  /// @param dynamics_type The type of system dynamics.
+  void constrain_dynamics(const auto& dynamics, DynamicsType dynamics_type) {
+    if (m_transcription_method == TranscriptionMethod::DIRECT_TRANSCRIPTION) {
+      constrain_direct_transcription(dynamics, dynamics_type);
+    } else if (m_transcription_method ==
+               TranscriptionMethod::DIRECT_COLLOCATION) {
+      slp_assert(dynamics_type == DynamicsType::EXPLICIT_ODE);
+      constrain_direct_collocation(dynamics);
+    } else if (m_transcription_method == TranscriptionMethod::SINGLE_SHOOTING) {
+      constrain_single_shooting(dynamics, dynamics_type);
+    }
+  }
+
+  /// Returns the state at the end of a timestep.
+  ///
+  /// @param dynamics The dynamics f(t, x, u, dt).
+  /// @param dynamics_type The type of system dynamics.
+  /// @param t The time at the start of the timestep.
+  /// @param x The state at the start of the timestep.
+  /// @param u The input, which is held constant over the timestep.
+  /// @param dt The timestep.
+  /// @return The state at the end of the timestep.
+  RealVector<Scalar> next_state(const auto& dynamics,
+                                DynamicsType dynamics_type,
+                                const Real<Scalar>& t,
+                                const RealVector<Scalar>& x,
+                                const RealVector<Scalar>& u,
+                                const Real<Scalar>& dt) {
+    if (dynamics_type == DynamicsType::EXPLICIT_ODE) {
+      return rk4(dynamics, x, u, t, dt);
+    } else {
+      return dynamics(t, x, u, dt);
+    }
+  }
+
   /// Applies direct collocation dynamics constraints.
   ///
-  /// @pre The dynamics type is explicit ODE.
-  void constrain_direct_collocation() {
-    slp_assert(m_dynamics_type == DynamicsType::EXPLICIT_ODE);
-
+  /// @param f The explicit ODE f(t, x, u, dt).
+  void constrain_direct_collocation(const auto& f) {
     Real<Scalar> time{0};
 
     // Derivation at https://mec560sbu.github.io/2016/09/30/direct_collocation/
     for (int i = 0; i < m_num_steps; ++i) {
       Real h = dt()[0, i];
-
-      auto& f = m_dynamics;
 
       auto t_begin = time;
       auto t_end = t_begin + h;
@@ -383,46 +414,34 @@ class OCP : public Problem<Scalar> {
   }
 
   /// Applies direct transcription dynamics constraints.
-  void constrain_direct_transcription() {
+  ///
+  /// @param dynamics The dynamics f(t, x, u, dt).
+  /// @param dynamics_type The type of system dynamics.
+  void constrain_direct_transcription(const auto& dynamics,
+                                      DynamicsType dynamics_type) {
     Real<Scalar> time{0};
 
     for (int i = 0; i < m_num_steps; ++i) {
-      auto x_begin = X().col(i);
-      auto x_end = X().col(i + 1);
-      auto u = U().col(i);
       Real dt = this->dt()[0, i];
-
-      if (m_dynamics_type == DynamicsType::EXPLICIT_ODE) {
-        this->subject_to(x_end ==
-                         rk4<const decltype(m_dynamics)&, RealVector<Scalar>,
-                             RealVector<Scalar>, Real<Scalar>>(
-                             m_dynamics, x_begin, u, time, dt));
-      } else if (m_dynamics_type == DynamicsType::DISCRETE) {
-        this->subject_to(x_end == m_dynamics(time, x_begin, u, dt));
-      }
-
+      this->subject_to(X().col(i + 1) == next_state(dynamics, dynamics_type,
+                                                    time, X().col(i),
+                                                    U().col(i), dt));
       time += dt;
     }
   }
 
   /// Applies single shooting dynamics constraints.
-  void constrain_single_shooting() {
+  ///
+  /// @param dynamics The dynamics f(t, x, u, dt).
+  /// @param dynamics_type The type of system dynamics.
+  void constrain_single_shooting(const auto& dynamics,
+                                 DynamicsType dynamics_type) {
     Real<Scalar> time{0};
 
     for (int i = 0; i < m_num_steps; ++i) {
-      auto x_begin = X().col(i);
-      auto x_end = X().col(i + 1);
-      auto u = U().col(i);
       Real dt = this->dt()[0, i];
-
-      if (m_dynamics_type == DynamicsType::EXPLICIT_ODE) {
-        x_end = rk4<const decltype(m_dynamics)&, RealVector<Scalar>,
-                    RealVector<Scalar>, Real<Scalar>>(m_dynamics, x_begin, u,
-                                                      time, dt);
-      } else if (m_dynamics_type == DynamicsType::DISCRETE) {
-        x_end = m_dynamics(time, x_begin, u, dt);
-      }
-
+      X().col(i + 1) =
+          next_state(dynamics, dynamics_type, time, X().col(i), U().col(i), dt);
       time += dt;
     }
   }

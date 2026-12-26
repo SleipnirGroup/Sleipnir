@@ -2115,12 +2115,28 @@ Returns:
 constexpr char mkd_doc_slp_OCP_constrain_direct_collocation[] =
 R"doc(Applies direct collocation dynamics constraints.
 
-Precondition:
-    The dynamics type is explicit ODE.
+Args:
+    f: The explicit ODE f(t, x, u, dt).
 
 )doc";
 
-constexpr char mkd_doc_slp_OCP_constrain_direct_transcription[] = R"doc(Applies direct transcription dynamics constraints.)doc";
+constexpr char mkd_doc_slp_OCP_constrain_direct_transcription[] =
+R"doc(Applies direct transcription dynamics constraints.
+
+Args:
+    dynamics: The dynamics f(t, x, u, dt).
+    dynamics_type: The type of system dynamics.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_constrain_dynamics[] =
+R"doc(Applies the transcription method's dynamics constraints.
+
+Args:
+    dynamics: The dynamics f(t, x, u, dt).
+    dynamics_type: The type of system dynamics.
+
+)doc";
 
 constexpr char mkd_doc_slp_OCP_constrain_final_state[] =
 R"doc(Constrains the final state.
@@ -2138,7 +2154,23 @@ Args:
 
 )doc";
 
-constexpr char mkd_doc_slp_OCP_constrain_single_shooting[] = R"doc(Applies single shooting dynamics constraints.)doc";
+constexpr char mkd_doc_slp_OCP_constrain_single_shooting[] =
+R"doc(Applies single shooting dynamics constraints.
+
+Args:
+    dynamics: The dynamics f(t, x, u, dt).
+    dynamics_type: The type of system dynamics.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_create_timesteps[] =
+R"doc(Creates the timestep variables.
+
+Args:
+    dt: The timestep.
+    timestep_method: The timestep method.
+
+)doc";
 
 constexpr char mkd_doc_slp_OCP_dt[] =
 R"doc(Gets the timestep variables. After the problem is solved, this will
@@ -2195,13 +2227,25 @@ constexpr char mkd_doc_slp_OCP_m_U[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_OCP_m_X[] = R"doc()doc";
 
-constexpr char mkd_doc_slp_OCP_m_dynamics[] = R"doc()doc";
-
-constexpr char mkd_doc_slp_OCP_m_dynamics_type[] = R"doc()doc";
-
 constexpr char mkd_doc_slp_OCP_m_num_steps[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_OCP_m_transcription_method[] = R"doc()doc";
+
+constexpr char mkd_doc_slp_OCP_next_state[] =
+R"doc(Returns the state at the end of a timestep.
+
+Args:
+    dynamics: The dynamics f(t, x, u, dt).
+    dynamics_type: The type of system dynamics.
+    t: The time at the start of the timestep.
+    x: The state at the start of the timestep.
+    u: The input, which is held constant over the timestep.
+    dt: The timestep.
+
+Returns:
+    The state at the end of the timestep.
+
+)doc";
 
 constexpr char mkd_doc_slp_OCP_rk4[] =
 R"doc(Performs 4th order Runge-Kutta integration of dx/dt = f(t, x, u) for
