@@ -133,6 +133,8 @@ constexpr char mkd_doc_slp_23[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_24[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_25[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_Complex[] =
 R"doc(A complex-valued autodiff expression.
 
@@ -2017,14 +2019,18 @@ The system is transcribed by one of three methods (direct
 transcription, direct collocation, or single-shooting) and additional
 constraints can be added.
 
-In direct transcription, each state is a decision variable constrained
-to the integrated dynamics of the previous state. In direct
-collocation, the trajectory is modeled as a series of cubic
-polynomials where the centerpoint slope is constrained. In single-
-shooting, states depend explicitly as a function of all previous
-states and all previous inputs.
+The trajectory is divided into num_steps timesteps. The num_steps+1
+times at their ends are called knot points. The state x and input u
+are defined at each knot point.
 
-Explicit ODEs are integrated using RK4.
+In direct transcription, x at each knot point is made of decision
+variables constrained to the integrated dynamics from the previous
+knot point. In direct collocation, the trajectory is modeled as a
+series of cubic polynomials where the centerpoint slope is
+constrained. In single-shooting, x at each knot point is an explicit
+function of the initial state and all previous inputs.
+
+Explicit ODEs are integrated using rk4().
 
 For explicit ODEs, the function must be in the form dx/dt = f(t, x,
 u). For discrete dynamics, the function must be in the form xₖ₊₁ =
@@ -2037,26 +2043,30 @@ https://underactuated.mit.edu/trajopt.html goes into more detail on
 each transcription method.
 
 Template Args:
-    Scalar: Scalar type.)doc";
+    Scalar: Scalar type.
+    State: The type of x.)doc";
 
 constexpr char mkd_doc_slp_OCP_2[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_OCP_OCP[] =
 R"doc(Builds an optimization problem using system dynamics (explicit ODE or
-discrete).
+discrete) where x is a vector.
 
 Args:
-    num_states: The number of system states.
-    num_inputs: The number of system inputs.
+    num_states: The number of states, which is the number of rows in
+                x.
+    num_inputs: The number of inputs, which is the number of rows in
+                u.
     dt: The timestep for fixed-step integration.
-    num_steps: The number of control points.
+    num_steps: The number of timesteps. There are num_steps+1 knot
+               points.
     dynamics: Function representing explicit ODE or discrete dynamics.
 
-* Explicit ODE: dx/dt = f(x, u)
+* Explicit ODE: dx/dt = f(x, u) or f(t, x, u, dt)
 
  
 
-* Discrete: xₖ₊₁ = f(xₖ, uₖ)
+* Discrete: xₖ₊₁ = f(xₖ, uₖ) or f(t, xₖ, uₖ, dt)
 
  
     dynamics_type: The type of system dynamics.
@@ -2067,20 +2077,28 @@ Args:
 
 constexpr char mkd_doc_slp_OCP_OCP_2[] =
 R"doc(Builds an optimization problem using system dynamics (explicit ODE or
-discrete).
+discrete) where x can be a vector, rotation, pose, twist, or tuple of
+them.
+
+rk4() documents the derivative of each type.
 
 Args:
-    num_states: The number of system states.
-    num_inputs: The number of system inputs.
+    create_x: Function that creates x at one knot point from new
+              decision variables in the given problem. It's called
+              once per knot point, except in single-shooting, where
+              it's only called for the initial state.
+    num_inputs: The number of inputs, which is the number of rows in
+                u.
     dt: The timestep for fixed-step integration.
-    num_steps: The number of control points.
+    num_steps: The number of timesteps. There are num_steps+1 knot
+               points.
     dynamics: Function representing explicit ODE or discrete dynamics.
 
-* Explicit ODE: dx/dt = f(t, x, u, dt)
+* Explicit ODE: dx/dt = f(x, u) or f(t, x, u, dt)
 
  
 
-* Discrete: xₖ₊₁ = f(t, xₖ, uₖ, dt)
+* Discrete: xₖ₊₁ = f(xₖ, uₖ) or f(t, xₖ, uₖ, dt)
 
  
     dynamics_type: The type of system dynamics.
@@ -2090,22 +2108,23 @@ Args:
 )doc";
 
 constexpr char mkd_doc_slp_OCP_U[] =
-R"doc(Gets the inputs. After the problem is solved, this will contain the
-inputs corresponding to the optimized trajectory.
+R"doc(Gets u at each knot point. After the problem is solved, this will
+contain the inputs corresponding to the optimized trajectory.
 
-The last input only affects the trajectory with direct collocation.
+u at the last knot point only affects the trajectory with direct
+collocation.
 
 Returns:
-    The num_steps+1 inputs, one for each timestep.
+    u at each of the num_steps+1 knot points.
 
 )doc";
 
 constexpr char mkd_doc_slp_OCP_X[] =
-R"doc(Gets the states. After the problem is solved, this will contain the
-optimized trajectory.
+R"doc(Gets x at each knot point. After the problem is solved, this will
+contain the optimized trajectory.
 
 Returns:
-    The num_steps+1 states, one for each timestep.
+    x at each of the num_steps+1 knot points.
 
 )doc";
 
@@ -2113,7 +2132,7 @@ constexpr char mkd_doc_slp_OCP_constrain_direct_collocation[] =
 R"doc(Applies direct collocation dynamics constraints.
 
 Args:
-    f: The explicit ODE f(t, x, u, dt).
+    dynamics: The explicit ODE f(x, u) or f(t, x, u, dt).
 
 )doc";
 
@@ -2121,7 +2140,7 @@ constexpr char mkd_doc_slp_OCP_constrain_direct_transcription[] =
 R"doc(Applies direct transcription dynamics constraints.
 
 Args:
-    dynamics: The dynamics f(t, x, u, dt).
+    dynamics: The dynamics f(x, u) or f(t, x, u, dt).
     dynamics_type: The type of system dynamics.
 
 )doc";
@@ -2130,7 +2149,7 @@ constexpr char mkd_doc_slp_OCP_constrain_dynamics[] =
 R"doc(Applies the transcription method's dynamics constraints.
 
 Args:
-    dynamics: The dynamics f(t, x, u, dt).
+    dynamics: The dynamics f(x, u) or f(t, x, u, dt).
     dynamics_type: The type of system dynamics.
 
 )doc";
@@ -2139,7 +2158,16 @@ constexpr char mkd_doc_slp_OCP_constrain_final_state[] =
 R"doc(Constrains the final state.
 
 Args:
-    final_state: the final state to constrain to.
+    final_state: The final state to constrain to.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_constrain_final_state_2[] =
+R"doc(Constrains the final state.
+
+Args:
+    final_state: The final state to constrain to. A scalar constrains
+                 every element.
 
 )doc";
 
@@ -2147,7 +2175,16 @@ constexpr char mkd_doc_slp_OCP_constrain_initial_state[] =
 R"doc(Constrains the initial state.
 
 Args:
-    initial_state: the initial state to constrain to.
+    initial_state: The initial state to constrain to.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_constrain_initial_state_2[] =
+R"doc(Constrains the initial state.
+
+Args:
+    initial_state: The initial state to constrain to. A scalar
+                   constrains every element.
 
 )doc";
 
@@ -2155,7 +2192,7 @@ constexpr char mkd_doc_slp_OCP_constrain_single_shooting[] =
 R"doc(Applies single shooting dynamics constraints.
 
 Args:
-    dynamics: The dynamics f(t, x, u, dt).
+    dynamics: The dynamics f(x, u) or f(t, x, u, dt).
     dynamics_type: The type of system dynamics.
 
 )doc";
@@ -2181,6 +2218,25 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_OCP_evaluate[] =
+R"doc(Evaluates the dynamics.
+
+Args:
+    dynamics: The dynamics f(x, u) or f(t, x, u, dt).
+    t: The time.
+    x: The state.
+    u: The input.
+    dt: The timestep.
+
+Template Args:
+    T: The type to return, which is the state's type for discrete
+       dynamics or its derivative's type for an explicit ODE.
+
+Returns:
+    The derivative or next state.
+
+)doc";
+
 constexpr char mkd_doc_slp_OCP_final_state[] =
 R"doc(Gets the final state in the trajectory.
 
@@ -2191,22 +2247,22 @@ Returns:
 
 constexpr char mkd_doc_slp_OCP_for_each_step[] =
 R"doc(Sets the constraint evaluation function. This function is called
-`num_steps+1` times, with the corresponding state and input vectors.
+`num_steps+1` times, once per knot point.
 
 Args:
     callback: The callback f(x, u) where x is the state and u is the
-              input vector.
+              input vector at the knot point.
 
 )doc";
 
 constexpr char mkd_doc_slp_OCP_for_each_step_2[] =
 R"doc(Sets the constraint evaluation function. This function is called
-`num_steps+1` times, with the corresponding state and input vectors.
+`num_steps+1` times, once per knot point.
 
 Args:
-    callback: The callback f(t, x, u, dt) where t is time, x is the
-              state vector, u is the input vector, and dt is the
-              timestep duration.
+    callback: The callback f(t, x, u, dt) where t is the time, x is
+              the state, and u is the input vector at the knot point,
+              and dt is the timestep duration.
 
 )doc";
 
@@ -2232,7 +2288,7 @@ constexpr char mkd_doc_slp_OCP_next_state[] =
 R"doc(Returns the state at the end of a timestep.
 
 Args:
-    dynamics: The dynamics f(t, x, u, dt).
+    dynamics: The dynamics f(x, u) or f(t, x, u, dt).
     dynamics_type: The type of system dynamics.
     t: The time at the start of the timestep.
     x: The state at the start of the timestep.
@@ -2241,19 +2297,6 @@ Args:
 
 Returns:
     The state at the end of the timestep.
-
-)doc";
-
-constexpr char mkd_doc_slp_OCP_rk4[] =
-R"doc(Performs 4th order Runge-Kutta integration of dx/dt = f(t, x, u) for
-dt.
-
-Args:
-    f: The function to integrate. It must take two arguments x and u.
-    x: The initial value of x.
-    u: The value u held constant over the integration period.
-    t0: The initial time.
-    dt: The time over which to integrate.
 
 )doc";
 
@@ -2288,6 +2331,18 @@ R"doc(Sets an upper bound on the input.
 Args:
     upper_bound: The upper bound that inputs must always be below.
                  Must be shaped (num_inputs)x1.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_to_state[] =
+R"doc(Converts a vector to a state, or makes a state with every element set
+to a scalar.
+
+Args:
+    value: The vector or scalar.
+
+Returns:
+    The state.
 
 )doc";
 
@@ -5261,12 +5316,12 @@ R"doc(The trajectory is modeled as a series of cubic polynomials where the
 centerpoint slope is constrained.)doc";
 
 constexpr char mkd_doc_slp_TranscriptionMethod_DIRECT_TRANSCRIPTION[] =
-R"doc(Each state is a decision variable constrained to the integrated
-dynamics of the previous state.)doc";
+R"doc(The state at each knot point is made of decision variables constrained
+to the integrated dynamics from the previous knot point.)doc";
 
 constexpr char mkd_doc_slp_TranscriptionMethod_SINGLE_SHOOTING[] =
-R"doc(States depend explicitly as a function of all previous states and all
-previous inputs.)doc";
+R"doc(The state at each knot point is an explicit function of the initial
+state and all previous inputs.)doc";
 
 constexpr char mkd_doc_slp_Twist2[] =
 R"doc(A 2D twist of autodiff expressions.
@@ -8529,6 +8584,58 @@ Template Args:
 
 Returns:
     The real part of x.
+
+)doc";
+
+constexpr char mkd_doc_slp_rk4[] =
+R"doc(Integrates the dynamics dx/dt = f(x, u) over a timestep with 4th-order
+Runge-Kutta.
+
+x can be a scalar, vector, rotation, pose, twist, or tuple of them. f
+returns the derivative of x, which is a tuple if x is. The derivatives
+are:
+
+
+  
+
+* Scalar, vector, or twist: the same type
+
+
+  
+
+* Rotation2: the angular velocity in rad/s
+
+
+  
+
+* Rotation3: the angular velocity in rad/s in the rotation's own
+  frame,
+    as a 3x1 vector
+
+
+  
+
+* Pose2: the velocity in the pose's own frame, as a Twist2
+
+
+  
+
+* Pose3: the velocity in the pose's own frame, as a Twist3
+
+
+
+
+For a position and velocity in the world frame, use a vector and a
+rotation instead of a pose.
+
+Args:
+    f: The dynamics f(x, u).
+    x: The state at the start of the timestep.
+    u: The input, which is held constant over the timestep.
+    dt: The timestep in seconds.
+
+Returns:
+    The state at the end of the timestep.
 
 )doc";
 
