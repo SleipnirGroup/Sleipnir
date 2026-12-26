@@ -21,14 +21,19 @@ class Pose3;
 
 /// A 3D twist of autodiff expressions.
 ///
-/// A twist is a change in pose along a screw motion, expressed in the frame of
-/// the pose it starts from. It's a linear part (dx, dy, dz) and an angular part
-/// (rx, ry, rz), a rotation vector in radians.
+/// A twist is a velocity, or the change in pose from moving at a constant
+/// velocity for some time. It has a linear part (dx, dy, dz) and an angular
+/// part (rx, ry, rz). The angular part is a rotation vector.
 ///
-/// exp() returns the pose reached by moving along the twist from the identity,
-/// and Pose3::log() is its inverse. A body-frame velocity times a timestep is a
-/// twist, so pose * (velocity * dt).exp() integrates a constant velocity for
-/// dt.
+/// exp() treats the twist as a change in pose with its angular part in radians.
+/// It returns the pose reached by moving from the identity along a screw
+/// motion. Pose3::log() is its inverse.
+///
+/// `pose * twist.exp()` applies the twist intrinsically, in the pose's own
+/// frame. `twist.exp() * pose` applies it extrinsically, in the world frame.
+///
+/// To integrate a constant velocity, with its angular part in rad/s, multiply
+/// it by a duration first: `pose * (velocity * dt).exp()`.
 ///
 /// @tparam Scalar_ Scalar type.
 template <typename Scalar_>
@@ -40,7 +45,7 @@ class Twist3 : public detail::SleipnirBase {
   /// Constructs a twist from its linear and angular parts.
   ///
   /// @param linear The linear part (dx, dy, dz).
-  /// @param angular The angular part (rx, ry, rz) in radians.
+  /// @param angular The angular part (rx, ry, rz).
   /// @pre linear is 3x1.
   /// @pre angular is 3x1.
   Twist3(RealVector<Scalar> linear, RealVector<Scalar> angular)
@@ -61,14 +66,14 @@ class Twist3 : public detail::SleipnirBase {
   /// @return The linear part.
   const RealVector<Scalar>& linear() const { return m_linear; }
 
-  /// Returns the angular part (rx, ry, rz) in radians.
+  /// Returns the angular part (rx, ry, rz).
   ///
   /// @return The angular part.
   Submatrix<RealVector<Scalar>, Dynamic, 1> angular() {
     return m_angular[slp::all];
   }
 
-  /// Returns the angular part (rx, ry, rz) in radians.
+  /// Returns the angular part (rx, ry, rz).
   ///
   /// @return The angular part.
   const RealVector<Scalar>& angular() const { return m_angular; }
