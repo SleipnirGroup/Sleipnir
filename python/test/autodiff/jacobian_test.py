@@ -1,5 +1,6 @@
 import numpy as np
 from sleipnir.autodiff import Jacobian, RealMatrix
+from sleipnir.optimization import Problem
 
 
 def test_y_eq_x() -> None:
@@ -183,3 +184,22 @@ def test_variable_reuse() -> None:
     assert J.shape == (1, 2)
     assert J[0, 0] == 1.0
     assert J[0, 1] == 2.0
+
+
+def test_parameters() -> None:
+    problem = Problem()
+    x = problem.real_decision_variable()
+    p = problem.real_parameter()
+    p.set_value(2)
+
+    # y = [p³    ]
+    #     [x + p³]
+    p_cubed = p * p * p
+    jacobian = Jacobian(RealMatrix([[p_cubed], [x + p_cubed]]), RealMatrix([[x], [p]]))
+
+    # dy/d(x, p) = [0  3p²]
+    #              [1  3p²]
+    assert (jacobian.value().toarray() == np.array([[0.0, 12.0], [1.0, 12.0]])).all()
+
+    p.set_value(3)
+    assert (jacobian.value().toarray() == np.array([[0.0, 27.0], [1.0, 27.0]])).all()

@@ -78,7 +78,8 @@ class Hessian {
         continue;
       }
 
-      if (detail::has_constant_gradient(m_top_lists[row])) {
+      if (detail::has_constant_gradient(m_top_lists[row],
+                                        m_output_lists[row])) {
         // If the row's gradient is constant, compute it once here and cache
         // its triplets
         detail::append_triplets(m_top_lists[row], m_output_lists[row],

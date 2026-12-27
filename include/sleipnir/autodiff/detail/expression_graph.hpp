@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <ranges>
 #include <utility>
 
@@ -80,30 +81,43 @@ ExpressionGraph<Scalar> topological_sort(const ExpressionPtr<Scalar>& root) {
 /// Returns true if the gradient of an expression graph is constant.
 ///
 /// @tparam Scalar Scalar type.
-/// @param list Topological sort of graph from parent to child.
+/// @param top_list Topological sort of graph from parent to child.
+/// @param output_list The nodes in the graph that the gradient is with respect
+///     to, as column-node pairs.
 /// @return True if the gradient of the expression graph is constant.
 template <typename Scalar>
-bool has_constant_gradient(const ExpressionGraph<Scalar>& list) {
+bool has_constant_gradient(
+    const ExpressionGraph<Scalar>& top_list,
+    const gch::small_vector<std::pair<int, Expression<Scalar>*>>& output_list) {
   using enum ExpressionType;
 
-  // The gradient of a constant or parameter expression is zero
-  if (list.empty() || list[0]->type() < LINEAR) {
+  // The gradient of an expression that doesn't depend on wrt is zero
+  if (output_list.empty()) {
     return true;
   }
 
   // The gradient of a quadratic or nonlinear expression is never constant
-  if (list[0]->type() > LINEAR) {
+  if (top_list[0]->type() > LINEAR) {
     return false;
   }
 
-  for (const auto& node : list) {
-    // The gradient of a linear expression is composed of the partial
-    // derivatives of its linear operators, so only the ones that vary with
-    // their operator's arguments can change it. Operators on only constants
-    // and parameters (e.g., p₁ * p₂ in x + p₁ * p₂) are skipped because their
-    // partial derivatives are with respect to parameters, which aren't in the
-    // gradient.
-    if (node->type() == LINEAR && !node->has_constant_partials()) {
+  const bool wrt_has_parameter = std::ranges::any_of(
+      output_list,
+      [](const auto& output) { return output.second->type() == PARAMETER; });
+
+  for (const auto& node : top_list) {
+    // Only operators with varying partial derivatives can change the gradient
+    if (node->has_constant_partials()) {
+      continue;
+    }
+
+    if (node->type() == PARAMETER && wrt_has_parameter) {
+      // These partial derivatives depend on parameter values, which can change
+      // between solves
+      return false;
+    }
+
+    if (node->type() == LINEAR) {
       // A linear operator's partial derivatives can't depend on decision
       // variables, or the operator wouldn't be linear, so they depend only on
       // its constant and parameter arguments
@@ -112,8 +126,8 @@ bool has_constant_gradient(const ExpressionGraph<Scalar>& list) {
         has_parameter_arg |= arg->type() == PARAMETER;
       });
 
-      // A parameter's value can change between solves
       if (has_parameter_arg) {
+        // A parameter's value can change between solves
         return false;
       }
     }

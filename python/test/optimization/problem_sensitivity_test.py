@@ -402,6 +402,23 @@ def test_unit_vector_parameter() -> None:
     )
 
 
+def test_output_of_only_parameters() -> None:
+    problem = Problem()
+
+    x = problem.real_decision_variable()
+    p = problem.real_parameter()
+    p.set_value(2.0)
+
+    problem.minimize((x - p) ** 2)
+
+    assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
+
+    # d(p³)/dp = 3p²
+    S = problem.sensitivity(RealMatrix([[p * p * p]]), RealMatrix([[p]]))
+    assert S is not None
+    assert S[0, 0] == 12.0
+
+
 def test_decision_variable_parameter() -> None:
     problem = Problem()
 

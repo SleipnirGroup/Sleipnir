@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
+#include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/util/detail/pool.hpp>
 #include <sleipnir/util/detail/scope_exit.hpp>
 
@@ -242,6 +243,30 @@ TEMPLATE_TEST_CASE("Jacobian - Real reuse", "[Jacobian]", SCALAR_TYPES) {
   CHECK(J.cols() == 2);
   CHECK(J(0, 0) == T(1));
   CHECK(J(0, 1) == T(2));
+}
+
+TEMPLATE_TEST_CASE("Jacobian - Parameters", "[Jacobian]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  auto p = problem.real_parameter();
+  p.set_value(T(2));
+
+  // y = [p³    ]
+  //     [x + p³]
+  auto p_cubed = p * p * p;
+  slp::Jacobian jacobian{slp::RealVector<T>{{p_cubed}, {x + p_cubed}},
+                         slp::RealVector<T>{{x}, {p}}};
+
+  // dy/d(x, p) = [0  3p²]
+  //              [1  3p²]
+  CHECK(jacobian.value().toDense() ==
+        Eigen::Matrix<T, 2, 2>{{T(0), T(12)}, {T(1), T(12)}});
+
+  p.set_value(T(3));
+  CHECK(jacobian.value().toDense() ==
+        Eigen::Matrix<T, 2, 2>{{T(0), T(27)}, {T(1), T(27)}});
 }
 
 TEMPLATE_TEST_CASE("Jacobian - Deduction", "[Jacobian]", SCALAR_TYPES) {
