@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 import numpy.typing as npt
+from rk4 import rk4
 from sleipnir import autodiff
 from sleipnir.autodiff import Real, RealMatrix, RealSubmatrix
 
@@ -113,3 +114,21 @@ def cart_pole_dynamics_variable(
     qddot[:2, :] = qdot
     qddot[2:, :] = autodiff.solve(M, tau_g - C @ qdot + B @ u)
     return qddot
+
+
+def cart_pole_simulate(
+    x: npt.NDArray[np.float64],
+    u_begin: npt.NDArray[np.float64],
+    u_end: npt.NDArray[np.float64],
+    dt: float,
+) -> npt.NDArray[np.float64]:
+    """
+    Integrates the dynamics from x for dt with many small timesteps. The input
+    changes linearly from u_begin to u_end.
+    """
+    steps = 100
+    for i in range(steps):
+        u = u_begin + (i + 0.5) / steps * (u_end - u_begin)
+        x = rk4(cart_pole_dynamics_double, x, u, dt / steps)
+
+    return x

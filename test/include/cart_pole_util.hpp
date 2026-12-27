@@ -2,12 +2,15 @@
 
 #pragma once
 
+#include <chrono>
 #include <cmath>
 
 #include <Eigen/Core>
 #include <Eigen/QR>  // IWYU pragma: keep
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/slice.hpp>
+
+#include "rk4.hpp"
 
 template <typename Scalar>
 class CartPoleUtil {
@@ -112,5 +115,21 @@ class CartPoleUtil {
     qddot[slp::first(2)] = qdot;
     qddot[slp::last(2)] = solve(M, tau_g - C * qdot + B * u);
     return qddot;
+  }
+
+  // Integrates the dynamics from x for dt with many small timesteps. The input
+  // changes linearly from u_begin to u_end.
+  static Eigen::Vector4<Scalar> simulate(
+      Eigen::Vector4<Scalar> x, const Eigen::Vector<Scalar, 1>& u_begin,
+      const Eigen::Vector<Scalar, 1>& u_end, Scalar dt) {
+    constexpr int steps = 100;
+    for (int i = 0; i < steps; ++i) {
+      const Scalar t = (Scalar(i) + Scalar(0.5)) / Scalar(steps);
+      const Eigen::Vector<Scalar, 1> u = u_begin + t * (u_end - u_begin);
+      x = rk4(dynamics_scalar, x, u,
+              std::chrono::duration<Scalar>{dt / Scalar(steps)});
+    }
+
+    return x;
   }
 };

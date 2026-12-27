@@ -3,8 +3,8 @@ import math
 import numpy as np
 import pytest
 from cart_pole_util import (
-    cart_pole_dynamics_double,
     cart_pole_dynamics_variable,
+    cart_pole_simulate,
 )
 from sleipnir.autodiff import ExpressionType, RealMatrix
 from sleipnir.optimization import (
@@ -40,7 +40,7 @@ def test_cart_pole_ocp() -> None:
         N,
         cart_pole_dynamics_variable,
         DynamicsType.EXPLICIT_ODE,
-        TimestepMethod.VARIABLE_SINGLE,
+        TimestepMethod.FIXED,
         TranscriptionMethod.DIRECT_COLLOCATION,
     )
 
@@ -98,27 +98,12 @@ def test_cart_pole_ocp() -> None:
 
         # Dynamics constraints
         #
-        # Direct collocation constrains the system dynamics at the midpoint of a
-        # cubic Hermite spline through each pair of adjacent states.
-        f = cart_pole_dynamics_double
-        h = problem.dt().value(0, k)
-        x_begin = X[k].value()
-        x_end = X[k + 1].value()
-        u_begin = U[k].value()
-        u_end = U[k + 1].value()
-
-        xdot_begin = f(x_begin, u_begin)
-        xdot_end = f(x_end, u_end)
-        xdot_c = -3.0 / (2.0 * h) * (x_begin - x_end) - 0.25 * (xdot_begin + xdot_end)
-
-        x_c = 0.5 * (x_begin + x_end) + h / 8.0 * (xdot_begin - xdot_end)
-        u_c = 0.5 * (u_begin + u_end)
-
-        expected_xdot_c = f(x_c, u_c)
-        for row in range(xdot_c.shape[0]):
-            assert xdot_c[row, 0] == pytest.approx(
-                expected_xdot_c[row, 0], abs=solution_tolerance(1)
-            )
+        # Direct collocation interpolates linearly between inputs. The tolerance
+        # allows for its integration error.
+        expected_x_k1 = cart_pole_simulate(
+            X[k].value(), U[k].value(), U[k + 1].value(), problem.dt().value(0, k)
+        )
+        assert X[k + 1].value() == pytest.approx(expected_x_k1, abs=5e-4)
 
     # Verify final state
     assert X[N].value(0) == pytest.approx(
