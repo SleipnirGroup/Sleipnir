@@ -16,6 +16,7 @@
 #include <sleipnir/autodiff/jacobian.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/util/detail/pool.hpp>
 #include <sleipnir/util/detail/scope_exit.hpp>
 
@@ -975,4 +976,26 @@ TEMPLATE_TEST_CASE("Hessian - Real reuse", "[Hessian]", SCALAR_TYPES) {
   CHECK(H.rows() == 1);
   CHECK(H.cols() == 1);
   CHECK(H(0, 0) == T(12));
+}
+
+TEMPLATE_TEST_CASE("Hessian - Parameters", "[Hessian]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  auto p = problem.real_parameter();
+  x.set_value(T(5));
+  p.set_value(T(2));
+
+  // y = p³x
+  slp::Hessian hessian{p * p * p * x, slp::RealVector<T>{{x}, {p}}};
+
+  // H = [0    3p²]
+  //     [3p²  6px]
+  CHECK(hessian.value().toDense() ==
+        Eigen::Matrix<T, 2, 2>{{T(0), T(12)}, {T(12), T(60)}});
+
+  p.set_value(T(3));
+  CHECK(hessian.value().toDense() ==
+        Eigen::Matrix<T, 2, 2>{{T(0), T(27)}, {T(27), T(90)}});
 }

@@ -486,6 +486,27 @@ TEMPLATE_TEST_CASE("Problem sensitivity - Unit vector parameter", "[Problem]",
   CHECK_THAT(local_gram(1, 1), WithinAbs(T(1), solution_tolerance<T>(1)));
 }
 
+TEMPLATE_TEST_CASE("Problem sensitivity - Output of only parameters",
+                   "[Problem]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+
+  auto x = problem.real_decision_variable();
+  auto p = problem.real_parameter();
+  p.set_value(T(2));
+
+  problem.minimize((x - p) * (x - p));
+
+  REQUIRE(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  // d(p³)/dp = 3p²
+  const auto S =
+      problem.sensitivity(slp::RealVector<T>{p * p * p}, slp::RealVector<T>{p});
+  REQUIRE(S);
+  CHECK((*S)(0, 0) == T(12));
+}
+
 TEMPLATE_TEST_CASE("Problem sensitivity - No solution", "[Problem]",
                    SCALAR_TYPES) {
   using T = TestType;

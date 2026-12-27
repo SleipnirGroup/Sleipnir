@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from sleipnir import autodiff
 from sleipnir.autodiff import Gradient, Hessian, Jacobian, Real, RealMatrix
+from sleipnir.optimization import Problem
 
 # Machine epsilon for the binding's scalar type (double)
 ε = sys.float_info.epsilon
@@ -657,3 +658,21 @@ def test_variable_reuse() -> None:
 
     assert H.shape == (1, 1)
     assert H[0, 0] == 12.0
+
+
+def test_parameters() -> None:
+    problem = Problem()
+    x = problem.real_decision_variable()
+    p = problem.real_parameter()
+    x.set_value(5)
+    p.set_value(2)
+
+    # y = p³x
+    hessian = Hessian(p * p * p * x, RealMatrix([[x], [p]]))
+
+    # H = [0    3p²]
+    #     [3p²  6px]
+    assert (hessian.value().toarray() == np.array([[0.0, 12.0], [12.0, 60.0]])).all()
+
+    p.set_value(3)
+    assert (hessian.value().toarray() == np.array([[0.0, 27.0], [27.0, 90.0]])).all()
