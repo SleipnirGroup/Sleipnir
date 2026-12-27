@@ -9,7 +9,10 @@
 #include <sleipnir/autodiff/expression_type.hpp>
 #include <sleipnir/autodiff/matrix.hpp>
 #include <sleipnir/autodiff/real.hpp>
+#include <sleipnir/optimization/control/dynamics_type.hpp>
 #include <sleipnir/optimization/control/ocp.hpp>
+#include <sleipnir/optimization/control/timestep_method.hpp>
+#include <sleipnir/optimization/control/transcription_method.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/util/detail/pool.hpp>
 #include <sleipnir/util/detail/scope_exit.hpp>
@@ -19,9 +22,9 @@
 #include "scalar_types.hpp"
 #include "tolerance.hpp"
 
-TEMPLATE_TEST_CASE("OCP - Time-varying", "[OCP]", SCALAR_TYPES) {
-  using T = TestType;
-
+template <typename T>
+void single_integrator_time_varying_test(
+    slp::TranscriptionMethod transcription_method) {
   slp::detail::scope_exit exit{
       [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
@@ -30,25 +33,33 @@ TEMPLATE_TEST_CASE("OCP - Time-varying", "[OCP]", SCALAR_TYPES) {
 
   // dx/dt = t + u
   slp::OCP<T> problem{
-      1, 1, dt, N,
+      1,
+      1,
+      dt,
+      N,
       [&](slp::Real<T> t, [[maybe_unused]] const slp::RealVector<T>& x,
           const slp::RealVector<T>& u, slp::Real<T> h) {
         CHECK(h.value() == dt.count());
         slp::RealVector<T> xdot{1};
         xdot[0] = t + u[0];
         return xdot;
-      }};
+      },
+      slp::DynamicsType::EXPLICIT_ODE,
+      slp::TimestepMethod::FIXED,
+      transcription_method};
   problem.constrain_initial_state(T(0));
   problem.constrain_final_state(T(2));
 
-  // Minimize sum squared inputs
+  // t contributes 1/2 to the final state, so a constant input of 3/2
+  // contributes the rest. The cost is zero there for every transcription
+  // method.
   slp::Real J{T(0)};
   gch::small_vector<T> times;
   problem.for_each_step([&](slp::Real<T> t,
                             [[maybe_unused]]
                             const slp::RealVector<T>& x,
                             const slp::RealVector<T>& u, slp::Real<T> h) {
-    J += h * pow(u[0], T(2));
+    J += h * pow(u[0] - T(1.5), T(2));
     times.push_back(t.value());
   });
   problem.minimize(J);
@@ -65,8 +76,7 @@ TEMPLATE_TEST_CASE("OCP - Time-varying", "[OCP]", SCALAR_TYPES) {
 
   REQUIRE(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-  // t contributes 1/2 to the final state, so a constant input contributes the
-  // other 3/2
+  // Verify solution
   auto& X = problem.X();
   auto& U = problem.U();
   for (int k = 0; k < N + 1; ++k) {
@@ -74,7 +84,19 @@ TEMPLATE_TEST_CASE("OCP - Time-varying", "[OCP]", SCALAR_TYPES) {
     CHECK_THAT(X[k].value(0),
                WithinAbs(t * t / T(2) + T(1.5) * t, solution_tolerance<T>(1)));
   }
-  for (int k = 0; k < N; ++k) {
+  for (int k = 0; k < N + 1; ++k) {
     CHECK_THAT(U[k].value(0), WithinAbs(T(1.5), solution_tolerance<T>(1)));
   }
+}
+
+TEMPLATE_TEST_CASE("OCP - Single integrator with time-varying dynamics",
+                   "[OCP]", SCALAR_TYPES) {
+  using T = TestType;
+
+  single_integrator_time_varying_test<T>(
+      slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
+  single_integrator_time_varying_test<T>(
+      slp::TranscriptionMethod::DIRECT_COLLOCATION);
+  single_integrator_time_varying_test<T>(
+      slp::TranscriptionMethod::SINGLE_SHOOTING);
 }
