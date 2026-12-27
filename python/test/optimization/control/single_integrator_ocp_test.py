@@ -1,10 +1,20 @@
 import pytest
 from sleipnir.autodiff import ExpressionType, Real, RealMatrix
-from sleipnir.optimization import OCP, ExitStatus
+from sleipnir.optimization import OCP, ExitStatus, TranscriptionMethod
 from tolerance import solution_tolerance
 
 
-def test_time_varying_ocp() -> None:
+@pytest.mark.parametrize(
+    "transcription_method",
+    [
+        TranscriptionMethod.DIRECT_TRANSCRIPTION,
+        TranscriptionMethod.DIRECT_COLLOCATION,
+        TranscriptionMethod.SINGLE_SHOOTING,
+    ],
+)
+def test_single_integrator_ocp_with_time_varying_dynamics(
+    transcription_method: TranscriptionMethod,
+) -> None:
     N = 10
     dt = 0.1
 
@@ -13,17 +23,18 @@ def test_time_varying_ocp() -> None:
         assert h.value() == dt
         return RealMatrix([[t + u[0]]])
 
-    problem = OCP(1, 1, dt, N, dynamics)
+    problem = OCP(1, 1, dt, N, dynamics, transcription_method=transcription_method)
     problem.constrain_initial_state(0.0)
     problem.constrain_final_state(2.0)
 
-    # Minimize sum squared inputs
+    # t contributes 1/2 to the final state, so a constant input of 3/2 contributes
+    # the rest. The cost is zero there for every transcription method.
     J = Real(0.0)
     times = []
 
     def add_cost(t: Real, x: RealMatrix, u: RealMatrix, h: Real) -> None:
         nonlocal J
-        J += h * u[0] ** 2
+        J += h * (u[0] - 1.5) ** 2
         times.append(t.value())
 
     problem.for_each_step(add_cost)
@@ -37,8 +48,7 @@ def test_time_varying_ocp() -> None:
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    # t contributes 1/2 to the final state, so a constant input contributes the
-    # other 3/2
+    # Verify solution
     X = problem.X()
     U = problem.U()
     for k in range(N + 1):
@@ -46,5 +56,5 @@ def test_time_varying_ocp() -> None:
         assert X[k].value(0) == pytest.approx(
             t**2 / 2.0 + 1.5 * t, abs=solution_tolerance(1)
         )
-    for k in range(N):
+    for k in range(N + 1):
         assert U[k].value(0) == pytest.approx(1.5, abs=solution_tolerance(1))
