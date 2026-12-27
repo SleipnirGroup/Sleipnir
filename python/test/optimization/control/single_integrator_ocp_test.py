@@ -30,16 +30,12 @@ def test_single_integrator_ocp_with_time_varying_dynamics(
     # t contributes 1/2 to the final state, so a constant input of 3/2 contributes
     # the rest. The cost is zero there for every transcription method.
     J = Real(0.0)
-    times = []
-
-    def add_cost(t: Real, x: RealMatrix, u: RealMatrix, h: Real) -> None:
-        nonlocal J
-        J += h * (u[0] - 1.5) ** 2
-        times.append(t.value())
-
-    problem.for_each_step(add_cost)
+    for u in problem.U():
+        J += dt * (u[0] - 1.5) ** 2
     problem.minimize(J)
 
+    times: list[float] = []
+    problem.for_each_step(lambda t, x, u, h: times.append(t.value()))
     assert times == pytest.approx([k * dt for k in range(N + 1)])
 
     assert problem.cost_function_type() == ExpressionType.QUADRATIC

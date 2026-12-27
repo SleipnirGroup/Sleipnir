@@ -146,7 +146,7 @@ class Rotation3 : public ManifoldPoint<Scalar_> {
   RealMatrix<Scalar> to_matrix() const {
     const auto& [w, x, y, z] = components();
 
-    return RealMatrix{
+    return {
         {Scalar(1) - Scalar(2) * (y * y + z * z), Scalar(2) * (x * y - w * z),
          Scalar(2) * (x * z + w * y)},
         {Scalar(2) * (x * y + w * z), Scalar(1) - Scalar(2) * (x * x + z * z),
@@ -178,7 +178,7 @@ class Rotation3 : public ManifoldPoint<Scalar_> {
     Real<Scalar> k =
         Scalar(2) * detail::atan2_over_norm(x * x + y * y + z * z, w);
 
-    return RealVector{{k * x}, {k * y}, {k * z}};
+    return {{k * x}, {k * y}, {k * z}};
   }
 
   RealVector<Scalar> tangent_displacement() const override {
@@ -283,9 +283,9 @@ RealVector<Scalar> operator*(
   Real<Scalar> t_y = Scalar(2) * (z * v[0] - x * v[2]);
   Real<Scalar> t_z = Scalar(2) * (x * v[1] - y * v[0]);
 
-  return RealVector{{v[0] + w * t_x + (y * t_z - z * t_y)},
-                    {v[1] + w * t_y + (z * t_x - x * t_z)},
-                    {v[2] + w * t_z + (x * t_y - y * t_x)}};
+  return {{v[0] + w * t_x + (y * t_z - z * t_y)},
+          {v[1] + w * t_y + (z * t_x - x * t_z)},
+          {v[2] + w * t_z + (x * t_y - y * t_x)}};
 }
 
 /// Rotates a 3D unit vector.

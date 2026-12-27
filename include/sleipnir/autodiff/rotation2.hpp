@@ -120,7 +120,7 @@ class Rotation2 : public ManifoldPoint<Scalar_> {
   ///
   /// @return The 2x2 rotation matrix.
   RealMatrix<Scalar> to_matrix() const {
-    return RealMatrix{{m_cos, -m_sin}, {m_sin, m_cos}};
+    return {{m_cos, -m_sin}, {m_sin, m_cos}};
   }
 
   RealVector<Scalar> tangent_displacement() const override {
@@ -204,7 +204,7 @@ RealVector<Scalar> operator*(
   const auto& c = lhs.cos();
   const auto& s = lhs.sin();
 
-  return RealVector{{c * v[0] - s * v[1]}, {s * v[0] + c * v[1]}};
+  return {{c * v[0] - s * v[1]}, {s * v[0] + c * v[1]}};
 }
 
 /// Rotates a 2D unit vector.
