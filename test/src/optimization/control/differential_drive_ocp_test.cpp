@@ -3,6 +3,7 @@
 #include <chrono>
 #include <format>
 #include <fstream>
+#include <string>
 
 #include <Eigen/Core>
 #include <catch2/catch_message.hpp>
@@ -10,10 +11,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <sleipnir/autodiff/expression_type.hpp>
+#include <sleipnir/autodiff/matrix.hpp>
+#include <sleipnir/autodiff/pose2.hpp>
 #include <sleipnir/optimization/control/dynamics_type.hpp>
 #include <sleipnir/optimization/control/ocp.hpp>
 #include <sleipnir/optimization/control/timestep_method.hpp>
 #include <sleipnir/optimization/control/transcription_method.hpp>
+#include <sleipnir/optimization/problem.hpp>
 #include <sleipnir/optimization/solver/exit_status.hpp>
 #include <sleipnir/util/detail/pool.hpp>
 #include <sleipnir/util/detail/scope_exit.hpp>
@@ -21,33 +25,47 @@
 #include "catch_matchers.hpp"
 #include "catch_string_converters.hpp"
 #include "differential_drive_util.hpp"
-#include "rk4.hpp"
 #include "scalar_types.hpp"
 #include "tolerance.hpp"
 
-TEMPLATE_TEST_CASE("OCP - Differential drive", "[OCP]", SCALAR_TYPES) {
-  using T = TestType;
-
+template <typename T>
+void differential_drive_test(std::string test_name,
+                             slp::TranscriptionMethod transcription_method) {
   slp::detail::scope_exit exit{
       [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
   constexpr int N = 50;
 
   constexpr std::chrono::duration<T> min_timestep{T(0.05)};
-  constexpr Eigen::Vector<T, 5> x_initial{{T(0), T(0), T(0), T(0), T(0)}};
-  constexpr Eigen::Vector<T, 5> x_final{{T(1), T(1), T(0), T(0), T(0)}};
   constexpr Eigen::Vector2<T> u_min{{T(-12), T(-12)}};
   constexpr Eigen::Vector2<T> u_max{{T(12), T(12)}};
 
-  slp::OCP<T> problem(
-      5, 2, min_timestep, N, DifferentialDriveUtil<T>::dynamics_variable,
-      slp::DynamicsType::EXPLICIT_ODE, slp::TimestepMethod::VARIABLE_SINGLE,
-      slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
+  const slp::RealVector<T> at_rest{Eigen::Vector2<T>::Zero()};
+  const typename DifferentialDriveUtil<T>::State x_initial{
+      slp::Pose2{Eigen::Vector2<T>{T(0), T(0)}, T(0)}, at_rest};
+  const typename DifferentialDriveUtil<T>::State x_final{
+      slp::Pose2{Eigen::Vector2<T>{T(1), T(1)}, T(0)}, at_rest};
+
+  slp::OCP problem{[](slp::Problem<T>& problem) {
+                     return typename DifferentialDriveUtil<T>::State{
+                         problem.pose2_decision_variable(),
+                         problem.real_decision_variable(2)};
+                   },
+                   2,
+                   min_timestep,
+                   N,
+                   DifferentialDriveUtil<T>::dynamics,
+                   slp::DynamicsType::EXPLICIT_ODE,
+                   slp::TimestepMethod::VARIABLE_SINGLE,
+                   transcription_method};
+
+  auto& X = problem.X();
+  auto& U = problem.U();
 
   // Seed the min time formulation with lerp between waypoints
-  for (int i = 0; i < N + 1; ++i) {
-    problem.X()[i][0].set_value(T(i) / T(N + 1));
-    problem.X()[i][1].set_value(T(i) / T(N + 1));
+  for (int k = 0; k < N + 1; ++k) {
+    std::get<0>(X[k]).translation().set_value(
+        Eigen::Vector2<T>::Constant(T(k) / T(N + 1)));
   }
 
   problem.constrain_initial_state(x_initial);
@@ -68,70 +86,76 @@ TEMPLATE_TEST_CASE("OCP - Differential drive", "[OCP]", SCALAR_TYPES) {
 
   REQUIRE(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-  auto X = problem.X();
-  auto U = problem.U();
-
-  // Verify initial state
-  CHECK_THAT(X[0].value(0), WithinAbs(x_initial[0], solution_tolerance<T>(1)));
-  CHECK_THAT(X[0].value(1), WithinAbs(x_initial[1], solution_tolerance<T>(1)));
-  CHECK_THAT(X[0].value(2), WithinAbs(x_initial[2], solution_tolerance<T>(1)));
-  CHECK_THAT(X[0].value(3), WithinAbs(x_initial[3], solution_tolerance<T>(1)));
-  CHECK_THAT(X[0].value(4), WithinAbs(x_initial[4], solution_tolerance<T>(1)));
+  // Verify initial and final states
+  CHECK_THAT(std::get<0>(X[0]).to_matrix().value(),
+             WithinAbs(std::get<0>(x_initial).to_matrix().value(),
+                       solution_tolerance<T>(2)));
+  CHECK_THAT(std::get<1>(X[0]).value(), WithinAbs(Eigen::MatrixX<T>::Zero(2, 1),
+                                                  solution_tolerance<T>(1)));
+  CHECK_THAT(std::get<0>(X[N]).to_matrix().value(),
+             WithinAbs(std::get<0>(x_final).to_matrix().value(),
+                       solution_tolerance<T>(2)));
+  CHECK_THAT(std::get<1>(X[N]).value(), WithinAbs(Eigen::MatrixX<T>::Zero(2, 1),
+                                                  solution_tolerance<T>(1)));
 
   // Verify solution
   for (int k = 0; k < N; ++k) {
+    INFO(std::format("  k = {}", k));
+
     // Input constraints
-    CHECK(U[k].value(0) >= -u_max[0]);
-    CHECK(U[k].value(0) <= u_max[0]);
-    CHECK(U[k].value(1) >= -u_max[1]);
-    CHECK(U[k].value(1) <= u_max[1]);
+    const Eigen::Vector2<T> u = U[k].value();
+    for (int row = 0; row < u.rows(); ++row) {
+      CHECK(u[row] >= u_min[row]);
+      CHECK(u[row] <= u_max[row]);
+    }
 
     // Dynamics constraints
-    Eigen::Vector<T, 5> expected_x_k1 = rk4<T>(
-        &DifferentialDriveUtil<T>::dynamics_scalar, X[k].value(), U[k].value(),
-        std::chrono::duration<T>{problem.dt().value(0, k)});
-    Eigen::Vector<T, 5> actual_x_k1 = X[k + 1].value();
-    for (int row = 0; row < actual_x_k1.rows(); ++row) {
-      INFO(std::format("  x({}) @ k = {}", row, k));
-      CHECK_THAT(actual_x_k1[row],
-                 WithinAbs(expected_x_k1[row], solution_tolerance<T>(1)));
+    //
+    // Direct collocation interpolates linearly between inputs. Direct
+    // transcription holds them constant. The tolerances allow for each method's
+    // integration error.
+    Eigen::Vector2<T> u_end = u;
+    T tolerance(5e-3);
+    if (transcription_method == slp::TranscriptionMethod::DIRECT_COLLOCATION) {
+      u_end = U[k + 1].value();
+      tolerance = T(5e-4);
     }
+    auto [expected_pose, expected_velocity] =
+        DifferentialDriveUtil<T>::simulate(X[k], u, u_end,
+                                           problem.dt().value(0, k));
+    CHECK_THAT(std::get<0>(X[k + 1]).to_matrix().value(),
+               WithinAbs(expected_pose.to_matrix().value(), tolerance));
+    CHECK_THAT(std::get<1>(X[k + 1]).value(),
+               WithinAbs(expected_velocity.value(), tolerance));
   }
 
-  // Verify final state
-  CHECK_THAT(X[N].value(0), WithinAbs(x_final[0], solution_tolerance<T>(1)));
-  CHECK_THAT(X[N].value(1), WithinAbs(x_final[1], solution_tolerance<T>(1)));
-  CHECK_THAT(X[N].value(2), WithinAbs(x_final[2], solution_tolerance<T>(1)));
-  CHECK_THAT(X[N].value(3), WithinAbs(x_final[3], solution_tolerance<T>(1)));
-  CHECK_THAT(X[N].value(4), WithinAbs(x_final[4], solution_tolerance<T>(1)));
-
   // Log states for offline viewing
-  std::ofstream states{"OCP - Differential drive states.csv"};
+  std::ofstream states{std::format("{} states.csv", test_name)};
   if (states.is_open()) {
     states << "Time (s),X position (m),Y position (m),Heading (rad),Left "
               "velocity (m/s),Right velocity (m/s)\n";
 
     T time(0);
     for (int k = 0; k < N + 1; ++k) {
-      states << std::format("{},{},{},{},{},{}\n", time,
-                            problem.X()[k].value(0), problem.X()[k].value(1),
-                            problem.X()[k].value(2), problem.X()[k].value(3),
-                            problem.X()[k].value(4));
+      auto& [pose, velocity] = X[k];
+      states << std::format(
+          "{},{},{},{},{},{}\n", time, pose.translation().value(0),
+          pose.translation().value(1), pose.rotation().value(),
+          velocity.value(0), velocity.value(1));
 
       time += problem.dt().value(0, k);
     }
   }
 
   // Log inputs for offline viewing
-  std::ofstream inputs{"OCP - Differential drive inputs.csv"};
+  std::ofstream inputs{std::format("{} inputs.csv", test_name)};
   if (inputs.is_open()) {
     inputs << "Time (s),Left voltage (V),Right voltage (V)\n";
 
     T time(0);
     for (int k = 0; k < N + 1; ++k) {
       if (k < N) {
-        inputs << std::format("{},{},{}\n", time, problem.U()[k].value(0),
-                              problem.U()[k].value(1));
+        inputs << std::format("{},{},{}\n", time, U[k].value(0), U[k].value(1));
       } else {
         inputs << std::format("{},{},{}\n", time, T(0), T(0));
       }
@@ -139,4 +163,13 @@ TEMPLATE_TEST_CASE("OCP - Differential drive", "[OCP]", SCALAR_TYPES) {
       time += problem.dt().value(0, k);
     }
   }
+}
+
+TEMPLATE_TEST_CASE("OCP - Differential drive", "[OCP]", SCALAR_TYPES) {
+  using T = TestType;
+
+  differential_drive_test<T>("OCP - Differential drive direct transcription",
+                             slp::TranscriptionMethod::DIRECT_TRANSCRIPTION);
+  differential_drive_test<T>("OCP - Differential drive direct collocation",
+                             slp::TranscriptionMethod::DIRECT_COLLOCATION);
 }

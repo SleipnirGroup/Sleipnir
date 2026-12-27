@@ -1,11 +1,10 @@
 import numpy as np
 import pytest
 from differential_drive_util import (
-    differential_drive_dynamics_double,
-    differential_drive_dynamics_variable,
+    differential_drive_dynamics,
+    differential_drive_simulate,
 )
-from rk4 import rk4
-from sleipnir.autodiff import ExpressionType
+from sleipnir.autodiff import ExpressionType, Pose2, RealMatrix
 from sleipnir.optimization import (
     OCP,
     DynamicsType,
@@ -16,30 +15,52 @@ from sleipnir.optimization import (
 from tolerance import solution_tolerance
 
 
-def test_differential_drive_ocp() -> None:
+@pytest.mark.parametrize(
+    "test_name, transcription_method",
+    [
+        (
+            "OCP Differential drive direct transcription",
+            TranscriptionMethod.DIRECT_TRANSCRIPTION,
+        ),
+        (
+            "OCP Differential drive direct collocation",
+            TranscriptionMethod.DIRECT_COLLOCATION,
+        ),
+    ],
+)
+def test_differential_drive_ocp(
+    test_name: str, transcription_method: TranscriptionMethod
+) -> None:
     N = 50
 
     min_timestep = 0.05  # s
-    x_initial = np.zeros((5, 1))
-    x_final = np.array([[1.0], [1.0], [0.0], [0.0], [0.0]])
     u_min = np.array([[-12.0], [-12.0]])
     u_max = np.array([[12.0], [12.0]])
 
+    at_rest = RealMatrix(np.zeros((2, 1)))
+    x_initial = (Pose2(np.array([[0.0], [0.0]]), 0.0), at_rest)
+    x_final = (Pose2(np.array([[1.0], [1.0]]), 0.0), at_rest)
+
     problem = OCP(
-        5,
+        lambda problem: (
+            problem.pose2_decision_variable(),
+            problem.real_decision_variable(2),
+        ),
         2,
         min_timestep,
         N,
-        differential_drive_dynamics_variable,
+        differential_drive_dynamics,
         DynamicsType.EXPLICIT_ODE,
         TimestepMethod.VARIABLE_SINGLE,
-        TranscriptionMethod.DIRECT_TRANSCRIPTION,
+        transcription_method,
     )
 
+    X = problem.X()
+    U = problem.U()
+
     # Seed the min time formulation with lerp between waypoints
-    for i in range(N + 1):
-        problem.X()[i][0].set_value(i / (N + 1))
-        problem.X()[i][1].set_value(i / (N + 1))
+    for k in range(N + 1):
+        X[k][0].translation().set_value(np.full((2, 1), k / (N + 1)))
 
     problem.constrain_initial_state(x_initial)
     problem.constrain_final_state(x_final)
@@ -59,60 +80,65 @@ def test_differential_drive_ocp() -> None:
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    X = problem.X()
-    U = problem.U()
-
-    # Verify initial state
-    assert X[0].value(0) == pytest.approx(x_initial[0, 0], abs=solution_tolerance(1))
-    assert X[0].value(1) == pytest.approx(x_initial[1, 0], abs=solution_tolerance(1))
-    assert X[0].value(2) == pytest.approx(x_initial[2, 0], abs=solution_tolerance(1))
-    assert X[0].value(3) == pytest.approx(x_initial[3, 0], abs=solution_tolerance(1))
-    assert X[0].value(4) == pytest.approx(x_initial[4, 0], abs=solution_tolerance(1))
+    # Verify initial and final states
+    assert X[0][0].to_matrix().value() == pytest.approx(
+        x_initial[0].to_matrix().value(), abs=solution_tolerance(2)
+    )
+    assert X[0][1].value() == pytest.approx(
+        x_initial[1].value(), abs=solution_tolerance(1)
+    )
+    assert X[N][0].to_matrix().value() == pytest.approx(
+        x_final[0].to_matrix().value(), abs=solution_tolerance(2)
+    )
+    assert X[N][1].value() == pytest.approx(
+        x_final[1].value(), abs=solution_tolerance(1)
+    )
 
     # Verify solution
     for k in range(N):
         # Input constraints
-        assert U[k].value(0) >= -u_max[0, 0]
-        assert U[k].value(0) <= u_max[0, 0]
-        assert U[k].value(1) >= -u_max[1, 0]
-        assert U[k].value(1) <= u_max[1, 0]
+        u_k = U[k].value()
+        assert np.all(u_k >= u_min)
+        assert np.all(u_k <= u_max)
 
         # Dynamics constraints
-        expected_x_k1 = rk4(
-            differential_drive_dynamics_double,
-            X[k].value(),
-            U[k].value(),
-            problem.dt().value(0, k),
+        #
+        # Direct collocation interpolates linearly between inputs. Direct
+        # transcription holds them constant. The tolerances allow for each
+        # method's integration error.
+        if transcription_method == TranscriptionMethod.DIRECT_COLLOCATION:
+            u_end = U[k + 1].value()
+            tolerance = 5e-4
+        else:
+            u_end = u_k
+            tolerance = 5e-3
+        expected_pose, expected_velocity = differential_drive_simulate(
+            X[k], u_k, u_end, problem.dt().value(0, k)
         )
-        actual_x_k1 = X[k + 1].value()
-        for row in range(actual_x_k1.shape[0]):
-            assert actual_x_k1[row, 0] == pytest.approx(
-                expected_x_k1[row, 0], abs=solution_tolerance(1)
-            )
-
-    # Verify final state
-    assert X[N].value(0) == pytest.approx(x_final[0, 0], abs=solution_tolerance(1))
-    assert X[N].value(1) == pytest.approx(x_final[1, 0], abs=solution_tolerance(1))
-    assert X[N].value(2) == pytest.approx(x_final[2, 0], abs=solution_tolerance(1))
-    assert X[N].value(3) == pytest.approx(x_final[3, 0], abs=solution_tolerance(1))
-    assert X[N].value(4) == pytest.approx(x_final[4, 0], abs=solution_tolerance(1))
+        assert X[k + 1][0].to_matrix().value() == pytest.approx(
+            expected_pose.to_matrix().value(), abs=tolerance
+        )
+        assert X[k + 1][1].value() == pytest.approx(
+            expected_velocity.value(), abs=tolerance
+        )
 
     # Log states for offline viewing
-    with open("Differential drive states.csv", "w") as f:
+    with open(f"{test_name} states.csv", "w") as f:
         f.write(
             "Time (s),X position (m),Y position (m),Heading (rad),Left velocity (m/s),Right velocity (m/s)\n"
         )
 
         time = 0.0
         for k in range(N + 1):
+            pose, velocity = X[k]
             f.write(
-                f"{time},{X[k].value(0)},{X[k].value(1)},{X[k].value(2)},{X[k].value(3)},{X[k].value(4)}\n"
+                f"{time},{pose.translation().value(0)},{pose.translation().value(1)},{pose.rotation().value()},{velocity.value(0)},{velocity.value(1)}\n"
             )
 
             time += problem.dt().value(0, k)
 
     # Log inputs for offline viewing
-    with open("Differential drive inputs.csv", "w") as f:
+    with open(f"{test_name} inputs.csv", "w") as f:
         f.write("Time (s),Left voltage (V),Right voltage (V)\n")
 
         time = 0.0
