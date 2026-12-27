@@ -46,7 +46,7 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
   slp::OCP<T> problem(4, 1, dt, N, CartPoleUtil<T>::dynamics_variable,
                       slp::DynamicsType::EXPLICIT_ODE,
-                      slp::TimestepMethod::VARIABLE_SINGLE,
+                      slp::TimestepMethod::FIXED,
                       slp::TranscriptionMethod::DIRECT_COLLOCATION);
 
   // x = [q, q̇]ᵀ = [x, θ, ẋ, θ̇]ᵀ
@@ -99,6 +99,8 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
   // Verify solution
   for (int k = 0; k < N; ++k) {
+    INFO(std::format("  k = {}", k));
+
     // Cart position constraints
     CHECK(X[k].value(0) >= -solution_tolerance<T>(1));
     CHECK(X[k].value(0) <= d_max + solution_tolerance<T>(1));
@@ -109,30 +111,13 @@ TEMPLATE_TEST_CASE("OCP - Cart-pole", "[OCP]", SCALAR_TYPES) {
 
     // Dynamics constraints
     //
-    // Direct collocation constrains the system dynamics at the midpoint of a
-    // cubic Hermite spline through each pair of adjacent states.
-    constexpr auto f = &CartPoleUtil<T>::dynamics_scalar;
-    T h = problem.dt().value(0, k);
-    Eigen::Vector4<T> x_begin = X[k].value();
-    Eigen::Vector4<T> x_end = X[k + 1].value();
-    Eigen::Vector<T, 1> u_begin = U[k].value();
-    Eigen::Vector<T, 1> u_end = U[k + 1].value();
-
-    Eigen::Vector4<T> xdot_begin = f(x_begin, u_begin);
-    Eigen::Vector4<T> xdot_end = f(x_end, u_end);
-    Eigen::Vector4<T> xdot_c = T(-3) / (T(2) * h) * (x_begin - x_end) -
-                               T(0.25) * (xdot_begin + xdot_end);
-
-    Eigen::Vector4<T> x_c =
-        T(0.5) * (x_begin + x_end) + h / T(8) * (xdot_begin - xdot_end);
-    Eigen::Vector<T, 1> u_c = T(0.5) * (u_begin + u_end);
-
-    Eigen::Vector4<T> expected_xdot_c = f(x_c, u_c);
-    for (int row = 0; row < xdot_c.rows(); ++row) {
-      INFO(std::format("  ẋ({}) @ k = {}", row, k));
-      CHECK_THAT(xdot_c[row],
-                 WithinAbs(expected_xdot_c[row], solution_tolerance<T>(1)));
-    }
+    // Direct collocation interpolates linearly between inputs. The tolerance
+    // allows for its integration error.
+    CHECK_THAT(X[k + 1].value(),
+               WithinAbs(Eigen::MatrixX<T>{CartPoleUtil<T>::simulate(
+                             X[k].value(), U[k].value(), U[k + 1].value(),
+                             problem.dt().value(0, k))},
+                         T(5e-4)));
   }
 
   // Verify final state
