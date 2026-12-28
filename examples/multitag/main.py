@@ -145,36 +145,28 @@ def main() -> None:
     sphere = np.array([np.cos(θ) * np.sin(φ), np.sin(θ) * np.sin(φ), np.cos(φ)])
     ex, ey, ez = r * np.tensordot(L, sphere, axes=1)
 
-    fig = plt.figure(figsize=(12, 6))
-
     # Robot and AprilTags to scale. Each tag's first corner is repeated to close
     # its outline.
-    ax = fig.add_subplot(1, 2, 1, projection="3d")
-    for i, field2corners in enumerate(field2tags):
-        ax.plot(
-            *np.hstack([*field2corners, field2corners[0]]),
-            color="black",
-            label="AprilTags" if i == 0 else None,
-        )
-    ax.plot_surface(
-        x + ex, y + ey, z + ez, alpha=0.4, label="Robot position (95% confidence)"
-    )
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
     ax.set_title("Field")
     ax.set_xlabel("x (m)")
     ax.set_ylabel("y (m)")
     ax.set_zlabel("z (m)")
-    ax.locator_params(nbins=4)
+    for i, field2corners in enumerate(field2tags):
+        ax.plot(*np.hstack([*field2corners, field2corners[0]]), label=f"Tag {i + 1}")
+    ax.plot_surface(x + ex, y + ey, z + ez, label="Robot position (95% confidence)")
     ax.set_aspect("equal")
     ax.legend()
 
     # Close-up of the ellipsoid
-    ax = fig.add_subplot(1, 2, 2, projection="3d")
-    ax.plot_surface(100 * ex, 100 * ey, 100 * ez, alpha=0.4)
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
     ax.set_title("Robot position error (95% confidence)")
     ax.set_xlabel("x error (cm)")
     ax.set_ylabel("y error (cm)")
     ax.set_zlabel("z error (cm)")
-    ax.locator_params(nbins=4)
+    ax.plot_surface(100 * ex, 100 * ey, 100 * ez)
     ax.set_aspect("equal")
 
     plt.show()
