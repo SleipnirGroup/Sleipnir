@@ -54,16 +54,15 @@ void single_integrator_time_varying_test(
   // contributes the rest. The cost is zero there for every transcription
   // method.
   slp::Real J{T(0)};
-  gch::small_vector<T> times;
-  problem.for_each_step([&](slp::Real<T> t,
-                            [[maybe_unused]]
-                            const slp::RealVector<T>& x,
-                            const slp::RealVector<T>& u, slp::Real<T> h) {
-    J += h * pow(u[0] - T(1.5), T(2));
-    times.push_back(t.value());
-  });
+  for (auto& u : problem.U()) {
+    J += dt.count() * pow(u[0] - T(1.5), T(2));
+  }
   problem.minimize(J);
 
+  gch::small_vector<T> times;
+  problem.for_each_step(
+      [&](slp::Real<T> t, const slp::RealVector<T>&, const slp::RealVector<T>&,
+          const slp::Real<T>&) { times.push_back(t.value()); });
   REQUIRE(times.size() == N + 1);
   for (int k = 0; k < N + 1; ++k) {
     CHECK_THAT(times[k],

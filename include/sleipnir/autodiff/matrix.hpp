@@ -2255,9 +2255,9 @@ RealVector<Scalar> cross(const LHS& a, const RHS& b) {
   RealMatrix<Scalar> W = u * v.T() - v * u.T();
 
   if (W.rows() == 2) {
-    return RealVector{{W[0, 1]}};
+    return {{W[0, 1]}};
   } else {
-    return RealVector{{W[1, 2]}, {W[2, 0]}, {W[0, 1]}};
+    return {{W[1, 2]}, {W[2, 0]}, {W[0, 1]}};
   }
 }
 
