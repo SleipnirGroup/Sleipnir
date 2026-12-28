@@ -14,7 +14,6 @@ import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from scipy.stats import chi2
 from sleipnir.autodiff import Pose2, RealMatrix, block
 from sleipnir.optimization import ExitStatus, Problem, covariance
@@ -150,38 +149,27 @@ def main() -> None:
     φ = np.linspace(0, 2 * np.pi, 100)
     ex, ey = r * L @ np.array([np.cos(φ), np.sin(φ)])
 
-    fig = plt.figure(figsize=(12, 6))
-
     # Robot and AprilTags to scale. Each tag's first corner is repeated to close
     # its outline.
-    ax = fig.add_subplot(1, 2, 1, projection="3d")
-    for i, field2corners in enumerate(field2tags):
-        ax.plot(
-            *np.hstack([*field2corners, field2corners[0]]),
-            color="black",
-            label="AprilTags" if i == 0 else None,
-        )
-    ax.add_collection3d(
-        Poly3DCollection(
-            [np.column_stack([x + ex, y + ey, np.zeros_like(φ)])],
-            alpha=0.4,
-            label="Robot position (95% confidence)",
-        )
-    )
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
     ax.set_title("Field")
     ax.set_xlabel("x (m)")
     ax.set_ylabel("y (m)")
     ax.set_zlabel("z (m)")
-    ax.locator_params(nbins=4)
+    for i, field2corners in enumerate(field2tags):
+        ax.plot(*np.hstack([*field2corners, field2corners[0]]), label=f"Tag {i + 1}")
+    ax.plot(x + ex, y + ey, label="Robot position (95% confidence)")
     ax.set_aspect("equal")
     ax.legend()
 
     # Close-up of the ellipse
-    ax = fig.add_subplot(1, 2, 2)
-    ax.fill(100 * ex, 100 * ey, alpha=0.4)
+    plt.figure()
+    ax = plt.gca()
     ax.set_title("Robot position error (95% confidence)")
     ax.set_xlabel("x error (cm)")
     ax.set_ylabel("y error (cm)")
+    ax.plot(100 * ex, 100 * ey)
     ax.set_aspect("equal")
 
     plt.show()
