@@ -13,6 +13,7 @@
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
+#include "tolerance.hpp"
 
 TEMPLATE_TEST_CASE("Robust loss - Values", "[RobustLoss]", SCALAR_TYPES) {
   using T = TestType;
@@ -33,11 +34,11 @@ TEMPLATE_TEST_CASE("Robust loss - Values", "[RobustLoss]", SCALAR_TYPES) {
   // Each loss at a residual equal to its scale
   const slp::Real<T> r_sq{c * c};
   CHECK_THAT(slp::cauchy_loss(r_sq, c).value(),
-             WithinAbs(T(4) * log(T(2)), tolerance));
+             WithinAbs(T(4) * log(T(2)), rounding_tolerance<T>(10)));
   CHECK_THAT(slp::geman_mcclure_loss(r_sq, c).value(),
-             WithinAbs(T(2), tolerance));
+             WithinAbs(T(2), rounding_tolerance<T>(10)));
   CHECK_THAT(slp::pseudo_huber_loss(r_sq, c).value(),
-             WithinAbs(T(8) * (sqrt(T(2)) - T(1)), tolerance));
+             WithinAbs(T(8) * (sqrt(T(2)) - T(1)), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE("Robust loss - Outlier", "[RobustLoss]", SCALAR_TYPES) {

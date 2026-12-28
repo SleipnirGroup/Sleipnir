@@ -35,7 +35,7 @@ TEMPLATE_TEST_CASE("Pose2 - Default value and set_value", "[Pose2]",
   pose.translation().set_value(Eigen::Vector2<T>{T(1), T(-2)});
   pose.rotation().set_value(T(0.5));
 
-  constexpr T tolerance(1e-6);
+  constexpr T tolerance = rounding_tolerance<T>(10);
   CHECK(pose.translation()[0].value() == T(1));
   CHECK(pose.translation()[1].value() == T(-2));
   CHECK_THAT(pose.rotation().value(), WithinAbs(T(0.5), tolerance));
@@ -99,7 +99,7 @@ TEMPLATE_TEST_CASE("Pose2 - Operations", "[Pose2]", SCALAR_TYPES) {
   const Eigen::Matrix3<T> T1 = to_eigen(T(1), T(2), T(0.7));
   const Eigen::Matrix3<T> T2 = to_eigen(T(-0.5), T(0.25), T(-2.1));
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   CHECK_THAT(pose1.to_matrix().value(), WithinAbs(T1, tolerance));
   CHECK_THAT((pose1 * pose2).to_matrix().value(),
@@ -129,7 +129,7 @@ TEMPLATE_TEST_CASE("Pose2 - Equality constraint", "[Pose2]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Pose2 - relative_to()", "[Pose2]", SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // other * this.relative_to(other) = this
   slp::Pose2 pose1{Eigen::Vector2<T>{T(1), T(2)}, T(0.5)};

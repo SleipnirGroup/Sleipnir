@@ -50,20 +50,22 @@ def test_similarity_twist2_exp_and_log() -> None:
     ξ = SimilarityTwist2(np.array([[1.0], [-2.0]]), 2.5, 0.7)
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
-        ξ.exp().to_matrix().value()
+        ξ.exp().to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     # exp(log(S)) = S
     similarity = Similarity2(np.array([[3.0], [1.0]]), -2.9, 0.2)
     assert similarity.log().exp().to_matrix().value() == pytest.approx(
-        similarity.to_matrix().value()
+        similarity.to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     # Twist arithmetic
     sum = ξ + ξ - (-ξ)
     assert isinstance(sum, SimilarityTwist2)
-    assert sum.linear().value() == pytest.approx(np.array([[3.0], [-6.0]]))
-    assert sum.log_scale().value() == pytest.approx(2.1)
+    assert sum.linear().value() == pytest.approx(
+        np.array([[3.0], [-6.0]]), abs=rounding_tolerance(50)
+    )
+    assert sum.log_scale().value() == pytest.approx(2.1, abs=rounding_tolerance(50))
     assert isinstance(ξ == 2.0 * ξ, EqualityConstraints)
 
 

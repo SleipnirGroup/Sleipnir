@@ -30,7 +30,7 @@ TEMPLATE_TEST_CASE("Rotation2 - Default value and set_value", "[Rotation2]",
   CHECK(z.value() == T(0));
   CHECK(z.angle().value() == T(0));
 
-  constexpr T tolerance(1e-6);
+  constexpr T tolerance = rounding_tolerance<T>(10);
 
   z.set_value(T(0.5));
   CHECK_THAT(z.value(), WithinAbs(T(0.5), tolerance));
@@ -60,7 +60,7 @@ TEMPLATE_TEST_CASE("Rotation2 - Parameter", "[Rotation2]", SCALAR_TYPES) {
   CHECK(z.sin().type() == PARAMETER);
 
   z.set_value(T(0.5));
-  CHECK_THAT(z.value(), WithinAbs(T(0.5), T(1e-6)));
+  CHECK_THAT(z.value(), WithinAbs(T(0.5), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE("Rotation2 - Operations", "[Rotation2]", SCALAR_TYPES) {
@@ -73,7 +73,7 @@ TEMPLATE_TEST_CASE("Rotation2 - Operations", "[Rotation2]", SCALAR_TYPES) {
   v.set_value(Eigen::Vector2<T>{T(0.6), T(0.8)});
   slp::Rotation2 z2{T(-2.1)};
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // Composition adds angles, and inversion negates them
   CHECK_THAT((z1 * z2).value(), WithinAbs(T(0.7 - 2.1), tolerance));
@@ -102,7 +102,7 @@ TEMPLATE_TEST_CASE("Rotation2 - Equality constraint", "[Rotation2]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // The constraint is the relative angle, even across ±π
   slp::Rotation2 z1{T(3)};
@@ -162,7 +162,7 @@ TEMPLATE_TEST_CASE("Rotation2 - Tolerance wrapping past pi", "[Rotation2]",
 TEMPLATE_TEST_CASE("Rotation2 - relative_to()", "[Rotation2]", SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // The relative angle wraps only when the rotations are opposite
   slp::Rotation2 z1{T(3)};
@@ -203,7 +203,7 @@ TEMPLATE_TEST_CASE("Rotation2 - Constructor from a Real angle", "[Rotation2]",
   θ.set_value(T(2.5));
   slp::Rotation2 z{θ};
 
-  constexpr T tolerance(1e-6);
+  constexpr T tolerance = rounding_tolerance<T>(10);
   CHECK_THAT(z.value(), WithinAbs(T(2.5), tolerance));
   CHECK_THAT(z.angle().value(), WithinAbs(T(2.5), tolerance));
 

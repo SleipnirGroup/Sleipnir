@@ -34,12 +34,16 @@ def test_twist3_exp_and_log() -> None:
     ξ = Twist3(np.array([[1.0], [-2.0], [0.5]]), np.array([[0.3], [-1.2], [2.0]]))
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
-        ξ.exp().to_matrix().value()
+        ξ.exp().to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     log = ξ.exp().log()
-    assert log.linear().value() == pytest.approx(np.array([[1.0], [-2.0], [0.5]]))
-    assert log.angular().value() == pytest.approx(np.array([[0.3], [-1.2], [2.0]]))
+    assert log.linear().value() == pytest.approx(
+        np.array([[1.0], [-2.0], [0.5]]), abs=rounding_tolerance(50)
+    )
+    assert log.angular().value() == pytest.approx(
+        np.array([[0.3], [-1.2], [2.0]]), abs=rounding_tolerance(50)
+    )
 
     # exp(log(T)) = T
     pose_axis = np.array([1.0, 1.0, 1.0])
@@ -49,7 +53,7 @@ def test_twist3_exp_and_log() -> None:
         pose_rotation.as_quat(scalar_first=True),
     )
     assert pose.log().exp().to_matrix().value() == pytest.approx(
-        pose.to_matrix().value()
+        pose.to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     assert isinstance(ξ == 2.0 * ξ, EqualityConstraints)

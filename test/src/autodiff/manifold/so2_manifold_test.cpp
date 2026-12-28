@@ -12,6 +12,7 @@
 #include "catch_matchers.hpp"
 #include "retraction_taylor_order.hpp"
 #include "scalar_types.hpp"
+#include "tolerance.hpp"
 
 TEMPLATE_TEST_CASE("Manifold - SO(2) retraction is a rotation", "[Manifold]",
                    SCALAR_TYPES) {
@@ -28,8 +29,8 @@ TEMPLATE_TEST_CASE("Manifold - SO(2) retraction is a rotation", "[Manifold]",
 
   Eigen::VectorX<T> result = manifold.retraction(z, T(0.5), p);
 
-  CHECK_THAT(result[0], WithinAbs(cos(T(0.8)), T(1e-6)));
-  CHECK_THAT(result[1], WithinAbs(sin(T(0.8)), T(1e-6)));
+  CHECK_THAT(result[0], WithinAbs(cos(T(0.8)), rounding_tolerance<T>(10)));
+  CHECK_THAT(result[1], WithinAbs(sin(T(0.8)), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE(

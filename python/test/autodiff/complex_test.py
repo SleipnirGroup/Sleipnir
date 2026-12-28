@@ -162,9 +162,6 @@ def test_gradient() -> None:
 def test_math_functions() -> None:
     tolerance = 32 * ε
 
-    def approx(expected: complex) -> Any:
-        return pytest.approx(expected, rel=tolerance, abs=0)
-
     # Includes a point on the negative real axis, the branch cut of log(),
     # sqrt(), and pow()
     for value in [1 + 2j, -0.5 + 1.5j, 0.5 - 0.25j, -2 + 0j]:
@@ -172,44 +169,94 @@ def test_math_functions() -> None:
         z.set_value(value)
         w = 0.5 - 1j
 
-        assert autodiff.abs(z).value() == approx(abs(value))
-        assert autodiff.acos(z).value() == approx(cmath.acos(value))
-        assert autodiff.arg(z).value() == approx(cmath.phase(value))
-        assert autodiff.asin(z).value() == approx(cmath.asin(value))
-        assert autodiff.atan(z).value() == approx(cmath.atan(value))
+        assert autodiff.abs(z).value() == pytest.approx(
+            abs(value), rel=tolerance, abs=0
+        )
+        assert autodiff.acos(z).value() == pytest.approx(
+            cmath.acos(value), rel=tolerance, abs=0
+        )
+        assert autodiff.arg(z).value() == pytest.approx(
+            cmath.phase(value), rel=tolerance, abs=0
+        )
+        assert autodiff.asin(z).value() == pytest.approx(
+            cmath.asin(value), rel=tolerance, abs=0
+        )
+        assert autodiff.atan(z).value() == pytest.approx(
+            cmath.atan(value), rel=tolerance, abs=0
+        )
         assert autodiff.conj(z).value() == value.conjugate()
-        assert autodiff.cos(z).value() == approx(cmath.cos(value))
-        assert autodiff.cosh(z).value() == approx(cmath.cosh(value))
-        assert autodiff.exp(z).value() == approx(cmath.exp(value))
+        assert autodiff.cos(z).value() == pytest.approx(
+            cmath.cos(value), rel=tolerance, abs=0
+        )
+        assert autodiff.cosh(z).value() == pytest.approx(
+            cmath.cosh(value), rel=tolerance, abs=0
+        )
+        assert autodiff.exp(z).value() == pytest.approx(
+            cmath.exp(value), rel=tolerance, abs=0
+        )
         assert autodiff.imag(z).value() == value.imag
-        assert autodiff.log(z).value() == approx(cmath.log(value))
-        assert autodiff.log10(z).value() == approx(cmath.log10(value))
-        assert autodiff.polar(autodiff.abs(z), autodiff.arg(z)).value() == approx(value)
-        assert autodiff.pow(z, Complex(w)).value() == approx(value**w)
-        assert autodiff.pow(z, w).value() == approx(value**w)
-        assert autodiff.pow(z, 0.5).value() == approx(value**0.5)
+        assert autodiff.log(z).value() == pytest.approx(
+            cmath.log(value), rel=tolerance, abs=0
+        )
+        assert autodiff.log10(z).value() == pytest.approx(
+            cmath.log10(value), rel=tolerance, abs=0
+        )
+        assert autodiff.polar(
+            autodiff.abs(z), autodiff.arg(z)
+        ).value() == pytest.approx(value, rel=tolerance, abs=0)
+        assert autodiff.pow(z, Complex(w)).value() == pytest.approx(
+            value**w, rel=tolerance, abs=0
+        )
+        assert autodiff.pow(z, w).value() == pytest.approx(
+            value**w, rel=tolerance, abs=0
+        )
+        assert autodiff.pow(z, 0.5).value() == pytest.approx(
+            value**0.5, rel=tolerance, abs=0
+        )
         assert autodiff.pow(z, 0).value() == 1 + 0j
-        assert autodiff.pow(z, 3).value() == approx(value * value * value)
-        assert autodiff.pow(z, -2).value() == approx(1 / (value * value))
-        assert (z**3).value() == approx(value * value * value)
-        assert autodiff.pow(w, z).value() == approx(w**value)
-        assert autodiff.pow(2.0, z).value() == approx((2 + 0j) ** value)
+        assert autodiff.pow(z, 3).value() == pytest.approx(
+            value * value * value, rel=tolerance, abs=0
+        )
+        assert autodiff.pow(z, -2).value() == pytest.approx(
+            1 / (value * value), rel=tolerance, abs=0
+        )
+        assert (z**3).value() == pytest.approx(
+            value * value * value, rel=tolerance, abs=0
+        )
+        assert autodiff.pow(w, z).value() == pytest.approx(
+            w**value, rel=tolerance, abs=0
+        )
+        assert autodiff.pow(2.0, z).value() == pytest.approx(
+            (2 + 0j) ** value, rel=tolerance, abs=0
+        )
         assert autodiff.real(z).value() == value.real
-        assert autodiff.sin(z).value() == approx(cmath.sin(value))
-        assert autodiff.sinh(z).value() == approx(cmath.sinh(value))
-        assert autodiff.sqrt(z).value() == approx(cmath.sqrt(value))
-        assert autodiff.tan(z).value() == approx(cmath.tan(value))
-        assert autodiff.tanh(z).value() == approx(cmath.tanh(value))
+        assert autodiff.sin(z).value() == pytest.approx(
+            cmath.sin(value), rel=tolerance, abs=0
+        )
+        assert autodiff.sinh(z).value() == pytest.approx(
+            cmath.sinh(value), rel=tolerance, abs=0
+        )
+        assert autodiff.sqrt(z).value() == pytest.approx(
+            cmath.sqrt(value), rel=tolerance, abs=0
+        )
+        assert autodiff.tan(z).value() == pytest.approx(
+            cmath.tan(value), rel=tolerance, abs=0
+        )
+        assert autodiff.tanh(z).value() == pytest.approx(
+            cmath.tanh(value), rel=tolerance, abs=0
+        )
 
         # Python complex numbers give a Complex
         assert isinstance(autodiff.exp(value), Complex)
-        assert autodiff.exp(value).value() == approx(cmath.exp(value))
+        assert autodiff.exp(value).value() == pytest.approx(
+            cmath.exp(value), rel=tolerance, abs=0
+        )
 
     # polar() of constant magnitude and angle
     r = Real()
     r.set_value(2.0)
-    assert autodiff.polar(r, math.pi / 3).value() == approx(
-        cmath.rect(2.0, math.pi / 3)
+    assert autodiff.polar(r, math.pi / 3).value() == pytest.approx(
+        cmath.rect(2.0, math.pi / 3), rel=tolerance, abs=0
     )
 
 

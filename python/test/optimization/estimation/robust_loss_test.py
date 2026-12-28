@@ -10,6 +10,7 @@ from sleipnir.optimization import (
     geman_mcclure_loss,
     pseudo_huber_loss,
 )
+from tolerance import rounding_tolerance
 
 
 def test_robust_loss_values() -> None:
@@ -23,10 +24,14 @@ def test_robust_loss_values() -> None:
 
     # Each loss at a residual equal to its scale
     r_sq = Real(c * c)
-    assert cauchy_loss(r_sq, c).value() == pytest.approx(4.0 * math.log(2.0))
-    assert geman_mcclure_loss(r_sq, c).value() == pytest.approx(2.0)
+    assert cauchy_loss(r_sq, c).value() == pytest.approx(
+        4.0 * math.log(2.0), abs=rounding_tolerance(10)
+    )
+    assert geman_mcclure_loss(r_sq, c).value() == pytest.approx(
+        2.0, abs=rounding_tolerance(10)
+    )
     assert pseudo_huber_loss(r_sq, c).value() == pytest.approx(
-        8.0 * (math.sqrt(2.0) - 1.0)
+        8.0 * (math.sqrt(2.0) - 1.0), abs=rounding_tolerance(10)
     )
 
 

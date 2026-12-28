@@ -37,7 +37,7 @@ TEMPLATE_TEST_CASE("Similarity2 - Default value and set_value", "[Similarity2]",
   similarity.rotation().set_value(T(0.5));
   similarity.log_scale().set_value(log(T(3)));
 
-  constexpr T tolerance(1e-6);
+  constexpr T tolerance = rounding_tolerance<T>(10);
   CHECK(similarity.translation()[0].value() == T(1));
   CHECK(similarity.translation()[1].value() == T(-2));
   CHECK_THAT(similarity.rotation().value(), WithinAbs(T(0.5), tolerance));
@@ -83,7 +83,7 @@ TEMPLATE_TEST_CASE("Similarity2 - Operations", "[Similarity2]", SCALAR_TYPES) {
   const Eigen::Matrix3<T> T1 = to_eigen(T(1), T(2), T(0.7), T(1.5));
   const Eigen::Matrix3<T> T2 = to_eigen(T(-0.5), T(0.25), T(-2.1), T(0.4));
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   CHECK_THAT(similarity1.to_matrix().value(), WithinAbs(T1, tolerance));
   CHECK_THAT((similarity1 * similarity2).to_matrix().value(),
@@ -135,7 +135,7 @@ TEMPLATE_TEST_CASE("Similarity2 - relative_to()", "[Similarity2]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // other * this.relative_to(other) = this
   slp::Similarity2 similarity1{Eigen::Vector2<T>{T(1), T(2)}, T(0.5), T(1.5)};

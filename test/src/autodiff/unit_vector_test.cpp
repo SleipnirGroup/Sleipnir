@@ -73,11 +73,11 @@ TEMPLATE_TEST_CASE("UnitVector - Values and operators", "[UnitVector]",
 
   // set_value() normalizes
   n.set_value(Eigen::Vector3<T>{T(0), T(3), T(4)});
-  CHECK_THAT(n.value(),
-             WithinAbs(Eigen::Vector3<T>{T(0), T(0.6), T(0.8)}, T(1e-6)));
+  CHECK_THAT(n.value(), WithinAbs(Eigen::Vector3<T>{T(0), T(0.6), T(0.8)},
+                                  rounding_tolerance<T>(20)));
   m.set_value(Eigen::Vector3<T>{T(0), T(0), T(1)});
 
-  constexpr T tolerance(1e-6);
+  constexpr T tolerance = rounding_tolerance<T>(20);
   const Eigen::Vector3<T> n_value{T(0), T(0.6), T(0.8)};
   const Eigen::Vector3<T> m_value{T(0), T(0), T(1)};
 
@@ -133,7 +133,7 @@ TEMPLATE_TEST_CASE("UnitVector - Equality constraint", "[UnitVector]",
   a.set_value(Eigen::Vector3<T>{T(0.6), T(0.8), T(0)});
   b.set_value(Eigen::Vector3<T>{T(0.6), T(0.8), T(0)});
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // Unit vectors in ℝ³ have two degrees of freedom
   auto c = a == b;
@@ -243,7 +243,8 @@ TEMPLATE_TEST_CASE("UnitVector - Parameter", "[UnitVector]", SCALAR_TYPES) {
                             Eigen::Vector3<T>{T(-3), T(0), T(4)}}) {
     target.set_value(value);
     CHECK_THAT(Eigen::Vector3<T>{target.value()},
-               WithinAbs(Eigen::Vector3<T>{value.normalized()}, T(1e-6)));
+               WithinAbs(Eigen::Vector3<T>{value.normalized()},
+                         rounding_tolerance<T>(20)));
 
     CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 

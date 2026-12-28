@@ -28,7 +28,7 @@ def test_rotation3_default_and_set_value() -> None:
     assert q.value()[0] == 1.0
 
     q.set_value(1.0, 1.0, 1.0, 1.0)
-    assert q.value() == pytest.approx(np.full(4, 0.5))
+    assert q.value() == pytest.approx(np.full(4, 0.5), abs=rounding_tolerance(10))
 
 
 def test_rotation3_parameter() -> None:
@@ -42,7 +42,7 @@ def test_rotation3_parameter() -> None:
     # set_value() normalizes
     q.set_value(2.0, 0.0, 0.0, 2.0)
     assert q.value() == pytest.approx(
-        np.array([math.sqrt(0.5), 0.0, 0.0, math.sqrt(0.5)])
+        np.array([math.sqrt(0.5), 0.0, 0.0, math.sqrt(0.5)]), abs=rounding_tolerance(10)
     )
 
 
@@ -66,25 +66,37 @@ def test_rotation3_operations() -> None:
 
     # Composition
     q12_expected = q1_value * q2_value
-    assert (q1 * q2).value() == pytest.approx(q12_expected.as_quat(scalar_first=True))
+    assert (q1 * q2).value() == pytest.approx(
+        q12_expected.as_quat(scalar_first=True), abs=rounding_tolerance(50)
+    )
 
     # Inverse
     q1_inv = q1.inverse()
-    assert q1_inv.value() == pytest.approx(q1_value.inv().as_quat(scalar_first=True))
-    assert (q1 * q1_inv).value() == pytest.approx(np.array([1.0, 0.0, 0.0, 0.0]))
+    assert q1_inv.value() == pytest.approx(
+        q1_value.inv().as_quat(scalar_first=True), abs=rounding_tolerance(50)
+    )
+    assert (q1 * q1_inv).value() == pytest.approx(
+        np.array([1.0, 0.0, 0.0, 0.0]), abs=rounding_tolerance(50)
+    )
 
     # Rotation matrix
-    assert q1.to_matrix().value() == pytest.approx(q1_value.as_matrix())
+    assert q1.to_matrix().value() == pytest.approx(
+        q1_value.as_matrix(), abs=rounding_tolerance(50)
+    )
 
     # Rotating a UnitVector returns a UnitVector
     rotated_v = q1 @ v
     assert isinstance(rotated_v, UnitVector)
-    assert rotated_v.value() == pytest.approx(q1_value.as_matrix() @ v_value)
+    assert rotated_v.value() == pytest.approx(
+        q1_value.as_matrix() @ v_value, abs=rounding_tolerance(50)
+    )
 
     # Rotating a vector returns a vector
     rotated_p = q1 @ p_value
     assert isinstance(rotated_p, RealMatrix)
-    assert rotated_p.value() == pytest.approx(q1_value.as_matrix() @ p_value)
+    assert rotated_p.value() == pytest.approx(
+        q1_value.as_matrix() @ p_value, abs=rounding_tolerance(50)
+    )
 
 
 def test_rotation3_tolerance() -> None:
@@ -123,10 +135,10 @@ def test_rotation3_relative_to() -> None:
     q1 = Rotation3(qa.as_quat(scalar_first=True))
     q2 = Rotation3(qb.as_quat(scalar_first=True))
     assert (q2 * q1.relative_to(q2)).value() == pytest.approx(
-        qa.as_quat(scalar_first=True)
+        qa.as_quat(scalar_first=True), abs=rounding_tolerance(50)
     )
     assert q1.relative_to(Rotation3(1.0, 0.0, 0.0, 0.0)).value() == pytest.approx(
-        qa.as_quat(scalar_first=True)
+        qa.as_quat(scalar_first=True), abs=rounding_tolerance(50)
     )
 
 
@@ -145,7 +157,7 @@ def test_rotation3_to_vector_value(angle: float) -> None:
         q_value = Rotation.from_rotvec(angle * axis.ravel()).as_quat(scalar_first=True)
         q.set_value(*(sign * q_value))
 
-        assert r.value() == pytest.approx(angle * axis, abs=1e-5)
+        assert r.value() == pytest.approx(angle * axis, abs=rounding_tolerance(50))
 
 
 def test_rotation3_to_vector_derivatives() -> None:

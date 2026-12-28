@@ -46,10 +46,10 @@ TEMPLATE_TEST_CASE("Rotation3 - Default value and set_value", "[Rotation3]",
   CHECK(q.value().w() == T(1));
 
   q.set_value(Eigen::Quaternion<T>{T(1), T(1), T(1), T(1)});
-  CHECK_THAT(q.value().w(), WithinAbs(T(0.5), T(1e-6)));
-  CHECK_THAT(q.value().x(), WithinAbs(T(0.5), T(1e-6)));
-  CHECK_THAT(q.value().y(), WithinAbs(T(0.5), T(1e-6)));
-  CHECK_THAT(q.value().z(), WithinAbs(T(0.5), T(1e-6)));
+  CHECK_THAT(q.value().w(), WithinAbs(T(0.5), rounding_tolerance<T>(10)));
+  CHECK_THAT(q.value().x(), WithinAbs(T(0.5), rounding_tolerance<T>(10)));
+  CHECK_THAT(q.value().y(), WithinAbs(T(0.5), rounding_tolerance<T>(10)));
+  CHECK_THAT(q.value().z(), WithinAbs(T(0.5), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE("Rotation3 - Parameter", "[Rotation3]", SCALAR_TYPES) {
@@ -64,8 +64,8 @@ TEMPLATE_TEST_CASE("Rotation3 - Parameter", "[Rotation3]", SCALAR_TYPES) {
 
   // set_value() normalizes
   q.set_value(Eigen::Quaternion<T>{T(2), T(0), T(0), T(2)});
-  CHECK_THAT(q.value().w(), WithinAbs(sqrt(T(0.5)), T(1e-6)));
-  CHECK_THAT(q.value().z(), WithinAbs(sqrt(T(0.5)), T(1e-6)));
+  CHECK_THAT(q.value().w(), WithinAbs(sqrt(T(0.5)), rounding_tolerance<T>(10)));
+  CHECK_THAT(q.value().z(), WithinAbs(sqrt(T(0.5)), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE("Rotation3 - Operations match Eigen", "[Rotation3]",
@@ -89,7 +89,7 @@ TEMPLATE_TEST_CASE("Rotation3 - Operations match Eigen", "[Rotation3]",
   q2.set_value(q2_value);
   v.set_value(v_value);
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // Composition
   auto q12 = q1 * q2;
@@ -122,7 +122,7 @@ TEMPLATE_TEST_CASE("Rotation3 - Equality constraint", "[Rotation3]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // The constraint is the relative rotation vector, and q and −q are equal
   const Eigen::Quaternion<T> q{
@@ -170,7 +170,7 @@ TEMPLATE_TEST_CASE("Rotation3 - Tolerance", "[Rotation3]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Rotation3 - relative_to()", "[Rotation3]", SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // other * this.relative_to(other) = this
   const Eigen::Quaternion<T> qa{Eigen::AngleAxis<T>{
@@ -208,7 +208,7 @@ TEMPLATE_TEST_CASE("Rotation3 - to_vector() value", "[Rotation3]",
     q.set_value(q_value);
 
     Eigen::MatrixX<T> expected = T(angle) * axis;
-    CHECK_THAT(r.value(), WithinAbs(expected, T(1e-5)));
+    CHECK_THAT(r.value(), WithinAbs(expected, rounding_tolerance<T>(50)));
   }
 }
 

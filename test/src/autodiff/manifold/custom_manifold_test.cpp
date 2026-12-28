@@ -129,9 +129,9 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold point set registration",
   // Each iterate is a rotation matrix
   problem.add_callback([](const slp::IterationInfo<T>& info) {
     Eigen::Matrix2<T> R_value{{info.x[0], info.x[2]}, {info.x[1], info.x[3]}};
-    CHECK_THAT((R_value.transpose() * R_value - Eigen::Matrix2<T>::Identity())
-                   .template lpNorm<Eigen::Infinity>(),
-               WithinAbs(T(0), rounding_tolerance<T>(10)));
+    CHECK_THAT(
+        Eigen::Matrix2<T>{R_value.transpose() * R_value},
+        WithinAbs(Eigen::Matrix2<T>::Identity(), rounding_tolerance<T>(10)));
   });
 
   CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
@@ -140,8 +140,7 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold point set registration",
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
   Eigen::Matrix2<T> R_value = R.value();
-  CHECK_THAT((R_value - R_true).template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), solution_tolerance<T>(1)));
+  CHECK_THAT(R_value, WithinAbs(R_true, solution_tolerance<T>(1)));
   CHECK_THAT(t[0].value(), WithinAbs(t_true[0], solution_tolerance<T>(1)));
   CHECK_THAT(t[1].value(), WithinAbs(t_true[1], solution_tolerance<T>(1)));
 }
@@ -164,9 +163,8 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold default initial value",
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
   Eigen::Matrix2<T> R_value = R.value();
-  CHECK_THAT((R_value - Eigen::Matrix2<T>{{T(0), T(-1)}, {T(1), T(0)}})
-                 .template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), solution_tolerance<T>(1)));
+  CHECK_THAT(R_value, WithinAbs(Eigen::Matrix2<T>{{T(0), T(-1)}, {T(1), T(0)}},
+                                solution_tolerance<T>(1)));
 }
 
 TEMPLATE_TEST_CASE("Problem - Custom manifold parameter", "[Problem][Manifold]",
@@ -192,8 +190,7 @@ TEMPLATE_TEST_CASE("Problem - Custom manifold parameter", "[Problem][Manifold]",
     R.set_value(T(2) * rotation(θ));
 
     Eigen::Matrix2<T> R_value = R.value();
-    CHECK_THAT((R_value - rotation(θ)).template lpNorm<Eigen::Infinity>(),
-               WithinAbs(T(0), rounding_tolerance<T>(4)));
+    CHECK_THAT(R_value, WithinAbs(rotation(θ), rounding_tolerance<T>(4)));
 
     CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 

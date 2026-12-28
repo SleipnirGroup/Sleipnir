@@ -3,7 +3,7 @@ import pytest
 from scipy.spatial.transform import Rotation
 from sleipnir.autodiff import ExpressionType, Pose3, RealMatrix, Rotation3
 from sleipnir.optimization import ExitStatus, Problem
-from tolerance import solution_tolerance
+from tolerance import rounding_tolerance, solution_tolerance
 
 
 def test_pose3_default_and_set_value() -> None:
@@ -59,20 +59,26 @@ def test_pose3_operations() -> None:
     T1 = to_numpy(t1, q1)
     T2 = to_numpy(t2, q2)
 
-    assert pose1.to_matrix().value() == pytest.approx(T1)
-    assert (pose1 * pose2).to_matrix().value() == pytest.approx(T1 @ T2)
-    assert pose1.inverse().to_matrix().value() == pytest.approx(np.linalg.inv(T1))
+    assert pose1.to_matrix().value() == pytest.approx(T1, abs=rounding_tolerance(50))
+    assert (pose1 * pose2).to_matrix().value() == pytest.approx(
+        T1 @ T2, abs=rounding_tolerance(50)
+    )
+    assert pose1.inverse().to_matrix().value() == pytest.approx(
+        np.linalg.inv(T1), abs=rounding_tolerance(50)
+    )
     assert (pose1 * pose1.inverse()).to_matrix().value() == pytest.approx(
-        np.identity(4)
+        np.identity(4), abs=rounding_tolerance(50)
     )
 
     # Poses can also be made from a translation and a Rotation3
     pose2_from_parts = Pose3(RealMatrix(t2), Rotation3(q2.as_quat(scalar_first=True)))
-    assert pose2_from_parts.to_matrix().value() == pytest.approx(T2)
+    assert pose2_from_parts.to_matrix().value() == pytest.approx(
+        T2, abs=rounding_tolerance(50)
+    )
 
     p = np.array([[0.3], [-1.2], [0.8]])
     expected = (T1 @ np.vstack([p, [[1.0]]]))[:3]
-    assert (pose1 @ p).value() == pytest.approx(expected)
+    assert (pose1 @ p).value() == pytest.approx(expected, abs=rounding_tolerance(50))
 
 
 def test_pose3_equality_constraint() -> None:
@@ -106,5 +112,5 @@ def test_pose3_relative_to() -> None:
     pose1 = Pose3(np.array([[1.0], [2.0], [3.0]]), qa.as_quat(scalar_first=True))
     pose2 = Pose3(np.array([[-3.0], [1.0], [0.5]]), qb.as_quat(scalar_first=True))
     assert (pose2 * pose1.relative_to(pose2)).to_matrix().value() == pytest.approx(
-        pose1.to_matrix().value()
+        pose1.to_matrix().value(), abs=rounding_tolerance(50)
     )

@@ -32,50 +32,50 @@ TEMPLATE_TEST_CASE("Problem - Unconstrained 1D", "[Problem]", SCALAR_TYPES) {
   CHECK_THAT(x.value(), WithinAbs(T(3), solution_tolerance<T>(1)));
 }
 
-TEMPLATE_TEST_CASE("Problem - Unconstrained 2D", "[Problem]", SCALAR_TYPES) {
+TEMPLATE_TEST_CASE("Problem - Unconstrained 2D 1", "[Problem]", SCALAR_TYPES) {
   using T = TestType;
 
-  {
-    slp::Problem<T> problem;
+  slp::Problem<T> problem;
 
-    auto x = problem.real_decision_variable();
-    auto y = problem.real_decision_variable();
-    x.set_value(T(1));
-    y.set_value(T(2));
+  auto x = problem.real_decision_variable();
+  auto y = problem.real_decision_variable();
+  x.set_value(T(1));
+  y.set_value(T(2));
 
-    problem.minimize(x * x + y * y);
+  problem.minimize(x * x + y * y);
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-    CHECK_THAT(x.value(), WithinAbs(T(0), solution_tolerance<T>(1)));
-    CHECK_THAT(y.value(), WithinAbs(T(0), solution_tolerance<T>(1)));
-  }
-
-  {
-    slp::Problem<T> problem;
-
-    auto x = problem.real_decision_variable(2);
-    x[0].set_value(T(1));
-    x[1].set_value(T(2));
-
-    problem.minimize(x.T() * x);
-
-    CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
-
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
-
-    CHECK_THAT(x.value(0), WithinAbs(T(0), solution_tolerance<T>(1)));
-    CHECK_THAT(x.value(1), WithinAbs(T(0), solution_tolerance<T>(1)));
-  }
+  CHECK_THAT(x.value(), WithinAbs(T(0), solution_tolerance<T>(1)));
+  CHECK_THAT(y.value(), WithinAbs(T(0), solution_tolerance<T>(1)));
 }
 
-TEMPLATE_TEST_CASE("Problem - Equality-constrained", "[Problem]",
+TEMPLATE_TEST_CASE("Problem - Unconstrained 2D 2", "[Problem]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+
+  auto x = problem.real_decision_variable(2);
+  x[0].set_value(T(1));
+  x[1].set_value(T(2));
+
+  problem.minimize(x.T() * x);
+
+  CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  CHECK_THAT(x.value(0), WithinAbs(T(0), solution_tolerance<T>(1)));
+  CHECK_THAT(x.value(1), WithinAbs(T(0), solution_tolerance<T>(1)));
+}
+
+TEMPLATE_TEST_CASE("Problem - Equality-constrained 1", "[Problem]",
                    SCALAR_TYPES) {
   using T = TestType;
 
@@ -118,46 +118,47 @@ TEMPLATE_TEST_CASE("Problem - Equality-constrained", "[Problem]",
   // [x]   [18]
   // [y] = [ 6]
   // [λ]   [ 6]
-  {
-    slp::Problem<T> problem;
+  slp::Problem<T> problem;
 
-    auto x = problem.real_decision_variable();
-    auto y = problem.real_decision_variable();
+  auto x = problem.real_decision_variable();
+  auto y = problem.real_decision_variable();
 
-    problem.maximize(x * y);
+  problem.maximize(x * y);
 
-    problem.subject_to(x + T(3) * y == T(36));
+  problem.subject_to(x + T(3) * y == T(36));
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-    CHECK_THAT(x.value(), WithinAbs(T(18), solution_tolerance<T>(1)));
-    CHECK_THAT(y.value(), WithinAbs(T(6), solution_tolerance<T>(1)));
-  }
+  CHECK_THAT(x.value(), WithinAbs(T(18), solution_tolerance<T>(1)));
+  CHECK_THAT(y.value(), WithinAbs(T(6), solution_tolerance<T>(1)));
+}
 
-  {
-    slp::Problem<T> problem;
+TEMPLATE_TEST_CASE("Problem - Equality-constrained 2", "[Problem]",
+                   SCALAR_TYPES) {
+  using T = TestType;
 
-    auto x = problem.real_decision_variable(2);
-    x[0].set_value(T(1));
-    x[1].set_value(T(2));
+  slp::Problem<T> problem;
 
-    problem.minimize(x.T() * x);
+  auto x = problem.real_decision_variable(2);
+  x[0].set_value(T(1));
+  x[1].set_value(T(2));
 
-    problem.subject_to(x == Eigen::Vector2<T>{{T(3)}, {T(3)}});
+  problem.minimize(x.T() * x);
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  problem.subject_to(x == Eigen::Vector2<T>{{T(3)}, {T(3)}});
 
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::QUADRATIC);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    CHECK_THAT(x.value(0), WithinAbs(T(3), solution_tolerance<T>(1)));
-    CHECK_THAT(x.value(1), WithinAbs(T(3), solution_tolerance<T>(1)));
-  }
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  CHECK_THAT(x.value(0), WithinAbs(T(3), solution_tolerance<T>(1)));
+  CHECK_THAT(x.value(1), WithinAbs(T(3), solution_tolerance<T>(1)));
 }
 
 TEMPLATE_TEST_CASE("Problem - Inequality-constrained 2D", "[Problem]",

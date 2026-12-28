@@ -31,17 +31,21 @@ def test_twist2_exp_and_log() -> None:
     ξ = Twist2(np.array([[1.0], [-2.0]]), 2.5)
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
-        ξ.exp().to_matrix().value()
+        ξ.exp().to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     log = ξ.exp().log()
-    assert log.linear().value() == pytest.approx(np.array([[1.0], [-2.0]]))
-    assert log.angular().value() == pytest.approx(2.5)
+    assert log.linear().value() == pytest.approx(
+        np.array([[1.0], [-2.0]]), abs=rounding_tolerance(50)
+    )
+    assert log.angular().value() == pytest.approx(2.5, abs=rounding_tolerance(50))
 
     # Twist arithmetic
     sum = ξ + ξ - (-ξ)
     assert isinstance(sum, Twist2)
-    assert sum.linear().value() == pytest.approx(np.array([[3.0], [-6.0]]))
+    assert sum.linear().value() == pytest.approx(
+        np.array([[3.0], [-6.0]]), abs=rounding_tolerance(50)
+    )
     assert isinstance(ξ == 2.0 * ξ, EqualityConstraints)
 
 
