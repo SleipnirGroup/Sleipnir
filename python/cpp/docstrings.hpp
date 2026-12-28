@@ -2130,6 +2130,7 @@ R"doc(Applies the transcription method's dynamics constraints.
 Args:
     dynamics: The dynamics f(x, u) or f(t, x, u, dt).
     dynamics_type: The type of system dynamics.
+    timestep_method: The timestep method.
 
 )doc";
 
@@ -2155,6 +2156,7 @@ R"doc(Applies Hermite-Simpson collocation dynamics constraints.
 
 Args:
     dynamics: The explicit ODE f(x, u) or f(t, x, u, dt).
+    timestep_method: The timestep method.
 
 )doc";
 

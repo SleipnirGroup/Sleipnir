@@ -144,7 +144,7 @@ class OCP : public Problem<Scalar> {
 
     create_timesteps(dt, timestep_method);
 
-    constrain_dynamics(dynamics, dynamics_type);
+    constrain_dynamics(dynamics, dynamics_type, timestep_method);
   }
 
   /// Constrains the initial state.
@@ -453,13 +453,15 @@ class OCP : public Problem<Scalar> {
   ///
   /// @param dynamics The dynamics f(x, u) or f(t, x, u, dt).
   /// @param dynamics_type The type of system dynamics.
-  void constrain_dynamics(auto& dynamics, DynamicsType dynamics_type) {
+  /// @param timestep_method The timestep method.
+  void constrain_dynamics(auto& dynamics, DynamicsType dynamics_type,
+                          TimestepMethod timestep_method) {
     if (m_transcription_method == TranscriptionMethod::DIRECT_TRANSCRIPTION) {
       constrain_direct_transcription(dynamics, dynamics_type);
     } else if (m_transcription_method ==
                TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION) {
       slp_assert(dynamics_type == DynamicsType::EXPLICIT_ODE);
-      constrain_hermite_simpson_collocation(dynamics);
+      constrain_hermite_simpson_collocation(dynamics, timestep_method);
     } else if (m_transcription_method ==
                TranscriptionMethod::RADAU_COLLOCATION) {
       slp_assert(dynamics_type == DynamicsType::EXPLICIT_ODE);
@@ -498,8 +500,16 @@ class OCP : public Problem<Scalar> {
   /// Applies Hermite-Simpson collocation dynamics constraints.
   ///
   /// @param dynamics The explicit ODE f(x, u) or f(t, x, u, dt).
-  void constrain_hermite_simpson_collocation(auto& dynamics) {
+  /// @param timestep_method The timestep method.
+  void constrain_hermite_simpson_collocation(auto& dynamics,
+                                             TimestepMethod timestep_method) {
     Real<Scalar> time{0};
+
+    // ẋ at the end of a timestep equals ẋ at the start of the next one unless
+    // the dynamics depend on dt and dt differs between them
+    const bool reuse_xdot = std::invocable<decltype(dynamics), const State&,
+                                           const RealVector<Scalar>&> ||
+                            timestep_method != TimestepMethod::VARIABLE;
 
     auto displacement_rate = [](const auto& x, const auto& k,
                                 const auto& xdot) {
@@ -511,6 +521,8 @@ class OCP : public Problem<Scalar> {
     // The cubic polynomial is the displacement k(t) from the state at the start
     // of the timestep, so it also works for rotations and poses. k(t) is zero
     // at the start of the timestep.
+    auto xdot_begin =
+        evaluate<Derivative>(dynamics, time, m_X[0], m_U[0], dt()[0, 0]);
     for (int i = 0; i < m_num_steps; ++i) {
       Real h = dt()[0, i];
 
@@ -523,8 +535,6 @@ class OCP : public Problem<Scalar> {
       const auto& u_begin = m_U[i];
       const auto& u_end = m_U[i + 1];
 
-      auto xdot_begin =
-          evaluate<Derivative>(dynamics, t_begin, x_begin, u_begin, h);
       auto xdot_end = evaluate<Derivative>(dynamics, t_end, x_end, u_end, h);
 
       // k and its rate of change at the end of the timestep. The rate at the
@@ -561,6 +571,10 @@ class OCP : public Problem<Scalar> {
           kdot_c, Components::map(displacement_rate, x_begin, k_c, xdot_c)));
 
       time += h;
+
+      xdot_begin = reuse_xdot ? xdot_end
+                              : evaluate<Derivative>(dynamics, time, x_end,
+                                                     u_end, dt()[0, i + 1]);
     }
   }
 
