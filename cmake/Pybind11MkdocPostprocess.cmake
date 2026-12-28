@@ -6,7 +6,7 @@
 
 file(READ ${FILE} contents)
 string(
-    REGEX REPLACE "\nstatic const char \\*([A-Za-z0-9_]+) ="
+    REGEX REPLACE "\nstatic const char \\*([^ ]+) ="
     "\nconstexpr char \\1[] ="
     contents
     "${contents}"
