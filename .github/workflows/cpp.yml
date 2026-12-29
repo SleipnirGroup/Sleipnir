@@ -13,26 +13,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Windows x86_64
+          - name: Windows x86_64 (MSVC)
             os: windows-2025
             cmake-args:
-          - name: Windows aarch64
+          - name: Windows aarch64 (MSVC)
             os: windows-11-arm
             cmake-args:
-          - name: Linux x86_64
+          - name: Linux x86_64 (GCC 14)
             os: ubuntu-24.04
+            compiler: gcc
             cmake-args:
-          - name: Linux aarch64
+          - name: Linux aarch64 (GCC 14)
             os: ubuntu-24.04-arm
+            compiler: gcc
             cmake-args:
-          - name: macOS universal
+          - name: macOS universal (Apple Clang)
             os: macos-15
             cmake-args:
-          - name: Linux x86_64 (enable bound projection)
+          - name: Linux x86_64 (GCC 14, enable bound projection)
             os: ubuntu-24.04
+            compiler: gcc
             cmake-args: -DSLEIPNIR_ENABLE_BOUND_PROJECTION=ON
-          - name: Linux x86_64 (disable diagnostics)
+          - name: Linux x86_64 (GCC 14, disable diagnostics)
             os: ubuntu-24.04
+            compiler: gcc
             cmake-args: -DSLEIPNIR_DISABLE_DIAGNOSTICS=ON
 
     name: ${{ matrix.name }}
@@ -40,11 +44,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Make GCC 14 the default toolchain (Linux)
-        if: runner.os == 'Linux'
+      - name: Use GCC 14
+        if: matrix.compiler == 'gcc'
         run: |
-          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 200
-          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 200
+          echo "CC=gcc-14" >> $GITHUB_ENV
+          echo "CXX=g++-14" >> $GITHUB_ENV
 
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         if: runner.os == 'Windows'
@@ -117,18 +121,12 @@ jobs:
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 23 all
-          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-23 200
-          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-23 200
-          sudo update-alternatives --install /usr/bin/llvm-cov llvm-cov /usr/bin/llvm-cov-23 200
-          sudo update-alternatives --install /usr/bin/llvm-profdata llvm-profdata /usr/bin/llvm-profdata-23 200
-          echo "CC=clang" >> $GITHUB_ENV
-          echo "CXX=clang++" >> $GITHUB_ENV
           echo "CXXFLAGS=-stdlib=libc++" >> $GITHUB_ENV
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.11
 
-      - run: ./tools/generate_coverage.py --inputs sleipnir_autodiff_test sleipnir_optimization_test sleipnir_util_test --output sleipnir_test
+      - run: ./tools/generate_coverage.py --compiler clang-23 --inputs sleipnir_autodiff_test sleipnir_optimization_test sleipnir_util_test --output sleipnir_test
         env:
           SCCACHE_GHA_ENABLED: true
 

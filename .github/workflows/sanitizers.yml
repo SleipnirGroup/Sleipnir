@@ -32,10 +32,8 @@ jobs:
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 23 all
-          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-23 200
-          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-23 200
-          echo "CC=clang" >> $GITHUB_ENV
-          echo "CXX=clang++" >> $GITHUB_ENV
+          echo "CC=clang-23" >> $GITHUB_ENV
+          echo "CXX=clang++-23" >> $GITHUB_ENV
           echo "CXXFLAGS=-stdlib=libc++" >> $GITHUB_ENV
 
       - name: Set up sccache
