@@ -280,6 +280,14 @@ void double_integrator_variable_timestep_test(
   auto& X = problem.X();
   auto& U = problem.U();
 
+  // Initial guess
+  if (transcription_method != slp::TranscriptionMethod::SINGLE_SHOOTING) {
+    for (int k = 0; k < N + 1; ++k) {
+      X[k][0].set_value(waypoints[k]);
+      X[k][1].set_value(velocity);
+    }
+  }
+
   // Pass through one waypoint per timestep at a constant velocity
   problem.constrain_initial_state(Eigen::Vector2<T>{waypoints[0], velocity});
   for (int k = 1; k < N + 1; ++k) {
