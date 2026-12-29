@@ -100,7 +100,7 @@ TEMPLATE_TEST_CASE("UnitVector - Values and operators", "[UnitVector]",
   slp::Real s{T(2)};
 
   CHECK_THAT((A * n).value(), WithinAbs(A * n_value, tolerance));
-  CHECK_THAT((slp::RealMatrix{A} * n).value(),
+  CHECK_THAT((slp::RealMatrix<T>{A} * n).value(),
              WithinAbs(A * n_value, tolerance));
   CHECK_THAT((T(2) * n).value(), WithinAbs(T(2) * n_value, tolerance));
   CHECK_THAT((n * T(2)).value(), WithinAbs(T(2) * n_value, tolerance));
@@ -111,7 +111,7 @@ TEMPLATE_TEST_CASE("UnitVector - Values and operators", "[UnitVector]",
   CHECK_THAT((n - m).value(), WithinAbs(n_value - m_value, tolerance));
   CHECK_THAT((n + m_value).value(), WithinAbs(n_value + m_value, tolerance));
   CHECK_THAT((m_value - n).value(), WithinAbs(m_value - n_value, tolerance));
-  CHECK_THAT((n - slp::RealMatrix{m_value}).value(),
+  CHECK_THAT((n - slp::RealMatrix<T>{m_value}).value(),
              WithinAbs(n_value - m_value, tolerance));
   CHECK_THAT((n.T() * m).value(0), WithinAbs(n_value.dot(m_value), tolerance));
   CHECK_THAT(n.dot(m).value(), WithinAbs(n_value.dot(m_value), tolerance));

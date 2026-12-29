@@ -115,7 +115,8 @@ class Pose2 : public ManifoldPoint<Scalar_> {
     const auto& x = m_translation[0];
     const auto& y = m_translation[1];
 
-    return Twist2{RealVector{{α * x + half_θ * y}, {α * y - half_θ * x}}, θ};
+    return Twist2{
+        RealVector<Scalar>{{α * x + half_θ * y}, {α * y - half_θ * x}}, θ};
   }
 
   /// Returns the 3x3 homogeneous transformation matrix.
@@ -212,7 +213,7 @@ Pose2<Scalar> Twist2<Scalar>::exp() const {
   Real<Scalar> A = detail::sin_over_theta(θ_sq);
   Real<Scalar> B = θ * detail::one_minus_cos_over_theta_sq(θ_sq);
 
-  return Pose2{RealVector{{A * ρ[0] - B * ρ[1]}, {B * ρ[0] + A * ρ[1]}},
+  return Pose2{RealVector<Scalar>{{A * ρ[0] - B * ρ[1]}, {B * ρ[0] + A * ρ[1]}},
                Rotation2{θ}};
 }
 

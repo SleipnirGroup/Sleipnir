@@ -122,9 +122,9 @@ Twist2<Scalar> commutator([[maybe_unused]] const Pose2<Scalar>& x,
   const auto& ω_a = a.angular();
   const auto& ω_b = b.angular();
 
-  return Twist2<Scalar>{
-      RealVector{{ω_b * v_a[1] - ω_a * v_b[1]}, {ω_a * v_b[0] - ω_b * v_a[0]}},
-      Real{Scalar(0)}};
+  return Twist2<Scalar>{RealVector<Scalar>{{ω_b * v_a[1] - ω_a * v_b[1]},
+                                           {ω_a * v_b[0] - ω_b * v_a[0]}},
+                        Real{Scalar(0)}};
 }
 
 /// Returns the commutator of two derivatives of a pose.
