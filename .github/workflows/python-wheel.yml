@@ -27,11 +27,11 @@ jobs:
       # https://github.com/actions/checkout/issues/882
       - run: git fetch --tags --force origin
 
-      - name: Make GCC 14 the default toolchain (Linux)
+      - name: Use GCC 14 (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 200
-          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 200
+          echo "CC=gcc-14" >> $GITHUB_ENV
+          echo "CXX=g++-14" >> $GITHUB_ENV
 
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         if: runner.os == 'Windows'

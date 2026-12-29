@@ -22,10 +22,8 @@ jobs:
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 23 all
-          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-23 200
-          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-23 200
-          echo "CC=clang" >> $GITHUB_ENV
-          echo "CXX=clang++" >> $GITHUB_ENV
+          echo "CC=clang-23" >> $GITHUB_ENV
+          echo "CXX=clang++-23" >> $GITHUB_ENV
           echo "CXXFLAGS=-stdlib=libc++" >> $GITHUB_ENV
 
       - run: pip install --user --break-system-packages --group docstrings
@@ -123,11 +121,8 @@ jobs:
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 23 all
-          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-23 200
-          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-23 200
-          sudo update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-23 200
-          echo "CC=clang" >> $GITHUB_ENV
-          echo "CXX=clang++" >> $GITHUB_ENV
+          echo "CC=clang-23" >> $GITHUB_ENV
+          echo "CXX=clang++-23" >> $GITHUB_ENV
           echo "CXXFLAGS=-stdlib=libc++" >> $GITHUB_ENV
 
       - run: pip install --group docstrings "ctcache @ git+https://github.com/matus-chochlik/ctcache@2cb1c2bdd86f5e56a9044908f7c36a8a04a30ca2"
@@ -138,7 +133,7 @@ jobs:
       # ctcache doesn't hash the clang-tidy version, so the cache key does
       - name: Get clang-tidy version
         id: clang-tidy
-        run: echo "version=$(clang-tidy --version | sha256sum | cut -c1-16)" >> $GITHUB_OUTPUT
+        run: echo "version=$(clang-tidy-23 --version | sha256sum | cut -c1-16)" >> $GITHUB_OUTPUT
 
       - name: Restore ctcache
         uses: actions/cache/restore@v6
@@ -149,7 +144,7 @@ jobs:
 
       # FIXME: Remove includecstdio after the next nanobind release
       - name: Run clang-tidy
-        run: ./tools/run_clang_tidy.py -p build --extra-arg=-std=c++23 --extra-arg=-includecstdio
+        run: ./tools/run_clang_tidy.py -p build --clang-tidy clang-tidy-23 --extra-arg=-std=c++23 --extra-arg=-includecstdio
         env:
           CTCACHE_DIR: ${{ runner.temp }}/ctcache
 

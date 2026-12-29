@@ -7,13 +7,27 @@ gcovr (GCC).
 
 import argparse
 import os
+import re
 import subprocess
 from pathlib import Path
 
 BUILD_DIR = Path("build-coverage")
 IGNORE_REGEX = "_deps/|test/"
 
-COMPILERS = {"clang": ("clang", "clang++"), "gcc": ("gcc", "g++")}
+CXX_COMPILERS = {"clang": "clang++", "gcc": "g++"}
+
+
+def parse_compiler(compiler: str) -> tuple[str, str]:
+    """
+    Splits a compiler name like "clang-23" into its family ("clang") and version
+    suffix ("-23", or empty if there isn't one).
+    """
+    match = re.fullmatch(r"(clang|gcc)(-\d+)?", compiler)
+    if not match:
+        raise argparse.ArgumentTypeError(
+            f"expected clang or gcc with an optional version suffix, got '{compiler}'"
+        )
+    return match[1], match[2] or ""
 
 
 def main() -> None:
@@ -31,12 +45,14 @@ def main() -> None:
     )
     parser.add_argument(
         "--compiler",
-        choices=COMPILERS.keys(),
+        type=parse_compiler,
         default="clang",
-        help="compiler to build with; gcc requires gcovr",
+        help="compiler to build with, optionally versioned (e.g., clang-23 or "
+        "gcc-14); coverage tools with the same version are used; gcc requires "
+        "gcovr (default: %(default)s)",
     )
     args = parser.parse_args()
-    cc, cxx = COMPILERS[args.compiler]
+    family, suffix = args.compiler
 
     # Build executables. Configure from scratch so switching compilers doesn't
     # discard the cache entries below.
@@ -49,8 +65,8 @@ def main() -> None:
             "-S",
             ".",
             "-DCMAKE_BUILD_TYPE=Coverage",
-            f"-DCMAKE_C_COMPILER={cc}",
-            f"-DCMAKE_CXX_COMPILER={cxx}",
+            f"-DCMAKE_C_COMPILER={family}{suffix}",
+            f"-DCMAKE_CXX_COMPILER={CXX_COMPILERS[family]}{suffix}",
             "-DCMAKE_C_COMPILER_LAUNCHER=sccache",
             "-DCMAKE_CXX_COMPILER_LAUNCHER=sccache",
         ],
@@ -69,13 +85,13 @@ def main() -> None:
         check=True,
     )
 
-    if args.compiler == "clang":
-        generate_llvm_cov_reports(args.inputs, args.output)
+    if family == "clang":
+        generate_llvm_cov_reports(args.inputs, args.output, suffix)
     else:
-        generate_gcovr_reports(args.inputs, args.output)
+        generate_gcovr_reports(args.inputs, args.output, suffix)
 
 
-def generate_llvm_cov_reports(inputs: list[str], output: str) -> None:
+def generate_llvm_cov_reports(inputs: list[str], output: str, suffix: str) -> None:
     # Run executables, each writing its own raw profile
     profraws = []
     for target in inputs:
@@ -92,7 +108,7 @@ def generate_llvm_cov_reports(inputs: list[str], output: str) -> None:
     # Merge raw profiles
     profdata = f"{output}.profdata"
     subprocess.run(
-        ["llvm-profdata", "merge", "-sparse", *profraws, "-o", profdata],
+        [f"llvm-profdata{suffix}", "merge", "-sparse", *profraws, "-o", profdata],
         cwd=BUILD_DIR,
         check=True,
     )
@@ -111,18 +127,21 @@ def generate_llvm_cov_reports(inputs: list[str], output: str) -> None:
     # Generate reports
     with open(BUILD_DIR / f"coverage-line-by-line-{output}.html", "w") as f:
         subprocess.run(
-            ["llvm-cov", "show", *cov_args, "-format=html"],
+            [f"llvm-cov{suffix}", "show", *cov_args, "-format=html"],
             cwd=BUILD_DIR,
             stdout=f,
             check=True,
         )
     with open(BUILD_DIR / f"coverage-report-{output}.txt", "w") as f:
         subprocess.run(
-            ["llvm-cov", "report", *cov_args], cwd=BUILD_DIR, stdout=f, check=True
+            [f"llvm-cov{suffix}", "report", *cov_args],
+            cwd=BUILD_DIR,
+            stdout=f,
+            check=True,
         )
 
 
-def generate_gcovr_reports(inputs: list[str], output: str) -> None:
+def generate_gcovr_reports(inputs: list[str], output: str, suffix: str) -> None:
     # gcov counters accumulate across runs, so remove those from previous runs
     for gcda in BUILD_DIR.rglob("*.gcda"):
         gcda.unlink()
@@ -137,6 +156,8 @@ def generate_gcovr_reports(inputs: list[str], output: str) -> None:
     subprocess.run(
         [
             "gcovr",
+            "--gcov-executable",
+            f"gcov{suffix}",
             "--root",
             ".",
             f"--exclude=.*({IGNORE_REGEX})",

@@ -102,6 +102,11 @@ def main() -> None:
         help="number of clang-tidy processes to run in parallel",
     )
     parser.add_argument(
+        "--clang-tidy",
+        default="clang-tidy",
+        help="clang-tidy executable to run (default: %(default)s)",
+    )
+    parser.add_argument(
         "--extra-arg",
         action="append",
         default=[],
@@ -129,7 +134,7 @@ def main() -> None:
 
     command = [
         "clang-tidy-cache",
-        "clang-tidy",
+        args.clang_tidy,
         "--quiet",
         "-p",
         compile_commands_dir,

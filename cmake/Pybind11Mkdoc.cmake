@@ -22,12 +22,16 @@ function(pybind11_mkdoc target headers)
     )
 
     if(UNIX AND NOT APPLE)
-        # Get default clang version
-        execute_process(
-            COMMAND clang++ --version
-            OUTPUT_VARIABLE clang_version
-            COMMAND_ERROR_IS_FATAL ANY
-        )
+        # Get clang version
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+            set(clang_version ${CMAKE_CXX_COMPILER_VERSION})
+        else()
+            execute_process(
+                COMMAND clang++ --version
+                OUTPUT_VARIABLE clang_version
+                COMMAND_ERROR_IS_FATAL ANY
+            )
+        endif()
         string(REGEX MATCH "[0-9]+" clang_version ${clang_version})
 
         # LLVM environment variables
