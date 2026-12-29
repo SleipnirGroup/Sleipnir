@@ -9,6 +9,7 @@
 #include <chrono>
 #include <format>
 #include <functional>
+#include <variant>
 
 #include <Eigen/Core>
 #include <sleipnir/autodiff/expression_type.hpp>
@@ -102,17 +103,27 @@ bool takes_x_u(const nb::callable& f) {
   }
 }
 
-/// Converts Python dynamics f(x, u) or f(t, x, u, dt) to a C++ function
-/// f(t, x, u, dt).
+/// C++ function f(x, u) or f(t, x, u, dt) that calls Python dynamics.
+using Dynamics = std::variant<
+    std::function<nb::object(const nb::object&, const RealVector<double>&)>,
+    std::function<nb::object(const Real<double>&, const nb::object&,
+                             const RealVector<double>&, const Real<double>&)>>;
+
+/// Converts Python dynamics f(x, u) or f(t, x, u, dt) to a C++ function with
+/// the same parameters.
 ///
 /// @param dynamics The dynamics.
 /// @return The C++ function.
-auto to_dynamics(const nb::callable& dynamics) {
-  return [&dynamics, takes_x_u = takes_x_u(dynamics)](
-             const Real<double>& t, const nb::object& x,
-             const RealVector<double>& u, const Real<double>& dt) {
-    return takes_x_u ? dynamics(x, u) : dynamics(t, x, u, dt);
-  };
+Dynamics to_dynamics(const nb::callable& dynamics) {
+  if (takes_x_u(dynamics)) {
+    return [&](const nb::object& x, const RealVector<double>& u) {
+      return dynamics(x, u);
+    };
+  } else {
+    return [&](const Real<double>& t, const nb::object& x,
+               const RealVector<double>& u,
+               const Real<double>& dt) { return dynamics(t, x, u, dt); };
+  }
 }
 
 }  // namespace
@@ -127,23 +138,28 @@ void bind_ocp(nb::class_<OCP<double, nb::object>, Problem<double>>& cls) {
          const nb::callable& dynamics, DynamicsType dynamics_type,
          TimestepMethod timestep_method,
          TranscriptionMethod transcription_method) {
-        new (self) OCP<double, nb::object>{
-            [&](Problem<double>& problem) {
-              // In single-shooting, the initial state is a parameter
-              if (transcription_method ==
-                  TranscriptionMethod::SINGLE_SHOOTING) {
-                return nb::cast(problem.real_parameter(num_states));
-              } else {
-                return nb::cast(problem.real_decision_variable(num_states));
-              }
+        std::visit(
+            [&](const auto& dynamics) {
+              new (self) OCP<double, nb::object>{
+                  [&](Problem<double>& problem) {
+                    // In single-shooting, the initial state is a parameter
+                    if (transcription_method ==
+                        TranscriptionMethod::SINGLE_SHOOTING) {
+                      return nb::cast(problem.real_parameter(num_states));
+                    } else {
+                      return nb::cast(
+                          problem.real_decision_variable(num_states));
+                    }
+                  },
+                  num_inputs,
+                  dt,
+                  num_steps,
+                  dynamics,
+                  dynamics_type,
+                  timestep_method,
+                  transcription_method};
             },
-            num_inputs,
-            dt,
-            num_steps,
-            to_dynamics(dynamics),
-            dynamics_type,
-            timestep_method,
-            transcription_method};
+            to_dynamics(dynamics));
       },
       nb::sig("def __init__(self: OCP[sleipnir._sleipnir.autodiff.RealMatrix], "
               "num_states: int, num_inputs: "
@@ -175,23 +191,26 @@ void bind_ocp(nb::class_<OCP<double, nb::object>, Problem<double>>& cls) {
          TimestepMethod timestep_method,
          TranscriptionMethod transcription_method) {
         try {
-          new (self.p)
-              OCP<double, nb::object>{[&](Problem<double>&) {
-                                        // The constructor passes the partially
-                                        // constructed problem to create_x().
-                                        // Its Problem base class is constructed
-                                        // by then, so mark the Python object as
-                                        // usable but not destructible.
-                                        nb::inst_set_state(self.h, true, false);
-                                        return create_x(nb::borrow(self.h));
-                                      },
-                                      num_inputs,
-                                      dt,
-                                      num_steps,
-                                      to_dynamics(dynamics),
-                                      dynamics_type,
-                                      timestep_method,
-                                      transcription_method};
+          std::visit(
+              [&](const auto& dynamics) {
+                new (self.p) OCP<double, nb::object>{
+                    [&](Problem<double>&) {
+                      // The constructor passes the partially constructed
+                      // problem to create_x(). Its Problem base class is
+                      // constructed by then, so mark the Python object as
+                      // usable but not destructible.
+                      nb::inst_set_state(self.h, true, false);
+                      return create_x(nb::borrow(self.h));
+                    },
+                    num_inputs,
+                    dt,
+                    num_steps,
+                    dynamics,
+                    dynamics_type,
+                    timestep_method,
+                    transcription_method};
+              },
+              to_dynamics(dynamics));
         } catch (...) {
           nb::inst_set_state(self.h, false, false);
           throw;
