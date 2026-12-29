@@ -23,6 +23,10 @@ jobs:
             os: ubuntu-24.04
             compiler: gcc
             cmake-args:
+          - name: Linux x86_64 (Clang 18, libc++)
+            os: ubuntu-24.04
+            compiler: clang
+            cmake-args:
           - name: Linux aarch64 (GCC 14)
             os: ubuntu-24.04-arm
             compiler: gcc
@@ -49,6 +53,15 @@ jobs:
         run: |
           echo "CC=gcc-14" >> $GITHUB_ENV
           echo "CXX=g++-14" >> $GITHUB_ENV
+
+      - name: Use Clang 18 and libc++
+        if: matrix.compiler == 'clang'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libc++-18-dev libc++abi-18-dev
+          echo "CC=clang-18" >> $GITHUB_ENV
+          echo "CXX=clang++-18" >> $GITHUB_ENV
+          echo "CXXFLAGS=-stdlib=libc++" >> $GITHUB_ENV
 
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         if: runner.os == 'Windows'
