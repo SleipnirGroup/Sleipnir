@@ -56,10 +56,11 @@ void attitude_kinematics_test(auto dynamics, slp::DynamicsType dynamics_type,
 
   auto& U = problem.U();
 
-  // Direct collocation interpolates linearly between inputs, so integrate the
-  // cost with the trapezoidal rule
+  // Hermite-Simpson collocation interpolates linearly between inputs, so
+  // integrate the cost with the trapezoidal rule
   slp::Real J{T(0)};
-  if (transcription_method == slp::TranscriptionMethod::DIRECT_COLLOCATION) {
+  if (transcription_method ==
+      slp::TranscriptionMethod::HERMITE_SIMPSON_COLLOCATION) {
     for (int k = 0; k < N; ++k) {
       J += T(0.5) * (U[k].squared_norm() + U[k + 1].squared_norm());
     }
@@ -94,7 +95,8 @@ TEMPLATE_TEST_CASE("OCP - Attitude kinematics", "[OCP]", SCALAR_TYPES) {
   using enum slp::DynamicsType;
   using enum slp::TranscriptionMethod;
   attitude_kinematics_test<T>(ode, EXPLICIT_ODE, DIRECT_TRANSCRIPTION);
-  attitude_kinematics_test<T>(ode, EXPLICIT_ODE, DIRECT_COLLOCATION);
+  attitude_kinematics_test<T>(ode, EXPLICIT_ODE, HERMITE_SIMPSON_COLLOCATION);
+  attitude_kinematics_test<T>(ode, EXPLICIT_ODE, RADAU_COLLOCATION);
   attitude_kinematics_test<T>(ode, EXPLICIT_ODE, SINGLE_SHOOTING);
   attitude_kinematics_test<T>(discrete, DISCRETE, DIRECT_TRANSCRIPTION);
   attitude_kinematics_test<T>(discrete, DISCRETE, SINGLE_SHOOTING);
@@ -112,9 +114,11 @@ void tumbling_rigid_body_test(slp::TranscriptionMethod transcription_method) {
   const State x_final =
       AttitudeUtil<T>::simulate(x_initial, Eigen::Vector3<T>::Zero(), T(1));
 
-  // Final state's error after N timesteps over 1 s
+  // Final state's error after N timesteps over 1 s. The timesteps are long
+  // enough that truncation error dominates rounding error, even for Radau
+  // collocation with float.
   gch::small_vector<T> errors;
-  for (int N : {5, 10}) {
+  for (int N : {2, 4}) {
     slp::OCP problem{[](slp::Problem<T>& problem) {
                        return State{problem.rotation3_decision_variable(),
                                     problem.real_decision_variable(3)};
@@ -151,7 +155,7 @@ void tumbling_rigid_body_test(slp::TranscriptionMethod transcription_method) {
     errors.push_back(x_error.template lpNorm<Eigen::Infinity>());
   }
 
-  // Every transcription method is 4th-order accurate
+  // Every transcription method is at least 4th-order accurate
   using std::log2;
   CHECK(log2(errors[0] / errors[1]) > T(3.5));
 }
@@ -161,6 +165,7 @@ TEMPLATE_TEST_CASE("OCP - Tumbling rigid body", "[OCP]", SCALAR_TYPES) {
 
   using enum slp::TranscriptionMethod;
   tumbling_rigid_body_test<T>(DIRECT_TRANSCRIPTION);
-  tumbling_rigid_body_test<T>(DIRECT_COLLOCATION);
+  tumbling_rigid_body_test<T>(HERMITE_SIMPSON_COLLOCATION);
+  tumbling_rigid_body_test<T>(RADAU_COLLOCATION);
   tumbling_rigid_body_test<T>(SINGLE_SHOOTING);
 }

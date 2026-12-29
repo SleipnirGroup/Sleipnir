@@ -6,6 +6,7 @@ from cart_pole_util import (
     cart_pole_dynamics_variable,
     cart_pole_simulate,
 )
+from radau_iia import radau_iia
 from sleipnir.autodiff import ExpressionType, RealMatrix
 from sleipnir.optimization import (
     OCP,
@@ -22,7 +23,7 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + t * (b - a)
 
 
-def test_cart_pole_ocp() -> None:
+def cart_pole_test(test_name: str, transcription_method: TranscriptionMethod) -> None:
     TOTAL_TIME = 5  # s
     dt = 0.05  # s
     N = int(TOTAL_TIME / dt)
@@ -41,7 +42,7 @@ def test_cart_pole_ocp() -> None:
         cart_pole_dynamics_variable,
         DynamicsType.EXPLICIT_ODE,
         TimestepMethod.FIXED,
-        TranscriptionMethod.DIRECT_COLLOCATION,
+        transcription_method,
     )
 
     # x = [q, q̇]ᵀ = [x, θ, ẋ, θ̇]ᵀ
@@ -96,10 +97,27 @@ def test_cart_pole_ocp() -> None:
         assert U[k].value(0) >= -u_max - solution_tolerance(1)
         assert U[k].value(0) <= u_max + solution_tolerance(1)
 
+        if transcription_method == TranscriptionMethod.RADAU_COLLOCATION:
+            # Dynamics constraints
+            #
+            # Radau collocation's state at the end of a step equals one step of
+            # the three-stage Radau IIA method with the step's input held
+            # constant.
+            expected_x_end = radau_iia(
+                cart_pole_dynamics_variable,
+                X[k].value(),
+                U[k].value(),
+                problem.dt().value(0, k),
+            )
+            assert X[k + 1].value() == pytest.approx(
+                expected_x_end, abs=solution_tolerance(1)
+            )
+            continue
+
         # Dynamics constraints
         #
-        # Direct collocation interpolates linearly between inputs. The tolerance
-        # allows for its integration error.
+        # Hermite-Simpson collocation interpolates linearly between inputs. The
+        # tolerance allows for its integration error.
         expected_x_k1 = cart_pole_simulate(
             X[k].value(), U[k].value(), U[k + 1].value(), problem.dt().value(0, k)
         )
@@ -114,7 +132,7 @@ def test_cart_pole_ocp() -> None:
     assert X[N].value(3) == pytest.approx(x_final[3, 0], abs=solution_tolerance(1))
 
     # Log states for offline viewing
-    with open("Cart-pole states.csv", "w") as f:
+    with open(f"{test_name} states.csv", "w") as f:
         f.write(
             "Time (s),Cart position (m),Pole angle (rad),Cart velocity (m/s),Pole angular velocity (rad/s)\n"
         )
@@ -128,7 +146,7 @@ def test_cart_pole_ocp() -> None:
             time += problem.dt().value(0, k)
 
     # Log inputs for offline viewing
-    with open("Cart-pole inputs.csv", "w") as f:
+    with open(f"{test_name} inputs.csv", "w") as f:
         f.write("Time (s),Cart force (N)\n")
 
         time = 0.0
@@ -136,3 +154,14 @@ def test_cart_pole_ocp() -> None:
             f.write(f"{time},{U[k].value(0)}\n")
 
             time += problem.dt().value(0, k)
+
+
+def test_cart_pole_ocp_hermite_simpson_collocation() -> None:
+    cart_pole_test(
+        "Cart-pole Hermite-Simpson Collocation",
+        TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+    )
+
+
+def test_cart_pole_ocp_radau_collocation() -> None:
+    cart_pole_test("Cart-pole Radau Collocation", TranscriptionMethod.RADAU_COLLOCATION)

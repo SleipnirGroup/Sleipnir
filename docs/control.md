@@ -250,11 +250,12 @@ Don't use a single dt variable. With cost N·dt, dt is poorly scaled and can fai
 
 ## Transcription
 
-The formulation above is called direct transcription. `OCP` is a `Problem` that creates the states, inputs, and dynamics constraints for you from a dynamics function. It supports three transcription methods:
+The formulation above is called direct transcription. `OCP` is a `Problem` that creates the states, inputs, and dynamics constraints for you from a dynamics function. It supports four transcription methods. `TranscriptionMethod`'s API docs describe how each one works and which kinds of dynamics it supports.
 
-* Direct transcription makes each state a decision variable and integrates the dynamics between them. It's the default and a good first choice.
-* Direct collocation represents the states between timesteps as cubic polynomials whose slopes match the dynamics at each midpoint. The input varies linearly over each timestep instead of being held constant.
-* Single-shooting computes the states from the inputs instead of making them decision variables. The problem has fewer variables, but each state depends on every earlier input. That makes the derivatives dense and long trajectories slow to solve.
+* Use direct transcription by default. It makes each state a decision variable, works with both continuous and discrete dynamics, and holds the input constant over each timestep like a digital controller does.
+* Use Hermite-Simpson collocation when direct transcription converges slowly on nonlinear dynamics, or needs too many timesteps to stay stable. It often takes fewer iterations because its constraints nest dynamics evaluations less deeply. The input can chatter if the timestep is much longer than the system's fastest time constant.
+* Use Radau collocation for stiff systems, like a motor whose current settles much faster than its velocity, when a timestep short enough for the other methods would require too many timesteps. It's slower to solve for the same number of timesteps because it adds two states per timestep as decision variables.
+* Use single-shooting for short trajectories with many states and few inputs. It computes the states from the inputs instead of making them decision variables, but each state depends on every earlier input. This coupling makes the linear system solved at each iteration dense, so long trajectories are slow to solve.
 
 The timestep must be short enough for the system's fastest dynamics, like a motor's current. If it's too long, the solver can succeed with a trajectory that doesn't follow the dynamics. To check that the timestep is short enough, simulate the solution's inputs with a much shorter one and compare the resulting states to the solution's.
 

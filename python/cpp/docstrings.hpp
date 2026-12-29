@@ -2015,32 +2015,19 @@ constexpr char mkd_doc_slp_OCP[] =
 R"doc(This class allows the user to pose and solve a constrained optimal
 control problem (OCP) in a variety of ways.
 
-The system is transcribed by one of three methods (direct
-transcription, direct collocation, or single-shooting) and additional
-constraints can be added.
+TranscriptionMethod determines how the system is transcribed into
+decision variables and constraints. Additional constraints can be
+added. See
+https://sleipnirgroup.github.io/Sleipnir/md_control.html#transcription
+for how to choose a transcription method.
 
 The trajectory is divided into num_steps timesteps. The num_steps+1
 times at their ends are called knot points. The state x and input u
 are defined at each knot point.
 
-In direct transcription, x at each knot point is made of decision
-variables constrained to the integrated dynamics from the previous
-knot point. In direct collocation, the trajectory is modeled as a
-series of cubic polynomials where the centerpoint slope is
-constrained. In single-shooting, x at each knot point is an explicit
-function of the initial state and all previous inputs.
-
-Explicit ODEs are integrated using rk4().
-
 For explicit ODEs, the function must be in the form dx/dt = f(t, x,
 u). For discrete dynamics, the function must be in the form xₖ₊₁ =
 f(t, xₖ, uₖ).
-
-Direct collocation requires an explicit ODE. Direct transcription and
-single-shooting can use either an explicit ODE or discrete dynamics.
-
-https://underactuated.mit.edu/trajopt.html goes into more detail on
-each transcription method.
 
 Template Args:
     Scalar: Scalar type.
@@ -2111,8 +2098,8 @@ constexpr char mkd_doc_slp_OCP_U[] =
 R"doc(Gets u at each knot point. After the problem is solved, this will
 contain the inputs corresponding to the optimized trajectory.
 
-u at the last knot point only affects the trajectory with direct
-collocation.
+u at the last knot point only affects the trajectory with Hermite-
+Simpson collocation.
 
 Returns:
     u at each of the num_steps+1 knot points.
@@ -2125,14 +2112,6 @@ contain the optimized trajectory.
 
 Returns:
     x at each of the num_steps+1 knot points.
-
-)doc";
-
-constexpr char mkd_doc_slp_OCP_constrain_direct_collocation[] =
-R"doc(Applies direct collocation dynamics constraints.
-
-Args:
-    dynamics: The explicit ODE f(x, u) or f(t, x, u, dt).
 
 )doc";
 
@@ -2171,6 +2150,14 @@ Args:
 
 )doc";
 
+constexpr char mkd_doc_slp_OCP_constrain_hermite_simpson_collocation[] =
+R"doc(Applies Hermite-Simpson collocation dynamics constraints.
+
+Args:
+    dynamics: The explicit ODE f(x, u) or f(t, x, u, dt).
+
+)doc";
+
 constexpr char mkd_doc_slp_OCP_constrain_initial_state[] =
 R"doc(Constrains the initial state.
 
@@ -2185,6 +2172,14 @@ R"doc(Constrains the initial state.
 Args:
     initial_state: The initial state to constrain to. A scalar
                    constrains every element.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_constrain_radau_collocation[] =
+R"doc(Applies Radau collocation dynamics constraints.
+
+Args:
+    dynamics: The explicit ODE f(x, u) or f(t, x, u, dt).
 
 )doc";
 
@@ -2203,6 +2198,18 @@ R"doc(Creates the timestep variables.
 Args:
     dt: The timestep.
     timestep_method: The timestep method.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_decision_variable_like[] =
+R"doc(Creates decision variables with the same type and shape as a
+displacement.
+
+Args:
+    k: The displacement.
+
+Returns:
+    The decision variables, which are initialized to zero.
 
 )doc";
 
@@ -2249,9 +2256,13 @@ constexpr char mkd_doc_slp_OCP_for_each_step[] =
 R"doc(Sets the constraint evaluation function. This function is called
 `num_steps+1` times, once per knot point.
 
+With Radau collocation, it's also called at the two interior
+collocation points of each timestep, in time order, so state
+constraints also hold there.
+
 Args:
     callback: The callback f(x, u) where x is the state and u is the
-              input vector at the knot point.
+              input vector.
 
 )doc";
 
@@ -2259,10 +2270,14 @@ constexpr char mkd_doc_slp_OCP_for_each_step_2[] =
 R"doc(Sets the constraint evaluation function. This function is called
 `num_steps+1` times, once per knot point.
 
+With Radau collocation, it's also called at the two interior
+collocation points of each timestep, in time order, so state
+constraints also hold there.
+
 Args:
     callback: The callback f(t, x, u, dt) where t is the time, x is
-              the state, and u is the input vector at the knot point,
-              and dt is the timestep duration.
+              the state, u is the input vector, and dt is the timestep
+              duration.
 
 )doc";
 
@@ -2282,6 +2297,8 @@ constexpr char mkd_doc_slp_OCP_m_X[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_OCP_m_num_steps[] = R"doc()doc";
 
+constexpr char mkd_doc_slp_OCP_m_stage_X[] = R"doc()doc";
+
 constexpr char mkd_doc_slp_OCP_m_transcription_method[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_OCP_next_state[] =
@@ -2297,6 +2314,14 @@ Args:
 
 Returns:
     The state at the end of the timestep.
+
+)doc";
+
+constexpr char mkd_doc_slp_OCP_radau_collocation_points[] =
+R"doc(Returns the three-stage Radau IIA collocation points on [0, 1].
+
+Returns:
+    The collocation points.
 
 )doc";
 
@@ -5309,19 +5334,47 @@ constexpr char mkd_doc_slp_TimestepMethod_VARIABLE_SINGLE[] =
 R"doc(The timesteps are equal length but allowed to vary as a single
 decision variable.)doc";
 
-constexpr char mkd_doc_slp_TranscriptionMethod[] = R"doc(Enum describing an OCP transcription method.)doc";
+constexpr char mkd_doc_slp_TranscriptionMethod[] =
+R"doc(Enum describing an OCP transcription method.
 
-constexpr char mkd_doc_slp_TranscriptionMethod_DIRECT_COLLOCATION[] =
-R"doc(The trajectory is modeled as a series of cubic polynomials where the
-centerpoint slope is constrained.)doc";
+https://underactuated.mit.edu/trajopt.html goes into more detail on
+transcription methods.)doc";
 
 constexpr char mkd_doc_slp_TranscriptionMethod_DIRECT_TRANSCRIPTION[] =
 R"doc(The state at each knot point is made of decision variables constrained
-to the integrated dynamics from the previous knot point.)doc";
+to the integrated dynamics from the previous knot point. The input is
+held constant over each timestep.
+
+This supports explicit ODEs and discrete dynamics. Explicit ODEs are
+integrated with rk4(), which is unstable when the timestep exceeds
+2.785 times the system's fastest time constant.)doc";
+
+constexpr char mkd_doc_slp_TranscriptionMethod_HERMITE_SIMPSON_COLLOCATION[] =
+R"doc(The trajectory is modeled as a series of cubic polynomials where the
+centerpoint slope is constrained. The input varies linearly between
+knot points. This is often just called direct collocation.
+
+This requires an explicit ODE. It's stable at timesteps too long for
+rk4(), but doesn't damp dynamics much faster than the timestep.)doc";
+
+constexpr char mkd_doc_slp_TranscriptionMethod_RADAU_COLLOCATION[] =
+R"doc(The trajectory is modeled as a series of cubic polynomials, one per
+timestep, that satisfy the dynamics at the timestep's three Radau IIA
+collocation points. The input is held constant over each timestep. The
+states at the two interior collocation points are extra decision
+variables.
+
+This requires an explicit ODE. It's stable for any timestep and damps
+dynamics much faster than the timestep.)doc";
 
 constexpr char mkd_doc_slp_TranscriptionMethod_SINGLE_SHOOTING[] =
 R"doc(The state at each knot point is an explicit function of the initial
-state and all previous inputs.)doc";
+state and all previous inputs. The input is held constant over each
+timestep.
+
+This supports explicit ODEs and discrete dynamics. Explicit ODEs are
+integrated with rk4(), which is unstable when the timestep exceeds
+2.785 times the system's fastest time constant.)doc";
 
 constexpr char mkd_doc_slp_Twist2[] =
 R"doc(A 2D twist of autodiff expressions.

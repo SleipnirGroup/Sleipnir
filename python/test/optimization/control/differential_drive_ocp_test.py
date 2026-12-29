@@ -23,8 +23,12 @@ from tolerance import solution_tolerance
             TranscriptionMethod.DIRECT_TRANSCRIPTION,
         ),
         (
-            "OCP Differential drive direct collocation",
-            TranscriptionMethod.DIRECT_COLLOCATION,
+            "OCP Differential drive Hermite-Simpson collocation",
+            TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION,
+        ),
+        (
+            "OCP Differential drive Radau collocation",
+            TranscriptionMethod.RADAU_COLLOCATION,
         ),
     ],
 )
@@ -103,10 +107,10 @@ def test_differential_drive_ocp(
 
         # Dynamics constraints
         #
-        # Direct collocation interpolates linearly between inputs. Direct
-        # transcription holds them constant. The tolerances allow for each
-        # method's integration error.
-        if transcription_method == TranscriptionMethod.DIRECT_COLLOCATION:
+        # Hermite-Simpson collocation interpolates linearly between inputs.
+        # The other transcription methods hold them constant. The tolerances
+        # allow for each method's integration error.
+        if transcription_method == TranscriptionMethod.HERMITE_SIMPSON_COLLOCATION:
             u_end = U[k + 1].value()
             tolerance = 5e-4
         else:
