@@ -76,17 +76,16 @@ The C++ API also supports arbitrary scalar types, so users can specify higher pr
 
 ## Install
 
-The following platforms are supported:
+Sleipnir requires one of the following platforms:
 
-* Windows
-  * OS: Windows 11
-  * Runtime: [Microsoft Visual C++ 2022 redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170) from Visual Studio 2022 17.13
-* Linux
-  * OS: Ubuntu 24.04
-  * Runtime: GCC 14 libstdc++ (run `sudo apt install g++-14`)
-* macOS
-  * OS: macOS 14.5
-  * Runtime: Apple Clang 16.0.0 libc++ from Xcode 16.2 (run `xcode-select --install`)
+* Windows 11 or greater
+* Linux with libstdc++ from GCC 14 or greater, or libc++ 18 or greater (e.g., Ubuntu 24.04)
+  * The pre-built Python wheels require libstdc++
+* macOS 14.5 or greater
+
+The C++ library, and the Python package on architectures without a pre-built wheel, must be built from source with these [build dependencies](https://sleipnirgroup.github.io/Sleipnir/md_contributing.html).
+
+### C++
 
 To use Sleipnir within a CMake project, add the following to CMakeLists.txt:
 ```cmake
@@ -104,12 +103,12 @@ FetchContent_MakeAvailable(Sleipnir)
 target_link_libraries(MyApp PUBLIC Sleipnir::Sleipnir)
 ```
 
-To use Sleipnir in Python, install `sleipnirgroup-jormungandr` from PyPI:
+### Python
+
+To use Sleipnir in Python 3.12 or greater, install `sleipnirgroup-jormungandr` from PyPI:
 ```bash
 pip install sleipnirgroup-jormungandr
 ```
-
-If necessary, follow [these instructions](https://sleipnirgroup.github.io/Sleipnir/md_contributing.html) to build from source.
 
 ## Docs
 

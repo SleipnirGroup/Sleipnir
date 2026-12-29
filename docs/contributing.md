@@ -6,7 +6,16 @@
 
 * C++23 compiler
   * On Windows 11 or greater, install [Visual Studio Community 2022](https://visualstudio.microsoft.com/vs/community/) and select the C++ programming language during installation
-  * On Ubuntu 24.04 or greater, install GCC 14 via `sudo apt install g++-14`
+  * On Ubuntu 24.04 or greater, install one of the following compilers, then pass its flags to CMake when configuring
+    * GCC 14
+      * Install: `sudo apt install g++-14`
+      * CMake flags: `-DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14`
+    * Clang 18 with libstdc++
+      * Install: `sudo apt install clang libstdc++-14-dev`
+      * CMake flags: `-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++`
+    * Clang 18 with libc++
+      * Install: `sudo apt install clang libc++-dev libc++abi-dev`
+      * CMake flags: `-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS=-stdlib=libc++`
   * On macOS 14.5 or greater, install the Xcode 16.2 command-line build tools via `xcode-select --install`
 * [CMake](https://cmake.org/download/) 3.28 or greater
   * On Windows, install from the link above
