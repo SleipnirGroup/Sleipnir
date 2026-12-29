@@ -156,7 +156,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Construct from Eigen::MatrixBase",
   Eigen::Matrix<C, 2, 3> expected{
       {C{T(1), T(2)}, C{T(3), T(0)}, C{T(0), T(-1)}},
       {C{T(4), T(4)}, C{T(5), T(-5)}, C{T(6), T(1)}}};
-  slp::ComplexMatrix mat{expected};
+  slp::ComplexMatrix<T> mat{expected};
   CHECK(mat.value() == expected);
 
   // Real entries
@@ -165,8 +165,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Construct from Eigen::MatrixBase",
   CHECK(mat2.value() == real.template cast<C>());
 
   // Real and imaginary parts
-  slp::ComplexMatrix mat3{slp::RealMatrix<T>{real},
-                          slp::RealMatrix<T>{Eigen::Matrix<T, 2, 3>{-real}}};
+  slp::ComplexMatrix<T> mat3{slp::RealMatrix<T>{real},
+                             slp::RealMatrix<T>{Eigen::Matrix<T, 2, 3>{-real}}};
   CHECK(mat3.value() == scaled<T>(real, C{T(1), T(-1)}));
 }
 
@@ -176,7 +176,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Construct from Eigen::DiagonalBase",
   using C = std::complex<T>;
 
   // Complex entries
-  slp::ComplexMatrix mat{Eigen::Vector3<C>{
+  slp::ComplexMatrix<T> mat{Eigen::Vector3<C>{
       {C{T(1), T(1)}, C{T(2), T(0)},
        C{T(0), T(-3)}}}.asDiagonal()};
   CHECK(mat.value() ==
@@ -260,7 +260,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block() member function", "[ComplexMatrix]",
 
   const C u{T(1), T(-1)};
 
-  slp::ComplexMatrix A{scaled<T>(
+  slp::ComplexMatrix<T> A{scaled<T>(
       Eigen::Matrix3<T>{
           {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(9)}},
       u)};
@@ -290,7 +290,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Slicing", "[ComplexMatrix]",
 
   const C u{T(1), T(-1)};
 
-  slp::ComplexMatrix mat{
+  slp::ComplexMatrix<T> mat{
       scaled<T>(Eigen::Matrix4<T>{{T(1), T(2), T(3), T(4)},
                                   {T(5), T(6), T(7), T(8)},
                                   {T(9), T(10), T(11), T(12)},
@@ -499,7 +499,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Const subslicing", "[ComplexMatrix]",
 
   const C u{T(1), T(-1)};
 
-  slp::ComplexMatrix mat{
+  slp::ComplexMatrix<T> mat{
       scaled<T>(Eigen::Matrix4<T>{{T(1), T(2), T(3), T(4)},
                                   {T(5), T(6), T(7), T(8)},
                                   {T(9), T(10), T(11), T(12)},
@@ -531,12 +531,12 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Dense matrix multiplication",
   Eigen::Matrix3<C> A_dense{{C{T(1), T(1)}, C{T(0), T(0)}, C{T(2), T(0)}},
                             {C{T(0), T(0)}, C{T(3), T(-1)}, C{T(0), T(0)}},
                             {C{T(-1), T(0)}, C{T(0), T(0)}, C{T(4), T(2)}}};
-  slp::ComplexMatrix A{A_dense};
+  slp::ComplexMatrix<T> A{A_dense};
 
   Eigen::Matrix<C, 3, 2> B_dense{{C{T(1), T(0)}, C{T(2), T(1)}},
                                  {C{T(3), T(-2)}, C{T(4), T(0)}},
                                  {C{T(0), T(5)}, C{T(6), T(0)}}};
-  slp::ComplexMatrix B{B_dense};
+  slp::ComplexMatrix<T> B{B_dense};
 
   // ComplexMatrix-ComplexMatrix
   CHECK((A * B).value() == A_dense * B_dense);
@@ -556,7 +556,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Dense matrix multiplication",
   // Real matrices
   Eigen::Matrix3<T> R_dense{
       {T(1), T(2), T(0)}, {T(0), T(1), T(-1)}, {T(3), T(0), T(1)}};
-  slp::RealMatrix R{R_dense};
+  slp::RealMatrix<T> R{R_dense};
   CHECK((R * B).value() == R_dense.template cast<C>() * B_dense);
   CHECK((R_dense * B).value() == R_dense.template cast<C>() * B_dense);
   CHECK((R * B_dense).value() == R_dense.template cast<C>() * B_dense);
@@ -597,7 +597,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Sparse matrix multiplication",
   Eigen::Matrix<C, 3, 2> B_dense{{C{T(1), T(0)}, C{T(2), T(1)}},
                                  {C{T(3), T(-2)}, C{T(4), T(0)}},
                                  {C{T(0), T(5)}, C{T(6), T(0)}}};
-  slp::ComplexMatrix B{B_dense};
+  slp::ComplexMatrix<T> B{B_dense};
 
   CHECK((A * B).value() == A_dense * B_dense);
   CHECK((B.T() * A).value() == B_dense.transpose() * A_dense);
@@ -626,8 +626,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Compound assignment operators",
       scaled<T>(Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}}, u);
 
   slp::ComplexMatrix<T> A1{{u}};
-  slp::ComplexMatrix A2{A_value};
-  const slp::ComplexMatrix B{A_value};
+  slp::ComplexMatrix<T> A2{A_value};
+  const slp::ComplexMatrix<T> B{A_value};
   const C b{T(0), T(2)};
 
   // ComplexMatrix matrix-matrix operators
@@ -678,7 +678,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - trace()", "[ComplexMatrix]",
 
   const C u{T(1), T(-1)};
 
-  slp::ComplexMatrix A{scaled<T>(
+  slp::ComplexMatrix<T> A{scaled<T>(
       Eigen::Matrix3<T>{
           {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(9)}},
       u)};
@@ -706,7 +706,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - norm() and squared_norm()",
   CHECK(v.norm().value() == std::sqrt(T(98)));
 
   // Frobenius norm of a matrix
-  slp::ComplexMatrix A{
+  slp::ComplexMatrix<T> A{
       scaled<T>(Eigen::Matrix2<T>{{T(3), T(4)}, {T(0), T(12)}}, u)};
   CHECK(A.squared_norm().value() == T(338));
   CHECK(A.norm().value() == std::sqrt(T(338)));
@@ -753,7 +753,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Value", "[ComplexMatrix]",
       Eigen::Matrix3<T>{
           {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(9)}},
       u);
-  slp::ComplexMatrix A{expected};
+  slp::ComplexMatrix<T> A{expected};
 
   // Full matrix
   CHECK(A.value() == expected);
@@ -793,7 +793,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - to_eigen()", "[ComplexMatrix]",
   using T = TestType;
   using C = std::complex<T>;
 
-  slp::ComplexMatrix A{
+  slp::ComplexMatrix<T> A{
       scaled<T>(Eigen::Matrix<T, 2, 3>{{T(1), T(2), T(3)}, {T(4), T(5), T(6)}},
                 C{T(1), T(-1)})};
   auto eigen_A = A.to_eigen();
@@ -815,7 +815,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Transposes and parts", "[ComplexMatrix]",
 
   Eigen::Matrix<C, 2, 3> value{{C{T(1), T(2)}, C{T(3), T(-1)}, C{T(0), T(1)}},
                                {C{T(-2), T(0)}, C{T(1), T(1)}, C{T(4), T(-3)}}};
-  slp::ComplexMatrix Z{value};
+  slp::ComplexMatrix<T> Z{value};
 
   // ComplexMatrix
   CHECK(Z.T().value() == value.transpose());
@@ -842,7 +842,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - cwise_transform()", "[ComplexMatrix]",
   // ComplexMatrix cwise_transform
   Eigen::Matrix<C, 2, 3> value{{C{T(1), T(2)}, C{T(3), T(-1)}, C{T(0), T(1)}},
                                {C{T(-2), T(0)}, C{T(1), T(1)}, C{T(4), T(-3)}}};
-  slp::ComplexMatrix A{value};
+  slp::ComplexMatrix<T> A{value};
 
   slp::ComplexMatrix<T> result1 = A.cwise_transform(slp::conj<T>);
 
@@ -896,7 +896,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
                           {C{T(0), T(0)}, C{T(10), T(0)}}},
         Eigen::Matrix2<C>{{C{T(2), T(1)}, C{T(3), T(0)}},
                           {C{T(0), T(4)}, C{T(5), T(-1)}}}}) {
-    slp::ComplexMatrix A{value};
+    slp::ComplexMatrix<T> A{value};
     CHECK_THAT(A.exp().value() * (-A).exp().value(),
                WithinAbs(Eigen::Matrix2<C>::Identity(), exp_product_margin(A)));
     CHECK_THAT((A[slp::all, slp::all].exp().value() *
@@ -906,7 +906,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
 
   // Diagonal matrix
   Eigen::Vector2<C> d{{C{T(1), T(2)}, C{T(-1), T(0.5)}}};
-  slp::ComplexMatrix D{d.asDiagonal()};
+  slp::ComplexMatrix<T> D{d.asDiagonal()};
   Eigen::Matrix2<C> expected_D =
       Eigen::Vector2<C>{{exp(d[0]), exp(d[1])}}.asDiagonal();
   CHECK_THAT(D.exp().value(),
@@ -914,7 +914,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - exp()", "[ComplexMatrix]",
 
   // Real matrix
   Eigen::Matrix2<T> R{{T(2), T(3)}, {T(4), T(5)}};
-  auto expected_R = slp::RealMatrix{R}.exp().value();
+  auto expected_R = slp::RealMatrix<T>{R}.exp().value();
   CHECK_THAT(
       slp::ComplexMatrix<T>{R}.exp().value(),
       WithinAbs(expected_R.template cast<C>(), T(16) * ε * expected_R.norm()));
@@ -960,7 +960,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Iterators", "[ComplexMatrix]",
 
   const C u{T(1), T(-1)};
 
-  slp::ComplexMatrix A{scaled<T>(
+  slp::ComplexMatrix<T> A{scaled<T>(
       Eigen::Matrix3<T>{
           {T(1), T(2), T(3)}, {T(4), T(5), T(6)}, {T(7), T(8), T(9)}},
       u)};
@@ -1085,7 +1085,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Complex and Eigen matrix operators",
   CHECK_THAT(((Z + Z) / z).value(), WithinRel((Z + Z) / w, T(4) * ε));
 
   // 1x1 ComplexMatrix divisor
-  const slp::ComplexMatrix W{Z};
+  const slp::ComplexMatrix<T> W{Z};
   CHECK_THAT((W / slp::ComplexMatrix<T>{{z}}).value(),
              WithinRel(Z / w, T(4) * ε));
 
@@ -1214,7 +1214,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Equality constraint", "[ComplexMatrix]",
 
   // The constraints equate each entry's real and imaginary parts
   Eigen::Vector2<C> v{{C{T(1), T(-1)}, C{T(2), T(0.5)}}};
-  slp::ComplexMatrix V{v};
+  slp::ComplexMatrix<T> V{v};
   CHECK((V == v).constraints.size() == 4);
   CHECK((v == V).constraints.size() == 4);
   CHECK((V == C{T(0), T(0)}).constraints.size() == 4);
@@ -1232,46 +1232,49 @@ TEMPLATE_TEST_CASE("ComplexMatrix - cwise_transform() free function",
       {C{T(8), T(0)}, C{T(9), T(1)}, C{T(10), T(-2)}},
       {C{T(11), T(0)}, C{T(12), T(3)}, C{T(0), T(13)}}};
   Eigen::Matrix<T, 2, 3> R_value{{T(1), T(2), T(3)}, {T(4), T(5), T(6)}};
-  slp::ComplexMatrix A{A_value};
-  slp::ComplexMatrix B{B_value};
-  slp::RealMatrix R{R_value};
+  slp::ComplexMatrix<T> A{A_value};
+  slp::ComplexMatrix<T> B{B_value};
+  slp::RealMatrix<T> R{R_value};
   Eigen::Matrix<C, 2, 3> AB = A_value.cwiseProduct(B_value);
   Eigen::Matrix<C, 2, 3> AR = A_value.cwiseProduct(R_value.template cast<C>());
 
   // ComplexMatrix-ComplexMatrix
-  slp::ComplexMatrix result1 = slp::cwise_transform(A, B, std::multiplies<>{});
+  slp::ComplexMatrix<T> result1 =
+      slp::cwise_transform(A, B, std::multiplies<>{});
   CHECK(result1.value() == AB);
 
   // ComplexMatrix-Eigen
-  slp::ComplexMatrix result2 =
+  slp::ComplexMatrix<T> result2 =
       slp::cwise_transform(A, B_value, std::multiplies<>{});
   CHECK(result2.value() == AB);
 
   // Eigen-ComplexMatrix
-  slp::ComplexMatrix result3 =
+  slp::ComplexMatrix<T> result3 =
       slp::cwise_transform(A_value, B, std::multiplies<>{});
   CHECK(result3.value() == AB);
 
   // ComplexMatrix-RealMatrix
-  slp::ComplexMatrix result4 = slp::cwise_transform(A, R, std::multiplies<>{});
+  slp::ComplexMatrix<T> result4 =
+      slp::cwise_transform(A, R, std::multiplies<>{});
   CHECK(result4.value() == AR);
 
   // RealMatrix-ComplexMatrix
-  slp::ComplexMatrix result5 = slp::cwise_transform(R, A, std::multiplies<>{});
+  slp::ComplexMatrix<T> result5 =
+      slp::cwise_transform(R, A, std::multiplies<>{});
   CHECK(result5.value() == AR);
 
   // RealMatrix-complex Eigen
-  slp::ComplexMatrix result6 =
+  slp::ComplexMatrix<T> result6 =
       slp::cwise_transform(R, A_value, std::multiplies<>{});
   CHECK(result6.value() == AR);
 
   // Real Eigen-ComplexMatrix
-  slp::ComplexMatrix result7 =
+  slp::ComplexMatrix<T> result7 =
       slp::cwise_transform(R_value, A, std::multiplies<>{});
   CHECK(result7.value() == AR);
 
   // ComplexSubmatrix-ComplexSubmatrix
-  slp::ComplexMatrix result8 = slp::cwise_transform(
+  slp::ComplexMatrix<T> result8 = slp::cwise_transform(
       A.block(0, 0, 2, 2), B.block(0, 1, 2, 2), std::multiplies<>{});
   CHECK(result8.value() ==
         A_value.block(0, 0, 2, 2).cwiseProduct(B_value.block(0, 1, 2, 2)));
@@ -1284,11 +1287,11 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block() free function", "[ComplexMatrix]",
 
   const C u{T(1), T(-1)};
 
-  slp::ComplexMatrix A{scaled<T>(
+  slp::ComplexMatrix<T> A{scaled<T>(
       Eigen::Matrix<T, 2, 3>{{T(1), T(2), T(3)}, {T(4), T(5), T(6)}}, u)};
-  slp::ComplexMatrix B{scaled<T>(Eigen::Matrix<T, 2, 1>{{T(7)}, {T(8)}}, u)};
+  slp::ComplexMatrix<T> B{scaled<T>(Eigen::Matrix<T, 2, 1>{{T(7)}, {T(8)}}, u)};
 
-  slp::ComplexMatrix mat1 = slp::block({{A, B}});
+  slp::ComplexMatrix<T> mat1 = slp::block({{A, B}});
   CHECK(mat1.rows() == 2);
   CHECK(mat1.cols() == 4);
   CHECK(mat1.value() ==
@@ -1296,10 +1299,10 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block() free function", "[ComplexMatrix]",
                                          {T(4), T(5), T(6), T(8)}},
                   u));
 
-  slp::ComplexMatrix C_mat{
+  slp::ComplexMatrix<T> C_mat{
       scaled<T>(Eigen::Matrix<T, 1, 4>{{T(9), T(10), T(11), T(12)}}, u)};
 
-  slp::ComplexMatrix mat2 = slp::block({{A, B}, {C_mat}});
+  slp::ComplexMatrix<T> mat2 = slp::block({{A, B}, {C_mat}});
   CHECK(mat2.rows() == 3);
   CHECK(mat2.cols() == 4);
   CHECK(mat2.value() ==
@@ -1308,7 +1311,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block() free function", "[ComplexMatrix]",
                                          {T(9), T(10), T(11), T(12)}},
                   u));
 
-  slp::ComplexMatrix mat3 = slp::block<T>(
+  slp::ComplexMatrix<T> mat3 = slp::block<T>(
       std::initializer_list<std::initializer_list<slp::ComplexMatrix<T>>>{});
   CHECK(mat3.rows() == 0);
   CHECK(mat3.cols() == 0);
@@ -1371,7 +1374,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block_diag() free function",
   slp::ComplexMatrix<T> B{scaled<T>(Eigen::Matrix<T, 1, 2>{{T(5), T(6)}}, u)};
   slp::ComplexMatrix<T> C{scaled<T>(Eigen::Matrix<T, 1, 1>{{T(7)}}, u)};
 
-  slp::ComplexMatrix mat1 = slp::block_diag(A, B, C);
+  slp::ComplexMatrix<T> mat1 = slp::block_diag(A, B, C);
   Eigen::Matrix<std::complex<T>, 4, 5> expected1 =
       scaled<T>(Eigen::Matrix<T, 4, 5>{{T(1), T(2), T(0), T(0), T(0)},
                                        {T(3), T(4), T(0), T(0), T(0)},
@@ -1388,9 +1391,10 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block_diag() free function",
   }
 
   // Vector blocks
-  slp::ComplexMatrix mat2 = slp::block_diag(
-      slp::ComplexVector{scaled<T>(Eigen::Matrix<T, 2, 1>{{T(1)}, {T(2)}}, u)},
-      B);
+  slp::ComplexMatrix<T> mat2 =
+      slp::block_diag(slp::ComplexVector<T>{scaled<T>(
+                          Eigen::Matrix<T, 2, 1>{{T(1)}, {T(2)}}, u)},
+                      B);
   Eigen::Matrix<std::complex<T>, 3, 3> expected2 = scaled<T>(
       Eigen::Matrix<T, 3, 3>{
           {T(1), T(0), T(0)}, {T(2), T(0), T(0)}, {T(0), T(5), T(6)}},
@@ -1398,7 +1402,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - block_diag() free function",
   CHECK(mat2.value() == expected2);
 
   // Scalar, Eigen, and submatrix blocks
-  slp::ComplexMatrix mat3 = slp::block_diag(
+  slp::ComplexMatrix<T> mat3 = slp::block_diag(
       slp::Complex{T(8) * u},
       scaled<T>(Eigen::Matrix<T, 2, 1>{{T(9)}, {T(10)}}, u).asDiagonal(),
       scaled<T>(Eigen::Matrix<T, 1, 2>{{T(11), T(12)}}, u),
@@ -1476,7 +1480,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - solve() free function", "[ComplexMatrix]",
                   {T(9), T(10), T(11), T(12), T(13)},
                   {T(13), T(14), T(15), T(16), T(17)},
                   {T(17), T(18), T(19), T(20), T(21)}}},
-              slp::ComplexMatrix{B5});
+              slp::ComplexMatrix<T>{B5});
 
   // Real left-hand side
   slp::RealMatrix<T> R{{T(1), T(2)}, {T(3), T(4)}};
@@ -1508,13 +1512,14 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Deduction", "[ComplexMatrix]",
                              slp::ComplexVector<T>>);
   static_assert(std::same_as<decltype(slp::Matrix{Eigen::RowVector2<C>{}}),
                              slp::ComplexRowVector<T>>);
+
+#if __cpp_deduction_guides >= 201907L
+  // The aliases deduce the same shapes as Matrix
   static_assert(std::same_as<decltype(slp::ComplexVector{Eigen::Vector2<C>{}}),
                              slp::ComplexVector<T>>);
   static_assert(
       std::same_as<decltype(slp::ComplexRowVector{Eigen::RowVector2<C>{}}),
                    slp::ComplexRowVector<T>>);
-
-  // ComplexMatrix deduces the same shapes as Matrix
   static_assert(std::same_as<decltype(slp::ComplexMatrix{Eigen::Matrix2<C>{}}),
                              slp::ComplexMatrix<T>>);
   static_assert(std::same_as<decltype(slp::ComplexMatrix{Eigen::Vector2<C>{}}),
@@ -1525,6 +1530,7 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Deduction", "[ComplexMatrix]",
   static_assert(
       std::same_as<decltype(slp::ComplexMatrix{slp::ComplexVector<T>{}}),
                    slp::ComplexVector<T>>);
+#endif
 
   slp::RealMatrix<T> real{2, 2};
   static_assert(

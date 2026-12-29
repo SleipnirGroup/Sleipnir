@@ -76,7 +76,7 @@ TEMPLATE_TEST_CASE("Twist2 - Derivatives at zero and across the series switch",
   slp::Problem<T> problem;
   auto linear = problem.real_decision_variable(2);
   auto angular = problem.real_decision_variable();
-  slp::RealVector wrt{{linear[0]}, {linear[1]}, {angular}};
+  slp::RealVector<T> wrt{{linear[0]}, {linear[1]}, {angular}};
 
   slp::Twist2<T> ξ{linear, angular};
   auto pose = ξ.exp();

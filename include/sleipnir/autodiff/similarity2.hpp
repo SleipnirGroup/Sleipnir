@@ -145,8 +145,8 @@ class Similarity2 : public ManifoldPoint<Scalar_> {
     const auto& y = m_translation[1];
     Real<Scalar> f_sq = f_re * f_re + f_im * f_im;
 
-    return SimilarityTwist2{RealVector{{(x * f_re + y * f_im) / f_sq},
-                                       {(y * f_re - x * f_im) / f_sq}},
+    return SimilarityTwist2{RealVector<Scalar>{{(x * f_re + y * f_im) / f_sq},
+                                               {(y * f_re - x * f_im) / f_sq}},
                             θ, m_log_scale};
   }
 
@@ -248,8 +248,9 @@ Similarity2<Scalar> SimilarityTwist2<Scalar>::exp() const {
   const auto& x = m_linear[0];
   const auto& y = m_linear[1];
 
-  return Similarity2{RealVector{{f_re * x - f_im * y}, {f_re * y + f_im * x}},
-                     Rotation2{m_angular}, m_log_scale};
+  return Similarity2{
+      RealVector<Scalar>{{f_re * x - f_im * y}, {f_re * y + f_im * x}},
+      Rotation2{m_angular}, m_log_scale};
 }
 
 }  // namespace slp

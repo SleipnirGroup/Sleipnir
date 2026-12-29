@@ -91,7 +91,7 @@ TEMPLATE_TEST_CASE(
   auto linear = problem.real_decision_variable(2);
   auto angular = problem.real_decision_variable();
   auto log_scale = problem.real_decision_variable();
-  slp::RealVector wrt{{linear[0]}, {linear[1]}, {angular}, {log_scale}};
+  slp::RealVector<T> wrt{{linear[0]}, {linear[1]}, {angular}, {log_scale}};
 
   slp::SimilarityTwist2<T> ξ{linear, angular, log_scale};
   auto similarity = ξ.exp();
