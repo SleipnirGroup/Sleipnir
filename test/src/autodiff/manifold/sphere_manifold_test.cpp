@@ -10,6 +10,7 @@
 #include "catch_matchers.hpp"
 #include "retraction_taylor_order.hpp"
 #include "scalar_types.hpp"
+#include "tolerance.hpp"
 
 TEMPLATE_TEST_CASE("Manifold - Sphere tangent basis is orthonormal",
                    "[Manifold]", SCALAR_TYPES) {
@@ -26,9 +27,9 @@ TEMPLATE_TEST_CASE("Manifold - Sphere tangent basis is orthonormal",
   Eigen::MatrixX<T> B = slp::SphereManifold<T>::tangent_basis(x);
   CHECK_THAT((B.transpose() * B - Eigen::MatrixX<T>::Identity(2, 2))
                  .template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), T(1e-6)));
+             WithinAbs(T(0), rounding_tolerance<T>(10)));
   CHECK_THAT((B.transpose() * x).template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), T(1e-6)));
+             WithinAbs(T(0), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE(

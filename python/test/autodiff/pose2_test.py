@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from sleipnir.autodiff import ExpressionType, Pose2, Real, RealMatrix, Rotation2
 from sleipnir.optimization import ExitStatus, Problem
-from tolerance import solution_tolerance
+from tolerance import rounding_tolerance, solution_tolerance
 
 
 def test_pose2_default_and_set_value() -> None:
@@ -21,7 +21,7 @@ def test_pose2_default_and_set_value() -> None:
 
     assert pose.translation()[0].value() == 1.0
     assert pose.translation()[1].value() == -2.0
-    assert pose.rotation().value() == pytest.approx(0.5)
+    assert pose.rotation().value() == pytest.approx(0.5, abs=rounding_tolerance(10))
 
 
 def test_pose2_parameter() -> None:
@@ -82,20 +82,26 @@ def test_pose2_operations() -> None:
     T1 = to_numpy(1.0, 2.0, 0.7)
     T2 = to_numpy(-0.5, 0.25, -2.1)
 
-    assert pose1.to_matrix().value() == pytest.approx(T1)
-    assert (pose1 * pose2).to_matrix().value() == pytest.approx(T1 @ T2)
-    assert pose1.inverse().to_matrix().value() == pytest.approx(np.linalg.inv(T1))
+    assert pose1.to_matrix().value() == pytest.approx(T1, abs=rounding_tolerance(50))
+    assert (pose1 * pose2).to_matrix().value() == pytest.approx(
+        T1 @ T2, abs=rounding_tolerance(50)
+    )
+    assert pose1.inverse().to_matrix().value() == pytest.approx(
+        np.linalg.inv(T1), abs=rounding_tolerance(50)
+    )
     assert (pose1 * pose1.inverse()).to_matrix().value() == pytest.approx(
-        np.identity(3)
+        np.identity(3), abs=rounding_tolerance(50)
     )
 
     # Poses can also be made from a translation and a Rotation2
     pose2_from_parts = Pose2(RealMatrix([[-0.5], [0.25]]), Rotation2(-2.1))
-    assert pose2_from_parts.to_matrix().value() == pytest.approx(T2)
+    assert pose2_from_parts.to_matrix().value() == pytest.approx(
+        T2, abs=rounding_tolerance(50)
+    )
 
     p = np.array([[0.3], [-1.2]])
     expected = (T1 @ np.vstack([p, [[1.0]]]))[:2]
-    assert (pose1 @ p).value() == pytest.approx(expected)
+    assert (pose1 @ p).value() == pytest.approx(expected, abs=rounding_tolerance(50))
 
 
 def test_pose2_relative_to() -> None:
@@ -103,5 +109,5 @@ def test_pose2_relative_to() -> None:
     pose1 = Pose2(np.array([[1.0], [2.0]]), 0.5)
     pose2 = Pose2(np.array([[-3.0], [1.0]]), 2.5)
     assert (pose2 * pose1.relative_to(pose2)).to_matrix().value() == pytest.approx(
-        pose1.to_matrix().value()
+        pose1.to_matrix().value(), abs=rounding_tolerance(50)
     )

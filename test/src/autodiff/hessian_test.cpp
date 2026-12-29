@@ -523,7 +523,78 @@ TEMPLATE_TEST_CASE("Hessian - exp()", "[Hessian]", SCALAR_TYPES) {
                          [](T u) { return exp(u); });
 }
 
-TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
+// Returns the Hessian of y = ‖v‖
+//
+// ∂²y/∂vᵢ∂vⱼ = (‖v‖²δᵢⱼ − vᵢvⱼ)/‖v‖³
+template <typename T>
+Eigen::Matrix3<T> hypot_expected_H(const Eigen::Vector3<T>& v) {
+  using std::sqrt;
+
+  T r2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+  T r3 = r2 * sqrt(r2);
+
+  Eigen::Matrix3<T> H;
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 3; ++j) {
+      H(i, j) = ((i == j ? r2 : T(0)) - v[i] * v[j]) / r3;
+    }
+  }
+  return H;
+}
+
+TEMPLATE_TEST_CASE("Hessian - hypot() two arguments", "[Hessian]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T ε = std::numeric_limits<T>::epsilon();
+
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
+
+  slp::RealVector<T> x{2};
+  slp::Hessian hessian{slp::hypot(x[0], x[1]), x};
+  auto symbolic_H = hessian.expression();
+
+  for (auto [x0, x1] :
+       {std::pair{T(1.3), T(2.3)}, std::pair{T(-0.5), T(1.5)}}) {
+    x[0].set_value(x0);
+    x[1].set_value(x1);
+
+    Eigen::Matrix2<T> expected =
+        hypot_expected_H(Eigen::Vector3<T>{x0, x1, T(0)})
+            .template topLeftCorner<2, 2>();
+    CHECK_THAT(symbolic_H.value(), WithinRel(expected, T(32) * ε));
+    CHECK_THAT(hessian.value().toDense(), WithinRel(expected, T(32) * ε));
+  }
+}
+
+TEMPLATE_TEST_CASE("Hessian - hypot() three arguments", "[Hessian]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+
+  constexpr T ε = std::numeric_limits<T>::epsilon();
+
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
+
+  slp::RealVector<T> x{3};
+  slp::Hessian hessian{slp::hypot(x[0], x[1], x[2]), x};
+  auto symbolic_H = hessian.expression();
+
+  for (auto v : {Eigen::Vector3<T>{T(1.3), T(2.3), T(3.3)},
+                 Eigen::Vector3<T>{T(-0.5), T(1.5), T(-2.5)}}) {
+    x[0].set_value(v[0]);
+    x[1].set_value(v[1]);
+    x[2].set_value(v[2]);
+
+    auto expected = hypot_expected_H(v);
+    CHECK_THAT(symbolic_H.value(), WithinRel(expected, T(8) * ε));
+    CHECK_THAT(hessian.value().toDense(), WithinRel(expected, T(8) * ε));
+  }
+}
+
+TEMPLATE_TEST_CASE("Hessian - hypot() repeated argument", "[Hessian]",
+                   SCALAR_TYPES) {
   using T = TestType;
   using std::sqrt;
 
@@ -532,79 +603,26 @@ TEMPLATE_TEST_CASE("Hessian - hypot()", "[Hessian]", SCALAR_TYPES) {
   slp::detail::scope_exit exit{
       [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
 
-  // y = ‖v‖ where v = [x₀, x₁, x₂]ᵀ
+  // y = hypot(a, b, a) = √(2a² + b²)
   //
-  // ∂²y/∂xᵢ∂xⱼ = (‖v‖²δᵢⱼ − xᵢxⱼ)/‖v‖³
-  auto expected_H = [](const Eigen::Vector3<T>& v) {
-    T r2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-    T r3 = r2 * sqrt(r2);
+  // ∂²y/∂a² = (2y² − 4a²)/y³
+  // ∂²y/∂a∂b = −2ab/y³
+  // ∂²y/∂b² = (y² − b²)/y³
+  slp::RealVector<T> x{2};
+  slp::Hessian hessian{slp::hypot(x[0], x[1], x[0]), x};
+  auto symbolic_H = hessian.expression();
 
-    Eigen::Matrix3<T> H;
-    for (int i = 0; i < 3; ++i) {
-      for (int j = 0; j < 3; ++j) {
-        H(i, j) = ((i == j ? r2 : T(0)) - v[i] * v[j]) / r3;
-      }
-    }
-    return H;
-  };
+  for (auto [a, b] : {std::pair{T(1.3), T(2.3)}, std::pair{T(-0.5), T(1.5)}}) {
+    x[0].set_value(a);
+    x[1].set_value(b);
 
-  SECTION("Two arguments") {
-    slp::RealVector<T> x{2};
-    slp::Hessian hessian{slp::hypot(x[0], x[1]), x};
-    auto symbolic_H = hessian.expression();
-
-    for (auto [x0, x1] :
-         {std::pair{T(1.3), T(2.3)}, std::pair{T(-0.5), T(1.5)}}) {
-      x[0].set_value(x0);
-      x[1].set_value(x1);
-
-      Eigen::Matrix2<T> expected = expected_H(Eigen::Vector3<T>{x0, x1, T(0)})
-                                       .template topLeftCorner<2, 2>();
-      CHECK_THAT(symbolic_H.value(), WithinRel(expected, T(32) * ε));
-      CHECK_THAT(hessian.value().toDense(), WithinRel(expected, T(32) * ε));
-    }
-  }
-
-  SECTION("Three arguments") {
-    slp::RealVector<T> x{3};
-    slp::Hessian hessian{slp::hypot(x[0], x[1], x[2]), x};
-    auto symbolic_H = hessian.expression();
-
-    for (auto v : {Eigen::Vector3<T>{T(1.3), T(2.3), T(3.3)},
-                   Eigen::Vector3<T>{T(-0.5), T(1.5), T(-2.5)}}) {
-      x[0].set_value(v[0]);
-      x[1].set_value(v[1]);
-      x[2].set_value(v[2]);
-
-      auto expected = expected_H(v);
-      CHECK_THAT(symbolic_H.value(), WithinRel(expected, T(8) * ε));
-      CHECK_THAT(hessian.value().toDense(), WithinRel(expected, T(8) * ε));
-    }
-  }
-
-  SECTION("Repeated argument") {
-    // y = hypot(a, b, a) = √(2a² + b²)
-    //
-    // ∂²y/∂a² = (2y² − 4a²)/y³
-    // ∂²y/∂a∂b = −2ab/y³
-    // ∂²y/∂b² = (y² − b²)/y³
-    slp::RealVector<T> x{2};
-    slp::Hessian hessian{slp::hypot(x[0], x[1], x[0]), x};
-    auto symbolic_H = hessian.expression();
-
-    for (auto [a, b] :
-         {std::pair{T(1.3), T(2.3)}, std::pair{T(-0.5), T(1.5)}}) {
-      x[0].set_value(a);
-      x[1].set_value(b);
-
-      T y2 = T(2) * a * a + b * b;
-      T y3 = y2 * sqrt(y2);
-      T mixed = T(-2) * a * b / y3;
-      Eigen::Matrix2<T> expected{{(T(2) * y2 - T(4) * a * a) / y3, mixed},
-                                 {mixed, (y2 - b * b) / y3}};
-      CHECK_THAT(symbolic_H.value(), WithinRel(expected, T(16) * ε));
-      CHECK_THAT(hessian.value().toDense(), WithinRel(expected, T(16) * ε));
-    }
+    T y2 = T(2) * a * a + b * b;
+    T y3 = y2 * sqrt(y2);
+    T mixed = T(-2) * a * b / y3;
+    Eigen::Matrix2<T> expected{{(T(2) * y2 - T(4) * a * a) / y3, mixed},
+                               {mixed, (y2 - b * b) / y3}};
+    CHECK_THAT(symbolic_H.value(), WithinRel(expected, T(16) * ε));
+    CHECK_THAT(hessian.value().toDense(), WithinRel(expected, T(16) * ε));
   }
 }
 

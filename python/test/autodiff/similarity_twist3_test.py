@@ -59,7 +59,7 @@ def test_similarity_twist3_exp_and_log() -> None:
     )
     half = (ξ * 0.5).exp()
     assert (half * half).to_matrix().value() == pytest.approx(
-        ξ.exp().to_matrix().value()
+        ξ.exp().to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     # exp(log(S)) = S
@@ -70,12 +70,12 @@ def test_similarity_twist3_exp_and_log() -> None:
         0.2,
     )
     assert similarity.log().exp().to_matrix().value() == pytest.approx(
-        similarity.to_matrix().value()
+        similarity.to_matrix().value(), abs=rounding_tolerance(50)
     )
 
     sum = ξ + ξ - (-ξ)
     assert isinstance(sum, SimilarityTwist3)
-    assert sum.log_scale().value() == pytest.approx(2.1)
+    assert sum.log_scale().value() == pytest.approx(2.1, abs=rounding_tolerance(50))
     assert isinstance(ξ == 2.0 * ξ, EqualityConstraints)
 
 

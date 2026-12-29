@@ -27,7 +27,7 @@ TEMPLATE_TEST_CASE("Twist3 - exp() and log()", "[Twist3]", SCALAR_TYPES) {
 
   using std::sin;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // Moving along x and z while turning about z at rate ω traces a helix
   for (T ω : {T(0), T(1e-9), T(0.5), T(1.5), T(3)}) {

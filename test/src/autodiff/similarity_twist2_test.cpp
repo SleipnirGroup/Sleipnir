@@ -27,7 +27,7 @@ TEMPLATE_TEST_CASE("SimilarityTwist2 - exp() and log()", "[SimilarityTwist2]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // exp() is the matrix exponential of the generator
   //

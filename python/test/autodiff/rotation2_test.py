@@ -22,14 +22,14 @@ def test_rotation2_default_and_set_value() -> None:
     assert z.angle().value() == 0.0
 
     z.set_value(0.5)
-    assert z.value() == pytest.approx(0.5)
-    assert z.angle().value() == pytest.approx(0.5)
-    assert z.cos().value() == pytest.approx(math.cos(0.5))
-    assert z.sin().value() == pytest.approx(math.sin(0.5))
+    assert z.value() == pytest.approx(0.5, abs=rounding_tolerance(10))
+    assert z.angle().value() == pytest.approx(0.5, abs=rounding_tolerance(10))
+    assert z.cos().value() == pytest.approx(math.cos(0.5), abs=rounding_tolerance(10))
+    assert z.sin().value() == pytest.approx(math.sin(0.5), abs=rounding_tolerance(10))
 
     # Angles are reported in (−π, π]
     z.set_value(4.0)
-    assert z.value() == pytest.approx(4.0 - 2 * math.pi)
+    assert z.value() == pytest.approx(4.0 - 2 * math.pi, abs=rounding_tolerance(10))
 
 
 def test_rotation2_parameter() -> None:
@@ -42,7 +42,7 @@ def test_rotation2_parameter() -> None:
     assert z.sin().type() == ExpressionType.PARAMETER
 
     z.set_value(0.5)
-    assert z.value() == pytest.approx(0.5)
+    assert z.value() == pytest.approx(0.5, abs=rounding_tolerance(10))
 
 
 def test_rotation2_operations() -> None:
@@ -55,23 +55,23 @@ def test_rotation2_operations() -> None:
     z2 = Rotation2(-2.1)
 
     # Composition adds angles, and inversion negates them
-    assert (z1 * z2).value() == pytest.approx(0.7 - 2.1)
-    assert z1.inverse().value() == pytest.approx(-0.7)
-    assert (z1 * z1.inverse()).value() == pytest.approx(0.0)
+    assert (z1 * z2).value() == pytest.approx(0.7 - 2.1, abs=rounding_tolerance(50))
+    assert z1.inverse().value() == pytest.approx(-0.7, abs=rounding_tolerance(50))
+    assert (z1 * z1.inverse()).value() == pytest.approx(0.0, abs=rounding_tolerance(50))
 
     R = np.array([[math.cos(0.7), -math.sin(0.7)], [math.sin(0.7), math.cos(0.7)]])
-    assert z1.to_matrix().value() == pytest.approx(R)
+    assert z1.to_matrix().value() == pytest.approx(R, abs=rounding_tolerance(50))
 
     # Rotating a UnitVector returns a UnitVector
     rotated_v = z1 @ v
     assert isinstance(rotated_v, UnitVector)
-    assert rotated_v.value() == pytest.approx(R @ v_value)
+    assert rotated_v.value() == pytest.approx(R @ v_value, abs=rounding_tolerance(50))
 
     # Rotating a vector returns a vector
     p = np.array([[1.5], [-2.0]])
     rotated_p = z1 @ p
     assert isinstance(rotated_p, RealMatrix)
-    assert rotated_p.value() == pytest.approx(R @ p)
+    assert rotated_p.value() == pytest.approx(R @ p, abs=rounding_tolerance(50))
 
 
 def test_rotation2_equality_constraint_from_the_opposite_heading() -> None:
@@ -114,7 +114,9 @@ def test_rotation2_relative_to() -> None:
     # The relative angle wraps only when the rotations are opposite
     z1 = Rotation2(3.0)
     z2 = Rotation2(-3.0)
-    assert z1.relative_to(z2).value() == pytest.approx(6.0 - 2 * math.pi)
+    assert z1.relative_to(z2).value() == pytest.approx(
+        6.0 - 2 * math.pi, abs=rounding_tolerance(50)
+    )
 
 
 def test_rotation2_angle_gradient() -> None:
@@ -137,13 +139,13 @@ def test_rotation2_from_variable_angle() -> None:
     θ.set_value(2.5)
     z = Rotation2(θ)
 
-    assert z.value() == pytest.approx(2.5)
-    assert z.angle().value() == pytest.approx(2.5)
+    assert z.value() == pytest.approx(2.5, abs=rounding_tolerance(10))
+    assert z.angle().value() == pytest.approx(2.5, abs=rounding_tolerance(10))
 
     # The rotation depends on θ
     θ.set_value(-1.0)
-    assert z.value() == pytest.approx(-1.0)
-    assert z.cos().value() == pytest.approx(math.cos(-1.0))
+    assert z.value() == pytest.approx(-1.0, abs=rounding_tolerance(10))
+    assert z.cos().value() == pytest.approx(math.cos(-1.0), abs=rounding_tolerance(10))
 
     # Constants still use the float constructor
-    assert Rotation2(0.5).value() == pytest.approx(0.5)
+    assert Rotation2(0.5).value() == pytest.approx(0.5, abs=rounding_tolerance(10))

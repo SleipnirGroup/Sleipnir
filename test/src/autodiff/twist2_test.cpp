@@ -25,7 +25,7 @@ TEMPLATE_TEST_CASE("Twist2 - exp() and log()", "[Twist2]", SCALAR_TYPES) {
 
   using std::sin;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // Moving at speed v while turning at rate ω traces a circular arc of radius
   // v/ω

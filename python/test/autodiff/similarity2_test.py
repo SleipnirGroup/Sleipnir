@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from sleipnir.autodiff import ExpressionType, RealMatrix, Rotation2, Similarity2
 from sleipnir.optimization import ExitStatus, Problem
-from tolerance import solution_tolerance
+from tolerance import rounding_tolerance, solution_tolerance
 
 
 def test_similarity2_default_and_set_value() -> None:
@@ -24,8 +24,10 @@ def test_similarity2_default_and_set_value() -> None:
 
     assert similarity.translation()[0].value() == 1.0
     assert similarity.translation()[1].value() == -2.0
-    assert similarity.rotation().value() == pytest.approx(0.5)
-    assert similarity.scale().value() == pytest.approx(3.0)
+    assert similarity.rotation().value() == pytest.approx(
+        0.5, abs=rounding_tolerance(10)
+    )
+    assert similarity.scale().value() == pytest.approx(3.0, abs=rounding_tolerance(10))
 
 
 def test_similarity2_parameter() -> None:
@@ -61,11 +63,17 @@ def test_similarity2_operations() -> None:
     T1 = to_numpy(1.0, 2.0, 0.7, 1.5)
     T2 = to_numpy(-0.5, 0.25, -2.1, 0.4)
 
-    assert similarity1.to_matrix().value() == pytest.approx(T1)
-    assert (similarity1 * similarity2).to_matrix().value() == pytest.approx(T1 @ T2)
-    assert similarity1.inverse().to_matrix().value() == pytest.approx(np.linalg.inv(T1))
+    assert similarity1.to_matrix().value() == pytest.approx(
+        T1, abs=rounding_tolerance(50)
+    )
+    assert (similarity1 * similarity2).to_matrix().value() == pytest.approx(
+        T1 @ T2, abs=rounding_tolerance(50)
+    )
+    assert similarity1.inverse().to_matrix().value() == pytest.approx(
+        np.linalg.inv(T1), abs=rounding_tolerance(50)
+    )
     assert (similarity1 * similarity1.inverse()).to_matrix().value() == pytest.approx(
-        np.identity(3)
+        np.identity(3), abs=rounding_tolerance(50)
     )
 
     # Similarity transforms can also be made from a translation, a Rotation2,
@@ -73,11 +81,15 @@ def test_similarity2_operations() -> None:
     similarity2_from_parts = Similarity2(
         RealMatrix([[-0.5], [0.25]]), Rotation2(-2.1), math.log(0.4)
     )
-    assert similarity2_from_parts.to_matrix().value() == pytest.approx(T2)
+    assert similarity2_from_parts.to_matrix().value() == pytest.approx(
+        T2, abs=rounding_tolerance(50)
+    )
 
     p = np.array([[0.3], [-1.2]])
     expected = (T1 @ np.vstack([p, [[1.0]]]))[:2]
-    assert (similarity1 @ p).value() == pytest.approx(expected)
+    assert (similarity1 @ p).value() == pytest.approx(
+        expected, abs=rounding_tolerance(50)
+    )
 
 
 def test_similarity2_equality_constraint() -> None:
@@ -105,4 +117,6 @@ def test_similarity2_relative_to() -> None:
     similarity2 = Similarity2(np.array([[-3.0], [1.0]]), 2.5, 0.4)
     assert (
         similarity2 * similarity1.relative_to(similarity2)
-    ).to_matrix().value() == pytest.approx(similarity1.to_matrix().value())
+    ).to_matrix().value() == pytest.approx(
+        similarity1.to_matrix().value(), abs=rounding_tolerance(50)
+    )

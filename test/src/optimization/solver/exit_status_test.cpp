@@ -78,52 +78,51 @@ TEMPLATE_TEST_CASE("ExitStatus - Too few DOFs", "[ExitStatus]", SCALAR_TYPES) {
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::TOO_FEW_DOFS);
 }
 
-TEMPLATE_TEST_CASE("ExitStatus - Locally infeasible", "[ExitStatus]",
-                   SCALAR_TYPES) {
+TEMPLATE_TEST_CASE("ExitStatus - Locally infeasible equality constraints",
+                   "[ExitStatus]", SCALAR_TYPES) {
   using T = TestType;
 
-  // Equality constraints
-  {
-    slp::Problem<T> problem;
+  slp::Problem<T> problem;
 
-    auto x = problem.real_decision_variable();
-    auto y = problem.real_decision_variable();
-    auto z = problem.real_decision_variable();
+  auto x = problem.real_decision_variable();
+  auto y = problem.real_decision_variable();
+  auto z = problem.real_decision_variable();
 
-    problem.subject_to(x == y + T(1));
-    problem.subject_to(y == z + T(1));
-    problem.subject_to(z == x + T(1));
+  problem.subject_to(x == y + T(1));
+  problem.subject_to(y == z + T(1));
+  problem.subject_to(z == x + T(1));
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    CHECK(problem.solve({.diagnostics = true}) ==
-          slp::ExitStatus::LOCALLY_INFEASIBLE);
-  }
-
-  // Inequality constraints
-  {
-    slp::Problem<T> problem;
-
-    auto x = problem.real_decision_variable();
-    auto y = problem.real_decision_variable();
-    auto z = problem.real_decision_variable();
-
-    problem.subject_to(x >= y + T(1));
-    problem.subject_to(y >= z + T(1));
-    problem.subject_to(z >= x + T(1));
-
-    CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::LINEAR);
-
-    CHECK(problem.solve({.diagnostics = true}) ==
-          slp::ExitStatus::LOCALLY_INFEASIBLE);
-  }
+  CHECK(problem.solve({.diagnostics = true}) ==
+        slp::ExitStatus::LOCALLY_INFEASIBLE);
 }
 
-TEMPLATE_TEST_CASE("ExitStatus - Small constraint scaling is feasible",
+TEMPLATE_TEST_CASE("ExitStatus - Locally infeasible inequality constraints",
+                   "[ExitStatus]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+
+  auto x = problem.real_decision_variable();
+  auto y = problem.real_decision_variable();
+  auto z = problem.real_decision_variable();
+
+  problem.subject_to(x >= y + T(1));
+  problem.subject_to(y >= z + T(1));
+  problem.subject_to(z >= x + T(1));
+
+  CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::LINEAR);
+
+  CHECK(problem.solve({.diagnostics = true}) ==
+        slp::ExitStatus::LOCALLY_INFEASIBLE);
+}
+
+TEMPLATE_TEST_CASE("ExitStatus - Small equality constraint scaling is feasible",
                    "[ExitStatus]", SCALAR_TYPES) {
   using T = TestType;
 
@@ -132,98 +131,110 @@ TEMPLATE_TEST_CASE("ExitStatus - Small constraint scaling is feasible",
   constexpr T scale(1e-5);
   const T x_tolerance = solution_tolerance<T>(1) / scale;
 
-  // Equality constraints
-  {
-    slp::Problem<T> problem;
+  slp::Problem<T> problem;
 
-    auto x = problem.real_decision_variable();
-    x.set_value(T(5005));
+  auto x = problem.real_decision_variable();
+  x.set_value(T(5005));
 
-    problem.subject_to(scale * (x - T(5)) == T(0));
+  problem.subject_to(scale * (x - T(5)) == T(0));
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::LINEAR);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
-    CHECK_THAT(x.value(), WithinAbs(T(5), x_tolerance));
-  }
-
-  // Inequality constraints
-  {
-    slp::Problem<T> problem;
-
-    auto x = problem.real_decision_variable();
-    x.set_value(T(5005));
-
-    problem.subject_to(scale * (T(5) - x) >= T(0));
-
-    CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::LINEAR);
-
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
-    CHECK(x.value() <= T(5) + x_tolerance);
-  }
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK_THAT(x.value(), WithinAbs(T(5), x_tolerance));
 }
 
-TEMPLATE_TEST_CASE("ExitStatus - Nonfinite initial guess", "[ExitStatus]",
+TEMPLATE_TEST_CASE(
+    "ExitStatus - Small inequality constraint scaling is feasible",
+    "[ExitStatus]", SCALAR_TYPES) {
+  using T = TestType;
+
+  // The solver bounds the unscaled constraint violation by the tolerance, so a
+  // constraint scaled by 1e-5 bounds x's error by the tolerance / 1e-5
+  constexpr T scale(1e-5);
+  const T x_tolerance = solution_tolerance<T>(1) / scale;
+
+  slp::Problem<T> problem;
+
+  auto x = problem.real_decision_variable();
+  x.set_value(T(5005));
+
+  problem.subject_to(scale * (T(5) - x) >= T(0));
+
+  CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::LINEAR);
+
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK(x.value() <= T(5) + x_tolerance);
+}
+
+TEMPLATE_TEST_CASE("ExitStatus - Nonfinite cost", "[ExitStatus]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  // Nonfinite cost
-  {
-    slp::Problem<T> problem;
-    auto x = problem.real_decision_variable();
-    problem.minimize(T(1) / x);
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  problem.minimize(T(1) / x);
 
-    CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
-  }
+  CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
+}
 
-  // Nonfinite gradient
-  {
-    slp::Problem<T> problem;
-    auto x = problem.real_decision_variable();
-    problem.minimize(sqrt(x));
+TEMPLATE_TEST_CASE("ExitStatus - Nonfinite gradient", "[ExitStatus]",
+                   SCALAR_TYPES) {
+  using T = TestType;
 
-    CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
-  }
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  problem.minimize(sqrt(x));
 
-  // Nonfinite equality constraint
-  {
-    slp::Problem<T> problem;
-    auto x = problem.real_decision_variable();
-    problem.subject_to(T(1) / x == T(1));
+  CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
+}
 
-    CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
-  }
+TEMPLATE_TEST_CASE("ExitStatus - Nonfinite equality constraint", "[ExitStatus]",
+                   SCALAR_TYPES) {
+  using T = TestType;
 
-  // Nonfinite equality constraint Jacobian
-  {
-    slp::Problem<T> problem;
-    auto x = problem.real_decision_variable();
-    problem.subject_to(sqrt(x) == T(1));
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  problem.subject_to(T(1) / x == T(1));
 
-    CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
-  }
+  CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
+}
 
-  // Nonfinite inequality constraint
-  {
-    slp::Problem<T> problem;
-    auto x = problem.real_decision_variable();
-    problem.subject_to(T(1) / x > T(1));
+TEMPLATE_TEST_CASE("ExitStatus - Nonfinite equality constraint Jacobian",
+                   "[ExitStatus]", SCALAR_TYPES) {
+  using T = TestType;
 
-    CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
-  }
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  problem.subject_to(sqrt(x) == T(1));
 
-  // Nonfinite inequality constraint Jacobian
-  {
-    slp::Problem<T> problem;
-    auto x = problem.real_decision_variable();
-    problem.subject_to(sqrt(x) > T(1));
+  CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
+}
 
-    CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
-  }
+TEMPLATE_TEST_CASE("ExitStatus - Nonfinite inequality constraint",
+                   "[ExitStatus]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  problem.subject_to(T(1) / x > T(1));
+
+  CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
+}
+
+TEMPLATE_TEST_CASE("ExitStatus - Nonfinite inequality constraint Jacobian",
+                   "[ExitStatus]", SCALAR_TYPES) {
+  using T = TestType;
+
+  slp::Problem<T> problem;
+  auto x = problem.real_decision_variable();
+  problem.subject_to(sqrt(x) > T(1));
+
+  CHECK(problem.solve() == slp::ExitStatus::NONFINITE_INITIAL_GUESS);
 }
 
 TEMPLATE_TEST_CASE("ExitStatus - Diverging iterates", "[ExitStatus]",

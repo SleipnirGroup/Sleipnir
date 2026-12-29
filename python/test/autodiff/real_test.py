@@ -14,6 +14,7 @@ from sleipnir.optimization import (
     Problem,
     bounds,
 )
+from tolerance import rounding_tolerance
 
 
 def test_default_constructor() -> None:
@@ -146,7 +147,7 @@ def test_numpy_array_operators() -> None:
         (x / a, 2.0 / 3.0),
     ]:
         assert isinstance(result, Real)
-        assert result.value() == pytest.approx(expected)
+        assert result.value() == pytest.approx(expected, abs=rounding_tolerance(1))
     # mypy rejects this because NumPy's stubs don't let np.integer defer to
     # Real.__rmul__, but at runtime NumPy defers to it
     assert isinstance(np.int64(3) * x, Real)  # type: ignore[operator]

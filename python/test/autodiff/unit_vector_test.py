@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from sleipnir.autodiff import ExpressionType, Real, RealMatrix, UnitVector
 from sleipnir.optimization import ExitStatus, Problem
-from tolerance import solution_tolerance
+from tolerance import rounding_tolerance, solution_tolerance
 
 A = np.array([[2.0, -1.0, 0.5], [-1.0, 3.0, 0.25], [0.5, 0.25, 1.0]])
 
@@ -28,19 +28,21 @@ def test_unit_vector_values_and_operators() -> None:
 
     # set_value() normalizes
     n.set_value(np.array([[0.0], [3.0], [4.0]]))
-    assert n.value() == pytest.approx(n_value)
+    assert n.value() == pytest.approx(n_value, abs=rounding_tolerance(20))
     m.set_value(m_value)
 
     # Element access and iteration
-    assert n.value(1) == pytest.approx(0.6)
-    assert n[-1].value() == pytest.approx(0.8)
-    assert [elem.value() for elem in n] == pytest.approx([0.0, 0.6, 0.8])
+    assert n.value(1) == pytest.approx(0.6, abs=rounding_tolerance(20))
+    assert n[-1].value() == pytest.approx(0.8, abs=rounding_tolerance(20))
+    assert [elem.value() for elem in n] == pytest.approx(
+        [0.0, 0.6, 0.8], abs=rounding_tolerance(20)
+    )
     with pytest.raises(IndexError):
         n[3]
 
     # Closed operations
     assert isinstance(-n, UnitVector)
-    assert (-n).value() == pytest.approx(-n_value)
+    assert (-n).value() == pytest.approx(-n_value, abs=rounding_tolerance(20))
 
     # Operations that drop to RealMatrix
     A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 10.0]])
@@ -61,12 +63,12 @@ def test_unit_vector_values_and_operators() -> None:
         (n.T @ m, n_value.T @ m_value),
     ]:
         assert isinstance(result, RealMatrix)
-        assert result.value() == pytest.approx(expected)
+        assert result.value() == pytest.approx(expected, abs=rounding_tolerance(20))
 
-    assert n.dot(m).value() == pytest.approx(0.8)
+    assert n.dot(m).value() == pytest.approx(0.8, abs=rounding_tolerance(20))
 
     # Implicit conversion
-    assert RealMatrix(n).value() == pytest.approx(n_value)
+    assert RealMatrix(n).value() == pytest.approx(n_value, abs=rounding_tolerance(20))
 
 
 def test_unit_vector_equality_constraint_with_a_constant_direction() -> None:
@@ -117,8 +119,8 @@ def test_unit_vector_numpy_operands() -> None:
     two_int: Any = np.int64(2)
     two_float32: Any = np.float32(2.0)
     n.set_value(e_int.astype(np.float32))
-    assert n.value() == pytest.approx(e_int)
-    assert n.dot(e_int).value() == pytest.approx(1.0)
+    assert n.value() == pytest.approx(e_int, abs=rounding_tolerance(20))
+    assert n.dot(e_int).value() == pytest.approx(1.0, abs=rounding_tolerance(20))
     for result in [
         M_int @ n,
         n.T @ M_int,
@@ -219,7 +221,9 @@ def test_unit_vector_parameter() -> None:
     # set_value() normalizes
     for value in [np.array([[1.0], [2.0], [2.0]]), np.array([[-3.0], [0.0], [4.0]])]:
         target.set_value(value)
-        assert target.value() == pytest.approx(value / np.linalg.norm(value))
+        assert target.value() == pytest.approx(
+            value / np.linalg.norm(value), abs=rounding_tolerance(20)
+        )
 
         assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 

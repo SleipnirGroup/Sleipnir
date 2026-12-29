@@ -22,44 +22,45 @@ TEMPLATE_TEST_CASE("Problem - Empty", "[Problem]", SCALAR_TYPES) {
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 }
 
-TEMPLATE_TEST_CASE("Problem - No cost unconstrained", "[Problem]",
+TEMPLATE_TEST_CASE("Problem - No cost unconstrained 1", "[Problem]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  {
-    slp::Problem<T> problem;
+  slp::Problem<T> problem;
 
-    auto X = problem.real_decision_variable(2, 3);
+  auto X = problem.real_decision_variable(2, 3);
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-    for (int row = 0; row < X.rows(); ++row) {
-      for (int col = 0; col < X.cols(); ++col) {
-        CHECK(X.value(row, col) == T(0));
-      }
+  for (int row = 0; row < X.rows(); ++row) {
+    for (int col = 0; col < X.cols(); ++col) {
+      CHECK(X.value(row, col) == T(0));
     }
   }
+}
 
-  {
-    slp::Problem<T> problem;
+TEMPLATE_TEST_CASE("Problem - No cost unconstrained 2", "[Problem]",
+                   SCALAR_TYPES) {
+  using T = TestType;
 
-    auto X = problem.real_decision_variable(2, 3);
-    X.set_value(Eigen::Matrix<T, 2, 3>::Ones());
+  slp::Problem<T> problem;
 
-    CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
-    CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
-    CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
+  auto X = problem.real_decision_variable(2, 3);
+  X.set_value(Eigen::Matrix<T, 2, 3>::Ones());
 
-    CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+  CHECK(problem.cost_function_type() == slp::ExpressionType::NONE);
+  CHECK(problem.equality_constraint_type() == slp::ExpressionType::NONE);
+  CHECK(problem.inequality_constraint_type() == slp::ExpressionType::NONE);
 
-    for (int row = 0; row < X.rows(); ++row) {
-      for (int col = 0; col < X.cols(); ++col) {
-        CHECK(X.value(row, col) == T(1));
-      }
+  CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
+
+  for (int row = 0; row < X.rows(); ++row) {
+    for (int col = 0; col < X.cols(); ++col) {
+      CHECK(X.value(row, col) == T(1));
     }
   }
 }

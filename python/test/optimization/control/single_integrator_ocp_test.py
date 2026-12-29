@@ -36,7 +36,9 @@ def test_single_integrator_ocp_with_time_varying_dynamics(
 
     times: list[float] = []
     problem.for_each_step(lambda t, x, u, h: times.append(t.value()))
-    assert times == pytest.approx([k * dt for k in range(N + 1)])
+    assert times == pytest.approx(
+        [k * dt for k in range(N + 1)], abs=solution_tolerance(1)
+    )
 
     assert problem.cost_function_type() == ExpressionType.QUADRATIC
     assert problem.equality_constraint_type() == ExpressionType.LINEAR

@@ -11,6 +11,7 @@
 
 #include "catch_matchers.hpp"
 #include "scalar_types.hpp"
+#include "tolerance.hpp"
 
 namespace {
 
@@ -81,15 +82,19 @@ TEMPLATE_TEST_CASE("ProductManifold - Retraction stays on manifold",
   CHECK(result[4] == x[4] + T(0.5) * p[3]);
   CHECK(result[5] == x[5] + T(0.5) * p[4]);
 
-  CHECK_THAT(result.segment(1, 3).norm(), WithinAbs(T(1), T(1e-6)));
-  CHECK_THAT(result.segment(6, 4).norm(), WithinAbs(T(1), T(1e-6)));
-  CHECK_THAT(result.segment(10, 2).norm(), WithinAbs(T(1), T(1e-6)));
-  CHECK_THAT(result.segment(12, 2).norm(), WithinAbs(T(1), T(1e-6)));
+  CHECK_THAT(result.segment(1, 3).norm(),
+             WithinAbs(T(1), rounding_tolerance<T>(10)));
+  CHECK_THAT(result.segment(6, 4).norm(),
+             WithinAbs(T(1), rounding_tolerance<T>(10)));
+  CHECK_THAT(result.segment(10, 2).norm(),
+             WithinAbs(T(1), rounding_tolerance<T>(10)));
+  CHECK_THAT(result.segment(12, 2).norm(),
+             WithinAbs(T(1), rounding_tolerance<T>(10)));
 
   // Zero step leaves x unchanged
   result = manifold.retraction(x, T(0), p);
   CHECK_THAT((result - x).template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), T(1e-6)));
+             WithinAbs(T(0), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE("ProductManifold - Log inverts retraction", "[Manifold]",
@@ -106,9 +111,9 @@ TEMPLATE_TEST_CASE("ProductManifold - Log inverts retraction", "[Manifold]",
   Eigen::VectorX<T> log_y = manifold.log(x, y);
 
   CHECK_THAT((log_y - p).template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), T(1e-5)));
+             WithinAbs(T(0), rounding_tolerance<T>(50)));
 
   // The log of a point is zero
   CHECK_THAT(manifold.log(x, x).template lpNorm<Eigen::Infinity>(),
-             WithinAbs(T(0), T(1e-6)));
+             WithinAbs(T(0), rounding_tolerance<T>(10)));
 }

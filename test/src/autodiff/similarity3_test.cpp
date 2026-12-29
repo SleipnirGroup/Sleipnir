@@ -42,7 +42,7 @@ TEMPLATE_TEST_CASE("Similarity3 - Default value and set_value", "[Similarity3]",
   similarity.rotation().set_value(Eigen::Quaternion<T>{T(2), T(0), T(0), T(0)});
   similarity.log_scale().set_value(log(T(3)));
 
-  constexpr T tolerance(1e-6);
+  constexpr T tolerance = rounding_tolerance<T>(10);
   CHECK(similarity.translation()[2].value() == T(3));
   CHECK(similarity.rotation().value().w() == T(1));
   CHECK_THAT(similarity.scale().value(), WithinAbs(T(3), tolerance));
@@ -135,7 +135,7 @@ TEMPLATE_TEST_CASE("Similarity3 - Operations", "[Similarity3]", SCALAR_TYPES) {
   const Eigen::Matrix4<T> T1 = to_eigen(t1, q1, s1);
   const Eigen::Matrix4<T> T2 = to_eigen(t2, q2, s2);
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   CHECK_THAT(similarity1.to_matrix().value(), WithinAbs(T1, tolerance));
   CHECK_THAT((similarity1 * similarity2).to_matrix().value(),
@@ -191,7 +191,7 @@ TEMPLATE_TEST_CASE("Similarity3 - relative_to()", "[Similarity3]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // other * this.relative_to(other) = this
   const Eigen::Quaternion<T> qa{Eigen::AngleAxis<T>{

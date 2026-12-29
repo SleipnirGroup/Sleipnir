@@ -80,7 +80,7 @@ TEMPLATE_TEST_CASE("Pose3 - Operations", "[Pose3]", SCALAR_TYPES) {
   const Eigen::Matrix4<T> T1 = to_eigen(t1, q1);
   const Eigen::Matrix4<T> T2 = to_eigen(t2, q2);
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   CHECK_THAT(pose1.to_matrix().value(), WithinAbs(T1, tolerance));
   CHECK_THAT((pose1 * pose2).to_matrix().value(),
@@ -128,7 +128,7 @@ TEMPLATE_TEST_CASE("Pose3 - Equality constraint", "[Pose3]", SCALAR_TYPES) {
 TEMPLATE_TEST_CASE("Pose3 - relative_to()", "[Pose3]", SCALAR_TYPES) {
   using T = TestType;
 
-  constexpr T tolerance(1e-5);
+  constexpr T tolerance = rounding_tolerance<T>(50);
 
   // other * this.relative_to(other) = this
   const Eigen::Quaternion<T> qa{Eigen::AngleAxis<T>{

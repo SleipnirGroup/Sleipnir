@@ -427,6 +427,39 @@ def test_hypot_repeated_argument() -> None:
         )
 
 
+def test_if_else() -> None:
+    # y = x₀²x₁ if x₀ < x₁, otherwise x₁³
+    #
+    # The condition's arguments are decision variables, but they don't
+    # contribute to the Hessian.
+    x = RealMatrix(2)
+    f = autodiff.if_else(x[0] < x[1], x[0] * x[0] * x[1], x[1] * x[1] * x[1])
+    hessian = Hessian(f, x)
+    symbolic_H = hessian.expression()
+
+    # True branch
+    #
+    # ∂²y/∂x₀² = 2x₁
+    # ∂²y/∂x₀∂x₁ = 2x₀
+    # ∂²y/∂x₁² = 0
+    x[0].set_value(2.0)
+    x[1].set_value(3.0)
+    expected = np.array([[6.0, 4.0], [4.0, 0.0]])
+    assert (symbolic_H.value() == expected).all()
+    assert (hessian.value().todense() == expected).all()
+
+    # False branch
+    #
+    # ∂²y/∂x₀² = 0
+    # ∂²y/∂x₀∂x₁ = 0
+    # ∂²y/∂x₁² = 6x₁
+    x[0].set_value(3.0)
+    x[1].set_value(2.0)
+    expected = np.array([[0.0, 0.0], [0.0, 12.0]])
+    assert (symbolic_H.value() == expected).all()
+    assert (hessian.value().todense() == expected).all()
+
+
 def test_log() -> None:
     check_unary_hessian(autodiff.log, lambda u: 1.0 / u, lambda u: -1.0 / (u * u))
 

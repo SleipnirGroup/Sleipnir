@@ -107,7 +107,9 @@ def test_custom_manifold_point_set_registration() -> None:
     # Each iterate is a rotation matrix
     def callback(info: IterationInfo) -> None:
         R_value = info.x[:4].reshape(2, 2, order="F")
-        assert np.max(np.abs(R_value.T @ R_value - np.eye(2))) < rounding_tolerance(10)
+        assert R_value.T @ R_value == pytest.approx(
+            np.eye(2), abs=rounding_tolerance(10)
+        )
 
     problem.add_callback(callback)
 
@@ -116,8 +118,8 @@ def test_custom_manifold_point_set_registration() -> None:
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert np.max(np.abs(R.value() - R_true)) < solution_tolerance(1)
-    assert np.max(np.abs(t.value().ravel() - t_true)) < solution_tolerance(1)
+    assert R.value() == pytest.approx(R_true, abs=solution_tolerance(1))
+    assert t.value().ravel() == pytest.approx(t_true, abs=solution_tolerance(1))
 
 
 def test_custom_manifold_default_initial_value() -> None:
@@ -135,8 +137,8 @@ def test_custom_manifold_default_initial_value() -> None:
 
     assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
 
-    assert np.max(np.abs(R.value() - np.array([[0.0, -1.0], [1.0, 0.0]]))) < (
-        solution_tolerance(1)
+    assert R.value() == pytest.approx(
+        np.array([[0.0, -1.0], [1.0, 0.0]]), abs=solution_tolerance(1)
     )
 
 
@@ -152,12 +154,12 @@ def test_custom_manifold_parameter() -> None:
         # set_value() projects a scaled rotation onto the rotation
         R.set_value(2.0 * rotation(θ))
 
-        assert np.max(np.abs(R.value() - rotation(θ))) < rounding_tolerance(4)
+        assert R.value() == pytest.approx(rotation(θ), abs=rounding_tolerance(4))
 
         assert problem.solve(diagnostics=True) == ExitStatus.SUCCESS
-        assert np.max(
-            np.abs(x.value().ravel() - [math.cos(θ), math.sin(θ)])
-        ) < solution_tolerance(1)
+        assert x.value().ravel() == pytest.approx(
+            [math.cos(θ), math.sin(θ)], abs=solution_tolerance(1)
+        )
 
 
 def test_custom_manifold_parameter_sensitivity() -> None:
@@ -180,8 +182,8 @@ def test_custom_manifold_parameter_sensitivity() -> None:
     )
     assert S is not None
     assert S.shape == (2, 1)
-    assert abs(S[0, 0] + math.sin(0.5)) < solution_tolerance(1)
-    assert abs(S[1, 0] - math.cos(0.5)) < solution_tolerance(1)
+    assert S[0, 0] == pytest.approx(-math.sin(0.5), abs=solution_tolerance(1))
+    assert S[1, 0] == pytest.approx(math.cos(0.5), abs=solution_tolerance(1))
 
 
 def test_custom_manifold_output_sensitivity() -> None:
@@ -201,7 +203,7 @@ def test_custom_manifold_output_sensitivity() -> None:
     S = problem.sensitivity(R, Q)
     assert S is not None
     assert S.shape == (1, 1)
-    assert abs(S[0, 0] - 1) < solution_tolerance(1)
+    assert S[0, 0] == pytest.approx(1.0, abs=solution_tolerance(1))
 
 
 def test_custom_manifold_wrong_shape() -> None:

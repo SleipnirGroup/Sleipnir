@@ -12,6 +12,7 @@
 #include "catch_matchers.hpp"
 #include "retraction_taylor_order.hpp"
 #include "scalar_types.hpp"
+#include "tolerance.hpp"
 
 TEMPLATE_TEST_CASE("Manifold - SO(3) retraction is a rotation", "[Manifold]",
                    SCALAR_TYPES) {
@@ -28,10 +29,10 @@ TEMPLATE_TEST_CASE("Manifold - SO(3) retraction is a rotation", "[Manifold]",
 
   using std::cos;
   using std::sin;
-  CHECK_THAT(result[0], WithinAbs(cos(T(0.25)), T(1e-6)));
-  CHECK_THAT(result[1], WithinAbs(T(0), T(1e-6)));
-  CHECK_THAT(result[2], WithinAbs(T(0), T(1e-6)));
-  CHECK_THAT(result[3], WithinAbs(sin(T(0.25)), T(1e-6)));
+  CHECK_THAT(result[0], WithinAbs(cos(T(0.25)), rounding_tolerance<T>(10)));
+  CHECK_THAT(result[1], WithinAbs(T(0), rounding_tolerance<T>(10)));
+  CHECK_THAT(result[2], WithinAbs(T(0), rounding_tolerance<T>(10)));
+  CHECK_THAT(result[3], WithinAbs(sin(T(0.25)), rounding_tolerance<T>(10)));
 }
 
 TEMPLATE_TEST_CASE(

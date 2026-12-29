@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from sleipnir.autodiff import (
     ManifoldPoint,
     Pose2,
@@ -23,7 +24,7 @@ def test_manifold_point_tangent_displacement_is_zero_at_current_value() -> None:
         displacement = point.tangent_displacement()
         assert displacement.rows() == size
         for element in displacement:
-            assert abs(element.value()) < rounding_tolerance(4)
+            assert element.value() == pytest.approx(0.0, abs=rounding_tolerance(4))
 
     check(UnitVector(t3), 2)
     check(Rotation2(0.5), 1)
@@ -46,5 +47,5 @@ def test_manifold_point_tangent_displacement_is_relative_to_value_at_call() -> N
 
     assert displacement[0].value() == 0.5
     assert displacement[1].value() == -1.0
-    assert abs(displacement[2].value()) < rounding_tolerance(4)
+    assert displacement[2].value() == pytest.approx(0.0, abs=rounding_tolerance(4))
     assert displacement[3].value() == 0.25
