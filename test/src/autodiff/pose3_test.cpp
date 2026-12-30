@@ -118,9 +118,9 @@ TEMPLATE_TEST_CASE("Pose3 - Equality constraint", "[Pose3]", SCALAR_TYPES) {
 
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-  Eigen::Vector3<T> t = pose.translation().value();
-  CHECK_THAT(t, WithinAbs(Eigen::Vector3<T>{T(1), T(-0.5), T(2)},
-                          solution_tolerance<T>(1)));
+  CHECK_THAT(pose.translation().value(),
+             WithinAbs(Eigen::Vector3<T>{T(1), T(-0.5), T(2)},
+                       solution_tolerance<T>(1)));
   CHECK_THAT(abs(pose.rotation().value().dot(q_target)),
              WithinAbs(T(1), solution_tolerance<T>(1)));
 }

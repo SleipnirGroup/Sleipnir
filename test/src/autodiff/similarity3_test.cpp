@@ -178,9 +178,9 @@ TEMPLATE_TEST_CASE("Similarity3 - Equality constraint", "[Similarity3]",
 
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-  Eigen::Vector3<T> t = similarity.translation().value();
-  CHECK_THAT(t, WithinAbs(Eigen::Vector3<T>{T(1), T(-0.5), T(2)},
-                          solution_tolerance<T>(1)));
+  CHECK_THAT(similarity.translation().value(),
+             WithinAbs(Eigen::Vector3<T>{T(1), T(-0.5), T(2)},
+                       solution_tolerance<T>(1)));
   CHECK_THAT(abs(similarity.rotation().value().dot(q_target)),
              WithinAbs(T(1), solution_tolerance<T>(1)));
   CHECK_THAT(similarity.scale().value(),

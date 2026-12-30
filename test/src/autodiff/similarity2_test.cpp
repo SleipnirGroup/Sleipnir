@@ -122,9 +122,9 @@ TEMPLATE_TEST_CASE("Similarity2 - Equality constraint", "[Similarity2]",
 
   CHECK(problem.solve({.diagnostics = true}) == slp::ExitStatus::SUCCESS);
 
-  Eigen::Vector2<T> t = similarity.translation().value();
   CHECK_THAT(
-      t, WithinAbs(Eigen::Vector2<T>{T(2), T(-1)}, solution_tolerance<T>(1)));
+      similarity.translation().value(),
+      WithinAbs(Eigen::Vector2<T>{T(2), T(-1)}, solution_tolerance<T>(1)));
   CHECK_THAT(similarity.rotation().value(),
              WithinAbs(T(3), solution_tolerance<T>(1)));
   CHECK_THAT(similarity.scale().value(),
