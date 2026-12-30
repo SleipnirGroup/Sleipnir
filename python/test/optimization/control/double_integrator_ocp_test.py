@@ -266,6 +266,12 @@ def test_double_integrator_ocp_with_variable_timestep(
     X = problem.X()
     U = problem.U()
 
+    # Initial guess
+    if transcription_method != TranscriptionMethod.SINGLE_SHOOTING:
+        for k in range(N + 1):
+            X[k][0].set_value(waypoints[k])
+            X[k][1].set_value(velocity)
+
     # Pass through one waypoint per timestep at a constant velocity
     problem.constrain_initial_state(np.array([[waypoints[0]], [velocity]]))
     for k in range(1, N + 1):
