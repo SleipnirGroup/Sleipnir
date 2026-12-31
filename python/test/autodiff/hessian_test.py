@@ -217,6 +217,30 @@ def test_nested_powers() -> None:
     assert H[0, 0] == pytest.approx(12 * x0 * x0, rel=8 * ε, abs=0)
 
 
+def test_nested_constant_multiples() -> None:
+    x = RealMatrix(2)
+    x[0].set_value(0.25)
+    x[1].set_value(0.5)
+
+    # f = sin(3(x₀ + 2x₁))
+    #   = sin(3x₀ + 6x₁)
+    #
+    # ∂f/∂x₀ = 3cos(3x₀ + 6x₁)
+    # ∂f/∂x₁ = 6cos(3x₀ + 6x₁)
+    #
+    # ∂²f/∂x₀² = −9sin(3x₀ + 6x₁)
+    # ∂²f/∂x₀∂x₁ = −18sin(3x₀ + 6x₁)
+    # ∂²f/∂x₁² = −36sin(3x₀ + 6x₁)
+    f = autodiff.sin(3.0 * (x[0] + 2.0 * x[1]))
+    H = Hessian(f, x)
+
+    # H = [ −9sin(3.75)  −18sin(3.75)]
+    #     [−18sin(3.75)  −36sin(3.75)]
+    expected_H = -math.sin(3.75) * np.array([[9.0, 18.0], [18.0, 36.0]])
+    np.testing.assert_allclose(H.value().todense(), expected_H, rtol=16 * ε, atol=0)
+    np.testing.assert_allclose(H.expression().value(), expected_H, rtol=16 * ε, atol=0)
+
+
 def check_unary_hessian(
     f: Callable[[Real], Real],
     df: Callable[[float], float],
