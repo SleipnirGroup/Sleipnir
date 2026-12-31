@@ -296,6 +296,40 @@ TEMPLATE_TEST_CASE("Hessian - Nested powers", "[Hessian]", SCALAR_TYPES) {
   CHECK_THAT(H(0, 0), WithinRel(T(12) * x0 * x0, T(8) * ε));
 }
 
+TEMPLATE_TEST_CASE("Hessian - Nested constant multiples", "[Hessian]",
+                   SCALAR_TYPES) {
+  using T = TestType;
+  using std::sin;
+
+  constexpr T ε = std::numeric_limits<T>::epsilon();
+
+  slp::detail::scope_exit exit{
+      [] { CHECK(slp::detail::global_pool_resource().blocks_in_use() == 0u); }};
+
+  slp::RealVector<T> x{2};
+  x[0].set_value(T(0.25));
+  x[1].set_value(T(0.5));
+
+  // f = sin(3(x₀ + 2x₁))
+  //   = sin(3x₀ + 6x₁)
+  //
+  // ∂f/∂x₀ = 3cos(3x₀ + 6x₁)
+  // ∂f/∂x₁ = 6cos(3x₀ + 6x₁)
+  //
+  // ∂²f/∂x₀² = −9sin(3x₀ + 6x₁)
+  // ∂²f/∂x₀∂x₁ = −18sin(3x₀ + 6x₁)
+  // ∂²f/∂x₁² = −36sin(3x₀ + 6x₁)
+  auto f = slp::sin(T(3) * (x[0] + T(2) * x[1]));
+  auto H = slp::Hessian(f, x);
+
+  // H = [ −9sin(3.75)  −18sin(3.75)]
+  //     [−18sin(3.75)  −36sin(3.75)]
+  Eigen::Matrix2<T> expected_H =
+      -sin(T(3.75)) * Eigen::Matrix2<T>{{T(9), T(18)}, {T(18), T(36)}};
+  CHECK_THAT(H.value().toDense(), WithinRel(expected_H, T(16) * ε));
+  CHECK_THAT(H.expression().value(), WithinRel(expected_H, T(16) * ε));
+}
+
 // Checks the Hessian of y = f(u) where u = x₀x₁
 //
 // ∂²y/∂x₀² = f″(u) x₁²
