@@ -1549,7 +1549,7 @@ constexpr char mkd_doc_slp_Matrix_iterator_operator_inc_2[] = R"doc()doc";
 constexpr char mkd_doc_slp_Matrix_iterator_operator_mul[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Matrix_norm[] =
-R"doc(Returns the norm of the matrix, the square root of squared_norm().
+R"doc(Returns the 2-norm of a vector or the Frobenius norm of a matrix.
 
 The norm isn't differentiable at zero. For constraints and costs that
 can reach zero norm, use squared_norm().
@@ -4790,7 +4790,7 @@ constexpr char mkd_doc_slp_Submatrix_m_mat[] = R"doc()doc";
 constexpr char mkd_doc_slp_Submatrix_m_rows[] = R"doc()doc";
 
 constexpr char mkd_doc_slp_Submatrix_norm[] =
-R"doc(Returns the norm of the submatrix, the square root of squared_norm().
+R"doc(Returns the 2-norm of a vector or the Frobenius norm of a matrix.
 
 The norm isn't differentiable at zero. For constraints and costs that
 can reach zero norm, use squared_norm().

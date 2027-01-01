@@ -526,22 +526,28 @@ TEMPLATE_TEST_CASE("RealMatrix - trace()", "[RealMatrix]", SCALAR_TYPES) {
 
   CHECK(A.trace().value() == T(15));
 
+  // 1x1
+  CHECK(A.block(2, 0, 1, 1).trace().value() == T(7));
+
   // Block
   CHECK(A[slp::range(1, 3), slp::range(1, 3)].trace().value() == T(14));
   CHECK(A.block(0, 1, 2, 2).trace().value() == T(8));
-
-  // 1x1
-  CHECK(A.block(2, 0, 1, 1).trace().value() == T(7));
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - norm() and squared_norm()", "[RealMatrix]",
                    SCALAR_TYPES) {
   using T = TestType;
 
-  // Vector
+  constexpr T ε = std::numeric_limits<T>::epsilon();
+
   slp::RealVector<T> v{{T(2)}, {T(-3)}, {T(6)}};
+
+  // 1x1
+  CHECK(v.block(1, 0, 1, 1).norm().value() == T(3));
+
+  // Vector
   CHECK(v.squared_norm().value() == T(49));
-  CHECK(v.norm().value() == T(7));
+  CHECK_THAT(v.norm().value(), WithinRel(T(7), T(2) * ε));
 
   // Frobenius norm of a matrix
   slp::RealMatrix<T> A{{T(3), T(4)}, {T(0), T(12)}};

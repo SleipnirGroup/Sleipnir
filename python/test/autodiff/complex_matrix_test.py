@@ -590,17 +590,21 @@ def test_trace() -> None:
 
     assert A.trace().value() == 15 * u
 
+    # 1x1
+    assert A[2:3, 0:1].trace().value() == 7 * u
+
     # Block
     assert A[1:3, 1:3].trace().value() == 14 * u
     assert A[0:2, 1:3].trace().value() == 8 * u
 
-    # 1x1
-    assert A[2:3, 0:1].trace().value() == 7 * u
-
 
 def test_norm_and_squared_norm() -> None:
-    # Vector
     v = ComplexMatrix(np.array([[2], [-3], [6]]) * u)
+
+    # 1x1
+    assert v[1:2, 0:1].norm().value() == math.hypot(-3.0, 3.0)
+
+    # Vector
     assert v.squared_norm().value() == 98.0
     assert v.norm().value() == math.sqrt(98.0)
 

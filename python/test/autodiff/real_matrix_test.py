@@ -568,10 +568,14 @@ def test_trace() -> None:
 
 
 def test_norm_and_squared_norm() -> None:
-    # Vector
     v = RealMatrix([[2.0], [-3.0], [6.0]])
+
+    # 1x1
+    assert v[1:2, 0:1].norm().value() == 3.0
+
+    # Vector
     assert v.squared_norm().value() == 49.0
-    assert v.norm().value() == 7.0
+    assert v.norm().value() == pytest.approx(7.0, rel=2 * ε, abs=0.0)
 
     # Frobenius norm of a matrix
     A = RealMatrix([[3.0, 4.0], [0.0, 12.0]])
