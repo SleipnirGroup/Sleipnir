@@ -14,6 +14,7 @@
 #include <utility>
 
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 #include <Eigen/LU>  // IWYU pragma: keep
 #include <Eigen/QR>  // IWYU pragma: keep
 #include <Eigen/SparseCore>
@@ -1625,6 +1626,28 @@ Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
   }
 
   return result;
+}
+
+/// Transforms a point.
+///
+/// Projective transforms aren't supported.
+///
+/// @tparam Scalar Scalar type.
+/// @tparam Dim The transform's dimension.
+/// @tparam Mode The transform's mode.
+/// @tparam Options The transform's storage options.
+/// @param lhs The transform.
+/// @param rhs The point.
+/// @pre rhs has as many rows as the transform's dimension.
+/// @return The transformed point.
+template <typename Scalar, int Dim, int Mode, int Options>
+  requires(Mode != Eigen::Projective)
+RealVector<Scalar> operator*(
+    const Eigen::Transform<Scalar, Dim, Mode, Options>& lhs,
+    const std::type_identity_t<RealVector<Scalar>>& rhs) {
+  slp_assert(rhs.rows() == Dim);
+
+  return lhs.linear() * rhs + lhs.translation();
 }
 
 /// Matrix-scalar multiplication operator.

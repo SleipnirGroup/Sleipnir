@@ -226,11 +226,11 @@ void bind_complex_matrix(nb::module_& autodiff,
   for_each_type<ComplexScalar, RealScalar, const V&, const C&>([&]<typename T> {
     cls.def(
         "__mul__", [](const M& lhs, T rhs) { return lhs * unwrap_scalar(rhs); },
-        nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 7));
+        nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 8));
     cls.def(
         "__rmul__",
         [](const M& rhs, T lhs) { return unwrap_scalar(lhs) * rhs; },
-        nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 8));
+        nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 9));
     cls.def(
         "__truediv__",
         [](const M& lhs, T rhs) { return lhs / unwrap_scalar(rhs); },

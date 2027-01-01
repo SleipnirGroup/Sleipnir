@@ -82,19 +82,19 @@ Precondition:
 
   cls.def(
       "__mul__", [](const UQ& lhs, const UQ& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 16));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 17));
   cls.def(
       "__matmul__",
       [](const UQ& lhs, const UnitVector<double>& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 18));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 19));
   cls.def(
       "__matmul__",
       [](const UQ& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 17));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 18));
   cls.def(
       "__matmul__",
       [](const UQ& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 17));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 18));
   cls.def(
       "__eq__", [](const UQ& lhs, const UQ& rhs) { return lhs == rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 15));

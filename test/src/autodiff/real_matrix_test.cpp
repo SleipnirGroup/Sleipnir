@@ -12,6 +12,18 @@
 #include <tuple>
 
 #include <Eigen/Core>
+
+// GCC 14 reports the result of Eigen::Transform::inverse() as
+// maybe-uninitialized, but inverse() writes each block before reading it
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+#include <Eigen/Geometry>
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+
 #include <Eigen/SparseCore>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_template_test_macros.hpp>
@@ -468,6 +480,45 @@ TEMPLATE_TEST_CASE("RealMatrix - Sparse matrix multiplication", "[RealMatrix]",
 
   Eigen::SparseMatrix<T, Eigen::RowMajor> A_row_major = A;
   CHECK((A_row_major * B).value() == A_dense * B_dense);
+}
+
+TEMPLATE_TEST_CASE("RealMatrix - Eigen transform multiplication",
+                   "[RealMatrix]", SCALAR_TYPES) {
+  using T = TestType;
+
+  Eigen::Vector2<T> p2_value{T(3), T(-4)};
+  slp::RealVector<T> p2{p2_value};
+
+  Eigen::Vector3<T> p3_value{T(1), T(2), T(3)};
+  slp::RealVector<T> p3{p3_value};
+
+  // 2D isometry with 90° rotation and translation
+  Eigen::Transform<T, 2, Eigen::Isometry> isometry{Eigen::Matrix3<T>{
+      {T(0), T(-1), T(5)}, {T(1), T(0), T(6)}, {T(0), T(0), T(1)}}};
+  CHECK((isometry * p2).value() == isometry * p2_value);
+  CHECK((isometry * p2.block(0, 0, 2, 1)).value() == isometry * p2_value);
+  CHECK((isometry.inverse() * p2).value() == isometry.inverse() * p2_value);
+
+  // 2D affine transform with scale, shear, and translation
+  Eigen::Transform<T, 2, Eigen::Affine> affine{Eigen::Matrix3<T>{
+      {T(2), T(1), T(5)}, {T(0), T(3), T(6)}, {T(0), T(0), T(1)}}};
+  CHECK((affine * p2).value() == affine * p2_value);
+  CHECK((affine * p2.block(0, 0, 2, 1)).value() == affine * p2_value);
+
+  // 2D compact affine transform
+  Eigen::Transform<T, 2, Eigen::AffineCompact> affine_compact{affine};
+  CHECK((affine_compact * p2).value() == affine_compact * p2_value);
+  CHECK((affine_compact * p2.block(0, 0, 2, 1)).value() ==
+        affine_compact * p2_value);
+
+  // 3D isometry with 90° rotation and translation
+  Eigen::Transform<T, 3, Eigen::Isometry> isometry3{
+      Eigen::Matrix4<T>{{T(0), T(-1), T(0), T(5)},
+                        {T(1), T(0), T(0), T(6)},
+                        {T(0), T(0), T(1), T(7)},
+                        {T(0), T(0), T(0), T(1)}}};
+  CHECK((isometry3 * p3).value() == isometry3 * p3_value);
+  CHECK((isometry3 * p3.block(0, 0, 3, 1)).value() == isometry3 * p3_value);
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - Compound assignment operators", "[RealMatrix]",
