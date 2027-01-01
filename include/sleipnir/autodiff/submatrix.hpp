@@ -637,7 +637,7 @@ class Submatrix : public detail::SleipnirBase {
     return Matrix<Element, Rows, Cols>{*this}.squared_norm();
   }
 
-  /// Returns the norm of the submatrix, the square root of squared_norm().
+  /// Returns the 2-norm of a vector or the Frobenius norm of a matrix.
   ///
   /// The norm isn't differentiable at zero. For constraints and costs that can
   /// reach zero norm, use squared_norm().

@@ -685,12 +685,12 @@ TEMPLATE_TEST_CASE("ComplexMatrix - trace()", "[ComplexMatrix]",
 
   CHECK(A.trace().value() == T(15) * u);
 
+  // 1x1
+  CHECK(A.block(2, 0, 1, 1).trace().value() == T(7) * u);
+
   // Block
   CHECK(A[slp::range(1, 3), slp::range(1, 3)].trace().value() == T(14) * u);
   CHECK(A.block(0, 1, 2, 2).trace().value() == T(8) * u);
-
-  // 1x1
-  CHECK(A.block(2, 0, 1, 1).trace().value() == T(7) * u);
 }
 
 TEMPLATE_TEST_CASE("ComplexMatrix - norm() and squared_norm()",
@@ -700,8 +700,12 @@ TEMPLATE_TEST_CASE("ComplexMatrix - norm() and squared_norm()",
 
   const C u{T(1), T(-1)};
 
-  // Vector
   slp::ComplexVector<T> v{scaled<T>(Eigen::Vector3<T>{T(2), T(-3), T(6)}, u)};
+
+  // 1x1
+  CHECK(v.block(1, 0, 1, 1).norm().value() == std::hypot(T(-3), T(3)));
+
+  // Vector
   CHECK(v.squared_norm().value() == T(98));
   CHECK(v.norm().value() == std::sqrt(T(98)));
 

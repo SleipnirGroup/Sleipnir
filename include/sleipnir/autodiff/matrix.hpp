@@ -1047,13 +1047,26 @@ class Matrix : public detail::MatrixStorage<Element_> {
     return result;
   }
 
-  /// Returns the norm of the matrix, the square root of squared_norm().
+  /// Returns the 2-norm of a vector or the Frobenius norm of a matrix.
   ///
   /// The norm isn't differentiable at zero. For constraints and costs that can
   /// reach zero norm, use squared_norm().
   ///
   /// @return The norm of the matrix.
-  Real<Scalar> norm() const { return slp::sqrt(squared_norm()); }
+  Real<Scalar> norm() const {
+    if (size() == 1) {
+      return slp::abs(m_storage[0]);
+    }
+    if constexpr (!detail::is_complex<Element>) {
+      if (size() == 2) {
+        return slp::hypot(m_storage[0], m_storage[1]);
+      } else if (size() == 3) {
+        return slp::hypot(m_storage[0], m_storage[1], m_storage[2]);
+      }
+    }
+
+    return slp::sqrt(squared_norm());
+  }
 
   /// Returns the dot product with another vector.
   ///
