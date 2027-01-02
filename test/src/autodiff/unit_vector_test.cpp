@@ -102,6 +102,8 @@ TEMPLATE_TEST_CASE("UnitVector - Values and operators", "[UnitVector]",
   CHECK_THAT((A * n).value(), WithinAbs(A * n_value, tolerance));
   CHECK_THAT((slp::RealMatrix<T>{A} * n).value(),
              WithinAbs(A * n_value, tolerance));
+  CHECK_THAT((n_value.asDiagonal() * n).value(),
+             WithinAbs(n_value.asDiagonal() * n_value, tolerance));
   CHECK_THAT((T(2) * n).value(), WithinAbs(T(2) * n_value, tolerance));
   CHECK_THAT((n * T(2)).value(), WithinAbs(T(2) * n_value, tolerance));
   CHECK_THAT((s * n).value(), WithinAbs(T(2) * n_value, tolerance));

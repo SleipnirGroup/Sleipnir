@@ -14,6 +14,7 @@
 #include <Eigen/Core>
 #include <gch/small_vector.hpp>
 
+#include "sleipnir/autodiff/detail/entry.hpp"
 #include "sleipnir/autodiff/detail/expression.hpp"
 #include "sleipnir/autodiff/detail/expression_functions.hpp"
 #include "sleipnir/autodiff/detail/expression_graph.hpp"
@@ -852,7 +853,7 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
   for (int row = 0; row < rhs.rows(); ++row) {
     for (int col = 0; col < rhs.cols(); ++col) {
       // Make right-hand side zero
-      constraints.emplace_back(lhs - rhs[row, col]);
+      constraints.emplace_back(lhs - detail::entry(rhs, row, col));
     }
   }
 
@@ -869,7 +870,7 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
   for (int row = 0; row < lhs.rows(); ++row) {
     for (int col = 0; col < lhs.cols(); ++col) {
       // Make right-hand side zero
-      constraints.emplace_back(lhs[row, col] - rhs);
+      constraints.emplace_back(detail::entry(lhs, row, col) - rhs);
     }
   }
 
@@ -888,7 +889,8 @@ auto make_constraints(LHS&& lhs, RHS&& rhs) {
   for (int row = 0; row < lhs.rows(); ++row) {
     for (int col = 0; col < lhs.cols(); ++col) {
       // Make right-hand side zero
-      constraints.emplace_back(lhs[row, col] - rhs[row, col]);
+      constraints.emplace_back(detail::entry(lhs, row, col) -
+                               detail::entry(rhs, row, col));
     }
   }
 

@@ -374,7 +374,7 @@ UnitVector<Scalar> operator+(const UnitVector<Scalar>& v) {
 /// @param rhs Operator right-hand side.
 /// @return The product.
 template <typename Scalar, typename LHS>
-  requires(EigenRealMatrixLike<LHS> || SleipnirRealMatrixLike<LHS, Scalar> ||
+  requires(detail::RealMatrixOperand<LHS, Scalar> ||
            (RealScalarLike<LHS> && !SleipnirType<LHS>))
 auto operator*(const LHS& lhs, const UnitVector<Scalar>& rhs) {
   return lhs * RealVector<Scalar>{rhs};

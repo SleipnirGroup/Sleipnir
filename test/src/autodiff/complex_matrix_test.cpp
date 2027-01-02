@@ -616,6 +616,37 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Sparse matrix multiplication",
         B_dense.transpose() * R_dense.template cast<C>());
 }
 
+TEMPLATE_TEST_CASE("ComplexMatrix - Diagonal matrix multiplication",
+                   "[ComplexMatrix]", FLOATING_POINT_SCALAR_TYPES) {
+  using T = TestType;
+  using C = std::complex<T>;
+
+  Eigen::Vector3<C> d{C{T(2), T(1)}, C{T(0), T(-3)}, C{T(4), T(0)}};
+  Eigen::Matrix3<C> D_dense = d.asDiagonal();
+
+  Eigen::Matrix<C, 3, 2> B_dense{{C{T(1), T(0)}, C{T(2), T(1)}},
+                                 {C{T(3), T(-2)}, C{T(4), T(0)}},
+                                 {C{T(0), T(5)}, C{T(6), T(0)}}};
+  slp::ComplexMatrix<T> B{B_dense};
+
+  CHECK((d.asDiagonal() * B).value() == D_dense * B_dense);
+  CHECK((B.T() * d.asDiagonal()).value() == B_dense.transpose() * D_dense);
+  CHECK((d.asDiagonal() * B.col(0)).value() == D_dense * B_dense.col(0));
+
+  // Real diagonal matrices
+  Eigen::Vector3<T> r{T(2), T(-3), T(4)};
+  Eigen::Matrix3<C> R_dense = r.template cast<C>().asDiagonal();
+  CHECK((r.asDiagonal() * B).value() == R_dense * B_dense);
+  CHECK((B.T() * r.asDiagonal()).value() == B_dense.transpose() * R_dense);
+
+  // Complex diagonal matrix and real autodiff matrix
+  Eigen::Matrix<T, 3, 2> A_dense{{T(1), T(2)}, {T(3), T(4)}, {T(5), T(6)}};
+  slp::RealMatrix<T> A{A_dense};
+  CHECK((d.asDiagonal() * A).value() == D_dense * A_dense.template cast<C>());
+  CHECK((A.T() * d.asDiagonal()).value() ==
+        A_dense.transpose().template cast<C>() * D_dense);
+}
+
 TEMPLATE_TEST_CASE("ComplexMatrix - Compound assignment operators",
                    "[ComplexMatrix]", FLOATING_POINT_SCALAR_TYPES) {
   using T = TestType;
@@ -628,6 +659,8 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Compound assignment operators",
   slp::ComplexMatrix<T> A1{{u}};
   slp::ComplexMatrix<T> A2{A_value};
   const slp::ComplexMatrix<T> B{A_value};
+  const Eigen::DiagonalMatrix<C, 2> D{C{T(2), T(1)}, C{T(0), T(3)}};
+  const Eigen::Matrix2<C> D_value = D;
   const C b{T(0), T(2)};
 
   // ComplexMatrix matrix-matrix operators
@@ -646,6 +679,24 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Compound assignment operators",
   CHECK(A2.value() == A_value);
   A2.block(0, 0, A2.rows(), A2.cols()) *= B;
   CHECK(A2.value() == A_value * A_value);
+  A2.set_value(A_value);
+
+  // ComplexMatrix-Eigen diagonal matrix operators
+  A2 += D;
+  CHECK(A2.value() == A_value + D_value);
+  A2 -= D;
+  CHECK(A2.value() == A_value);
+  A2 *= D;
+  CHECK(A2.value() == A_value * D_value);
+  A2.set_value(A_value);
+
+  // ComplexSubmatrix-Eigen diagonal matrix operators
+  A2.block(0, 0, A2.rows(), A2.cols()) += D;
+  CHECK(A2.value() == A_value + D_value);
+  A2.block(0, 0, A2.rows(), A2.cols()) -= D;
+  CHECK(A2.value() == A_value);
+  A2.block(0, 0, A2.rows(), A2.cols()) *= D;
+  CHECK(A2.value() == A_value * D_value);
   A2.set_value(A_value);
 
   // ComplexMatrix matrix-scalar operators
@@ -1099,6 +1150,19 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Complex and Eigen matrix operators",
   CHECK((Z_eigen - W).value() == Eigen::Matrix2<C>::Zero());
   CHECK((W * Z_eigen).value() == Z * Z);
   CHECK(bool{W == Z_eigen});
+
+  // Eigen diagonal matrices
+  const Eigen::DiagonalMatrix<T, 2> R{T(2), T(4)};
+  const Eigen::DiagonalMatrix<C, 2> D{C{T(1), T(1)}, C{T(0), T(3)}};
+  const Eigen::Matrix2<C> R_dense = Eigen::Matrix2<T>{R}.template cast<C>();
+  const Eigen::Matrix2<C> D_dense = D;
+  CHECK((R * z).value() == R_dense * w);
+  CHECK((z * D).value() == w * D_dense);
+  CHECK_THAT((D / z).value(), WithinRel(D_dense / w, T(4) * ε));
+  CHECK((W + D).value() == Z + D_dense);
+  CHECK((D + W).value() == D_dense + Z);
+  CHECK((W - R).value() == Z - R_dense);
+  CHECK((R - W).value() == R_dense - Z);
 }
 
 TEMPLATE_TEST_CASE("ComplexMatrix - Equality constraint", "[ComplexMatrix]",
@@ -1223,6 +1287,14 @@ TEMPLATE_TEST_CASE("ComplexMatrix - Equality constraint", "[ComplexMatrix]",
   CHECK((v == V).constraints.size() == 4);
   CHECK((V == C{T(0), T(0)}).constraints.size() == 4);
   CHECK((V == V.conj().conj()).constraints.size() == 4);
+
+  // A diagonal matrix's off-diagonal entries are zero
+  const Eigen::DiagonalMatrix<C, 2> D{C{T(1), T(1)}, C{T(2), T(0)}};
+  const slp::ComplexMatrix<T> D_dense{D};
+  const slp::ComplexMatrix<T> ones = slp::ComplexMatrix<T>::one(2, 2);
+  CHECK(bool{D_dense == D});
+  CHECK(bool{D == D_dense});
+  CHECK(!bool{D_dense + ones == D});
 }
 
 TEMPLATE_TEST_CASE("ComplexMatrix - cwise_transform() free function",

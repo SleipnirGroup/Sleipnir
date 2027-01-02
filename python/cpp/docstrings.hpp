@@ -1162,7 +1162,7 @@ Args:
     values: The matrix.
 
 Template Args:
-    T: Eigen dense or sparse matrix type.
+    T: Eigen dense, sparse, or diagonal matrix type.
 
 Precondition:
     The dimensions match the compile-time shape.
@@ -6400,22 +6400,6 @@ Template Args:
 
 Returns:
     The elements.
-
-)doc";
-
-constexpr char mkd_doc_slp_detail_entry[] =
-R"doc(Returns entry (row, col) of a matrix operand.
-
-Args:
-    m: The matrix operand.
-    row: The entry's row.
-    col: The entry's column.
-
-Template Args:
-    T: Matrix operand type.
-
-Returns:
-    The entry.
 
 )doc";
 
