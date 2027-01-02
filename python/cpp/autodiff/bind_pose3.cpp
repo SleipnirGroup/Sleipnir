@@ -63,15 +63,15 @@ Args:
 
   cls.def(
       "__mul__", [](const P& lhs, const P& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 10));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 11));
   cls.def(
       "__matmul__",
       [](const P& lhs, const RealMatrix<double>& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 11));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 12));
   cls.def(
       "__matmul__",
       [](const P& lhs, const Eigen::MatrixXd& rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 11));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 12));
   cls.def(
       "__eq__", [](const P& lhs, const P& rhs) { return lhs == rhs; },
       nb::is_operator(), "rhs"_a, DOC(slp, operator, eq, 9));

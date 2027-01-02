@@ -249,13 +249,13 @@ void bind_real_submatrix(nb::module_& autodiff,
       [](const Submatrix<RealMatrix<double>>& lhs, ComplexScalar rhs) {
         return lhs * rhs.value;
       },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 7));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 8));
   cls.def(
       "__rmul__",
       [](const Submatrix<RealMatrix<double>>& rhs, ComplexScalar lhs) {
         return lhs.value * rhs;
       },
-      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 8));
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 9));
   cls.def(
       "__truediv__",
       [](const Submatrix<RealMatrix<double>>& lhs, ComplexScalar rhs) {

@@ -7841,24 +7841,30 @@ Precondition:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_5[] =
-R"doc(Matrix-scalar multiplication operator.
+R"doc(Transforms a point.
+
+Projective transforms aren't supported.
 
 Args:
-    lhs: Operator left-hand side.
-    rhs: Operator right-hand side.
+    lhs: The transform.
+    rhs: The point.
 
 Template Args:
-    LHS: Operator left-hand side type.
-    RHS: Operator right-hand side type.
     Scalar: Scalar type.
+    Dim: The transform's dimension.
+    Mode: The transform's mode.
+    Options: The transform's storage options.
 
 Returns:
-    Result of multiplication.
+    The transformed point.
+
+Precondition:
+    rhs has as many rows as the transform's dimension.
 
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_6[] =
-R"doc(Scalar-matrix multiplication operator.
+R"doc(Matrix-scalar multiplication operator.
 
 Args:
     lhs: Operator left-hand side.
@@ -7875,23 +7881,6 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_7[] =
-R"doc(Matrix-scalar multiplication operator.
-
-Args:
-    lhs: Operator left-hand side.
-    rhs: Operator right-hand side.
-
-Template Args:
-    LHS: Operator left-hand side type.
-    RHS: Operator right-hand side type.
-    Scalar: Scalar type.
-
-Returns:
-    Result of multiplication.
-
-)doc";
-
-constexpr char mkd_doc_slp_operator_mul_8[] =
 R"doc(Scalar-matrix multiplication operator.
 
 Args:
@@ -7908,7 +7897,41 @@ Returns:
 
 )doc";
 
+constexpr char mkd_doc_slp_operator_mul_8[] =
+R"doc(Matrix-scalar multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
 constexpr char mkd_doc_slp_operator_mul_9[] =
+R"doc(Scalar-matrix multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Template Args:
+    LHS: Operator left-hand side type.
+    RHS: Operator right-hand side type.
+    Scalar: Scalar type.
+
+Returns:
+    Result of multiplication.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_10[] =
 R"doc(Transforms a 2D point.
 
 The result is Rp + t, where p is the point, and R and t are the pose's
@@ -7926,7 +7949,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_10[] =
+constexpr char mkd_doc_slp_operator_mul_11[] =
 R"doc(Composes two poses.
 
 lhs * rhs transforms by rhs, then by lhs. If rhs is a pose in lhs's
@@ -7941,7 +7964,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_11[] =
+constexpr char mkd_doc_slp_operator_mul_12[] =
 R"doc(Transforms a 3D point.
 
 The result is Rp + t, where p is the point, and R and t are the pose's
@@ -7959,7 +7982,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_12[] =
+constexpr char mkd_doc_slp_operator_mul_13[] =
 R"doc(Composes two poses.
 
 lhs * rhs transforms by rhs, then by lhs. If rhs is a pose in lhs's
@@ -7974,7 +7997,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_13[] =
+constexpr char mkd_doc_slp_operator_mul_14[] =
 R"doc(Composes two rotations with complex multiplication.
 
 lhs * rhs rotates by rhs, then by lhs, so the angles add.
@@ -7988,7 +8011,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_14[] =
+constexpr char mkd_doc_slp_operator_mul_15[] =
 R"doc(Rotates a 2D vector.
 
 Args:
@@ -8003,7 +8026,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_15[] =
+constexpr char mkd_doc_slp_operator_mul_16[] =
 R"doc(Rotates a 2D unit vector.
 
 Args:
@@ -8018,7 +8041,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_16[] =
+constexpr char mkd_doc_slp_operator_mul_17[] =
 R"doc(Composes two rotations with the Hamilton product.
 
 lhs * rhs rotates by rhs, then by lhs.
@@ -8032,7 +8055,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_17[] =
+constexpr char mkd_doc_slp_operator_mul_18[] =
 R"doc(Rotates a 3D vector.
 
 Args:
@@ -8047,7 +8070,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_18[] =
+constexpr char mkd_doc_slp_operator_mul_19[] =
 R"doc(Rotates a 3D unit vector.
 
 Args:
@@ -8062,7 +8085,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_19[] =
+constexpr char mkd_doc_slp_operator_mul_20[] =
 R"doc(Transforms a 2D point.
 
 The result is sRp + t, where p is the point, and s, R, and t are the
@@ -8080,7 +8103,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_20[] =
+constexpr char mkd_doc_slp_operator_mul_21[] =
 R"doc(Composes two similarity transforms.
 
 lhs * rhs transforms by rhs, then by lhs. If rhs is a similarity
@@ -8096,7 +8119,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_21[] =
+constexpr char mkd_doc_slp_operator_mul_22[] =
 R"doc(Transforms a 3D point.
 
 The result is sRp + t, where p is the point, and s, R, and t are the
@@ -8114,7 +8137,7 @@ Precondition:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_22[] =
+constexpr char mkd_doc_slp_operator_mul_23[] =
 R"doc(Composes two similarity transforms.
 
 lhs * rhs transforms by rhs, then by lhs. If rhs is a similarity
@@ -8130,24 +8153,12 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_23[] =
+constexpr char mkd_doc_slp_operator_mul_24[] =
 R"doc(Scales a similarity twist.
 
 Args:
     lhs: The similarity twist.
     rhs: The factor.
-
-Returns:
-    The scaled similarity twist.
-
-)doc";
-
-constexpr char mkd_doc_slp_operator_mul_24[] =
-R"doc(Scales a similarity twist.
-
-Args:
-    lhs: The factor.
-    rhs: The similarity twist.
 
 Returns:
     The scaled similarity twist.
@@ -8158,6 +8169,18 @@ constexpr char mkd_doc_slp_operator_mul_25[] =
 R"doc(Scales a similarity twist.
 
 Args:
+    lhs: The factor.
+    rhs: The similarity twist.
+
+Returns:
+    The scaled similarity twist.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_26[] =
+R"doc(Scales a similarity twist.
+
+Args:
     lhs: The similarity twist.
     rhs: The factor.
 
@@ -8166,7 +8189,7 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_26[] =
+constexpr char mkd_doc_slp_operator_mul_27[] =
 R"doc(Scales a similarity twist.
 
 Args:
@@ -8178,24 +8201,12 @@ Returns:
 
 )doc";
 
-constexpr char mkd_doc_slp_operator_mul_27[] =
+constexpr char mkd_doc_slp_operator_mul_28[] =
 R"doc(Scales a twist.
 
 Args:
     lhs: The twist.
     rhs: The factor.
-
-Returns:
-    The scaled twist.
-
-)doc";
-
-constexpr char mkd_doc_slp_operator_mul_28[] =
-R"doc(Scales a twist.
-
-Args:
-    lhs: The factor.
-    rhs: The twist.
 
 Returns:
     The scaled twist.
@@ -8206,8 +8217,8 @@ constexpr char mkd_doc_slp_operator_mul_29[] =
 R"doc(Scales a twist.
 
 Args:
-    lhs: The twist.
-    rhs: The factor.
+    lhs: The factor.
+    rhs: The twist.
 
 Returns:
     The scaled twist.
@@ -8218,8 +8229,8 @@ constexpr char mkd_doc_slp_operator_mul_30[] =
 R"doc(Scales a twist.
 
 Args:
-    lhs: The factor.
-    rhs: The twist.
+    lhs: The twist.
+    rhs: The factor.
 
 Returns:
     The scaled twist.
@@ -8227,14 +8238,14 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_31[] =
-R"doc(Multiplication operator.
+R"doc(Scales a twist.
 
 Args:
-    lhs: Operator left-hand side.
-    rhs: Operator right-hand side.
+    lhs: The factor.
+    rhs: The twist.
 
 Returns:
-    The product.
+    The scaled twist.
 
 )doc";
 
@@ -8263,6 +8274,18 @@ Returns:
 )doc";
 
 constexpr char mkd_doc_slp_operator_mul_34[] =
+R"doc(Multiplication operator.
+
+Args:
+    lhs: Operator left-hand side.
+    rhs: Operator right-hand side.
+
+Returns:
+    The product.
+
+)doc";
+
+constexpr char mkd_doc_slp_operator_mul_35[] =
 R"doc(Multiplication operator.
 
 Args:

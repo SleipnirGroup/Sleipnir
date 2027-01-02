@@ -241,15 +241,15 @@ void bind_real(nb::module_& autodiff, nb::class_<Real<double>>& cls) {
   cls.def(
       "__mul__",
       [](const Real<double>& lhs, Eigen::MatrixXcd rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 8));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 9));
   cls.def(
       "__imul__",
       [](const Real<double>& lhs, Eigen::MatrixXcd rhs) { return lhs * rhs; },
-      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 8));
+      nb::is_operator(), "rhs"_a, DOC(slp, operator, mul, 9));
   cls.def(
       "__rmul__",
       [](const Real<double>& rhs, Eigen::MatrixXcd lhs) { return lhs * rhs; },
-      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 7));
+      nb::is_operator(), "lhs"_a, DOC(slp, operator, mul, 8));
   cls.def(
       "__rtruediv__",
       [](const Real<double>& rhs, Eigen::MatrixXcd lhs) { return lhs / rhs; },
