@@ -482,6 +482,41 @@ TEMPLATE_TEST_CASE("RealMatrix - Sparse matrix multiplication", "[RealMatrix]",
   CHECK((A_row_major * B).value() == A_dense * B_dense);
 }
 
+TEMPLATE_TEST_CASE("RealMatrix - Diagonal matrix multiplication",
+                   "[RealMatrix]", SCALAR_TYPES) {
+  using T = TestType;
+
+  Eigen::Vector3<T> d{T(2), T(-3), T(4)};
+  Eigen::Matrix<T, 3, 3> D_dense{
+      {T(2), T(0), T(0)}, {T(0), T(-3), T(0)}, {T(0), T(0), T(4)}};
+
+  Eigen::Matrix<T, 3, 2> B_dense{{T(1), T(2)}, {T(3), T(4)}, {T(5), T(6)}};
+  slp::RealMatrix<T> B{B_dense};
+
+  // Diagonal expression
+  CHECK((d.asDiagonal() * B).value() == D_dense * B_dense);
+  CHECK((B.T() * d.asDiagonal()).value() == B_dense.transpose() * D_dense);
+  CHECK((d.asDiagonal() * B.col(0)).value() == D_dense * B_dense.col(0));
+  CHECK(((D_dense * d).asDiagonal() * B).value() ==
+        D_dense * D_dense * B_dense);
+
+  // Eigen::DiagonalMatrix
+  Eigen::DiagonalMatrix<T, 3> D{d};
+  CHECK((D * B).value() == D_dense * B_dense);
+  CHECK((B.T() * D).value() == B_dense.transpose() * D_dense);
+
+  // Diagonal matrix of Reals
+  Eigen::Vector3<slp::Real<T>> d_real{slp::Real{T(2)}, slp::Real{T(-3)},
+                                      slp::Real{T(4)}};
+  CHECK((d_real.asDiagonal() * B).value() == D_dense * B_dense);
+  CHECK((B.T() * d_real.asDiagonal()).value() == B_dense.transpose() * D_dense);
+
+  // Vectors stay vectors
+  slp::RealVector<T> v{B_dense.col(0)};
+  STATIC_CHECK(std::same_as<decltype(d.asDiagonal() * v), slp::RealVector<T>>);
+  CHECK((d.asDiagonal() * v).value() == D_dense * B_dense.col(0));
+}
+
 TEMPLATE_TEST_CASE("RealMatrix - Eigen transform multiplication",
                    "[RealMatrix]", SCALAR_TYPES) {
   using T = TestType;
@@ -528,6 +563,7 @@ TEMPLATE_TEST_CASE("RealMatrix - Compound assignment operators", "[RealMatrix]",
   slp::RealMatrix<T> A1{{T(1)}};
   slp::RealMatrix<T> A2{{T(1), T(2)}, {T(3), T(4)}};
   const slp::RealMatrix<T> B{{T(1), T(2)}, {T(3), T(4)}};
+  const Eigen::DiagonalMatrix<T, 2> D{T(2), T(3)};
   const T b{2};
 
   // RealMatrix matrix-matrix operators
@@ -546,6 +582,24 @@ TEMPLATE_TEST_CASE("RealMatrix - Compound assignment operators", "[RealMatrix]",
   CHECK(A2.value() == Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
   A2.block(0, 0, A2.rows(), A2.cols()) *= B;
   CHECK(A2.value() == Eigen::Matrix2<T>{{T(7), T(10)}, {T(15), T(22)}});
+  A2.set_value(Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
+
+  // RealMatrix-Eigen diagonal matrix operators
+  A2 += D;
+  CHECK(A2.value() == Eigen::Matrix2<T>{{T(3), T(2)}, {T(3), T(7)}});
+  A2 -= D;
+  CHECK(A2.value() == Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
+  A2 *= D;
+  CHECK(A2.value() == Eigen::Matrix2<T>{{T(2), T(6)}, {T(6), T(12)}});
+  A2.set_value(Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
+
+  // RealSubmatrix-Eigen diagonal matrix operators
+  A2.block(0, 0, A2.rows(), A2.cols()) += D;
+  CHECK(A2.value() == Eigen::Matrix2<T>{{T(3), T(2)}, {T(3), T(7)}});
+  A2.block(0, 0, A2.rows(), A2.cols()) -= D;
+  CHECK(A2.value() == Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
+  A2.block(0, 0, A2.rows(), A2.cols()) *= D;
+  CHECK(A2.value() == Eigen::Matrix2<T>{{T(2), T(6)}, {T(6), T(12)}});
   A2.set_value(Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
 
   // RealMatrix matrix-scalar operators
@@ -919,6 +973,17 @@ TEMPLATE_TEST_CASE("RealMatrix - Real and Eigen matrix operators",
   CHECK((x * (A * A)).value() ==
         Eigen::Matrix2<T>{{T(14), T(20)}, {T(30), T(44)}});
   CHECK(((A + A) / x).value() == Eigen::Matrix2<T>{{T(1), T(2)}, {T(3), T(4)}});
+
+  // Eigen diagonal matrices
+  const Eigen::DiagonalMatrix<T, 2> D{T(2), T(4)};
+  const slp::RealMatrix<T> B{A};
+  CHECK((D * x).value() == Eigen::Matrix2<T>{{T(4), T(0)}, {T(0), T(8)}});
+  CHECK((x * D).value() == Eigen::Matrix2<T>{{T(4), T(0)}, {T(0), T(8)}});
+  CHECK((D / x).value() == Eigen::Matrix2<T>{{T(1), T(0)}, {T(0), T(2)}});
+  CHECK((B + D).value() == Eigen::Matrix2<T>{{T(3), T(2)}, {T(3), T(8)}});
+  CHECK((D + B).value() == Eigen::Matrix2<T>{{T(3), T(2)}, {T(3), T(8)}});
+  CHECK((B - D).value() == Eigen::Matrix2<T>{{T(-1), T(2)}, {T(3), T(0)}});
+  CHECK((D - B).value() == Eigen::Matrix2<T>{{T(1), T(-2)}, {T(-3), T(0)}});
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - Equality constraint", "[RealMatrix]",
@@ -987,6 +1052,24 @@ TEMPLATE_TEST_CASE("RealMatrix - Equality constraint", "[RealMatrix]",
     CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) ==
                Eigen::MatrixX<T>{{rhs}}} == (lhs == rhs));
   }
+
+  // Eigen::DiagonalMatrix<T, 1>-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{lhs}}} ==
+               slp::RealMatrix<T>{{rhs}}} == (lhs == rhs));
+  }
+
+  // RealMatrix-Eigen::DiagonalMatrix<T, 1>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} ==
+               Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{rhs}}}} ==
+          (lhs == rhs));
+  }
+
+  // A diagonal matrix's off-diagonal entries are zero
+  const Eigen::DiagonalMatrix<T, 2> D{T(1), T(2)};
+  CHECK(bool{slp::RealMatrix<T>{{T(1), T(0)}, {T(0), T(2)}} == D});
+  CHECK(!bool{slp::RealMatrix<T>{{T(1), T(3)}, {T(0), T(2)}} == D});
 }
 
 // The solver treats a < constraint the same as a <= constraint, but the
@@ -1105,6 +1188,39 @@ TEMPLATE_TEST_CASE("RealMatrix - Inequality constraint", "[RealMatrix]",
     CHECK(bool{slp::RealMatrix<T>{{lhs}}.block(0, 0, 1, 1) >=
                Eigen::MatrixX<T>{{rhs}}} == (lhs >= rhs));
   }
+
+  // Eigen::DiagonalMatrix<T, 1>-RealMatrix
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{lhs}}} <
+               slp::RealMatrix<T>{{rhs}}} == (lhs < rhs));
+    CHECK(bool{Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{lhs}}} <=
+               slp::RealMatrix<T>{{rhs}}} == (lhs <= rhs));
+    CHECK(bool{Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{lhs}}} >
+               slp::RealMatrix<T>{{rhs}}} == (lhs > rhs));
+    CHECK(bool{Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{lhs}}} >=
+               slp::RealMatrix<T>{{rhs}}} == (lhs >= rhs));
+  }
+
+  // RealMatrix-Eigen::DiagonalMatrix<T, 1>
+  for (const auto& [lhs, rhs] : args) {
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} <
+               Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{rhs}}}} ==
+          (lhs < rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} <=
+               Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{rhs}}}} ==
+          (lhs <= rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} >
+               Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{rhs}}}} ==
+          (lhs > rhs));
+    CHECK(bool{slp::RealMatrix<T>{{lhs}} >=
+               Eigen::DiagonalMatrix<T, 1>{Eigen::Vector<T, 1>{{rhs}}}} ==
+          (lhs >= rhs));
+  }
+
+  // A diagonal matrix's off-diagonal entries are zero
+  const Eigen::DiagonalMatrix<T, 2> D{T(1), T(2)};
+  CHECK(bool{slp::RealMatrix<T>{{T(1), T(0)}, {T(0), T(2)}} <= D});
+  CHECK(!bool{slp::RealMatrix<T>{{T(1), T(3)}, {T(0), T(2)}} <= D});
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - cwise_transform() free function",
@@ -1135,6 +1251,12 @@ TEMPLATE_TEST_CASE("RealMatrix - cwise_transform() free function",
   slp::RealMatrix<T> result4 = slp::cwise_transform(
       A.block(0, 0, 2, 2), B.block(0, 1, 2, 2), std::multiplies<>{});
   CHECK(result4.value() == Eigen::Matrix2<T>{{T(18), T(30)}, {T(60), T(78)}});
+
+  // RealSubmatrix-Eigen diagonal matrix
+  Eigen::DiagonalMatrix<T, 2> D{T(2), T(3)};
+  slp::RealMatrix<T> result5 =
+      slp::cwise_transform(A.block(0, 0, 2, 2), D, std::plus<>{});
+  CHECK(result5.value() == Eigen::Matrix2<T>{{T(4), T(3)}, {T(5), T(9)}});
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - block() free function", "[RealMatrix]",
@@ -1301,6 +1423,12 @@ TEMPLATE_TEST_CASE("RealMatrix - solve() free function", "[RealMatrix]",
                                  {T(-5), T(6), T(7), T(8), T(9)},
                                  {T(9), T(10), T(11), T(12), T(13)}},
               slp::RealMatrix<T>{{T(21)}, {T(22)}, {T(23)}});
+
+  // Eigen diagonal right-hand side
+  slp::RealMatrix<T> A{{T(1), T(2)}, {T(3), T(4)}};
+  Eigen::DiagonalMatrix<T, 2> D{T(5), T(6)};
+  CHECK(slp::solve(A, D).value() ==
+        slp::solve(A, slp::RealMatrix<T>{D}).value());
 }
 
 TEMPLATE_TEST_CASE("RealMatrix - Deduction", "[RealMatrix]", SCALAR_TYPES) {

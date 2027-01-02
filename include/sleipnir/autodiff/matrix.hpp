@@ -21,6 +21,7 @@
 #include <gch/small_vector.hpp>
 
 #include "sleipnir/autodiff/complex.hpp"
+#include "sleipnir/autodiff/detail/entry.hpp"
 #include "sleipnir/autodiff/detail/expression_graph.hpp"
 #include "sleipnir/autodiff/detail/matrix_storage.hpp"
 #include "sleipnir/autodiff/matrix_fwd.hpp"
@@ -459,7 +460,7 @@ class Matrix : public detail::MatrixStorage<Element_> {
 
   /// Constructs a complex Matrix from an Eigen matrix of complex constants.
   ///
-  /// @tparam T Eigen dense or sparse matrix type.
+  /// @tparam T Eigen dense, sparse, or diagonal matrix type.
   /// @param values The matrix.
   /// @pre The dimensions match the compile-time shape.
   template <typename T>
@@ -1544,6 +1545,22 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
         }
       }
     }
+  } else if constexpr (detail::EigenDiagonalMatrix<LHS>) {
+    // Scale the rows of rhs
+    const auto diagonal = lhs.diagonal().eval();
+    for (int i = 0; i < rhs.rows(); ++i) {
+      for (int j = 0; j < rhs.cols(); ++j) {
+        result[i, j] = diagonal[i] * rhs[i, j];
+      }
+    }
+  } else if constexpr (detail::EigenDiagonalMatrix<RHS>) {
+    // Scale the columns of lhs
+    const auto diagonal = rhs.diagonal().eval();
+    for (int i = 0; i < lhs.rows(); ++i) {
+      for (int j = 0; j < lhs.cols(); ++j) {
+        result[i, j] = lhs[i, j] * diagonal[j];
+      }
+    }
   } else {
     for (int i = 0; i < lhs.rows(); ++i) {
       for (int j = 0; j < rhs.cols(); ++j) {
@@ -1613,6 +1630,22 @@ Matrix<Complex<Scalar>, detail::rows_v<LHS>, detail::cols_v<RHS>> operator*(
         }
       }
     }
+  } else if constexpr (detail::EigenDiagonalMatrix<LHS>) {
+    // Scale the rows of rhs
+    const auto diagonal = lhs.diagonal().eval();
+    for (int i = 0; i < rhs.rows(); ++i) {
+      for (int j = 0; j < rhs.cols(); ++j) {
+        result[i, j] = diagonal[i] * rhs[i, j];
+      }
+    }
+  } else if constexpr (detail::EigenDiagonalMatrix<RHS>) {
+    // Scale the columns of lhs
+    const auto diagonal = rhs.diagonal().eval();
+    for (int i = 0; i < lhs.rows(); ++i) {
+      for (int j = 0; j < lhs.cols(); ++j) {
+        result[i, j] = lhs[i, j] * diagonal[j];
+      }
+    }
   } else {
     for (int i = 0; i < lhs.rows(); ++i) {
       for (int j = 0; j < rhs.cols(); ++j) {
@@ -1668,7 +1701,7 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator*(
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
-      result[row, col] = lhs[row, col] * rhs;
+      result[row, col] = detail::entry(lhs, row, col) * rhs;
     }
   }
 
@@ -1693,7 +1726,7 @@ Matrix<Real<Scalar>, detail::rows_v<RHS>, detail::cols_v<RHS>> operator*(
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
-      result[row, col] = rhs[row, col] * lhs;
+      result[row, col] = detail::entry(rhs, row, col) * lhs;
     }
   }
 
@@ -1760,7 +1793,7 @@ Matrix<Real<Scalar>, detail::rows_v<LHS>, detail::cols_v<LHS>> operator/(
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
-      result[row, col] = lhs[row, col] / rhs;
+      result[row, col] = detail::entry(lhs, row, col) / rhs;
     }
   }
 
@@ -1884,7 +1917,8 @@ auto operator+(const LHS& lhs, const RHS& rhs) {
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
-      result[row, col] = lhs[row, col] + rhs[row, col];
+      result[row, col] =
+          detail::entry(lhs, row, col) + detail::entry(rhs, row, col);
     }
   }
 
@@ -1948,7 +1982,8 @@ auto operator-(const LHS& lhs, const RHS& rhs) {
 
   for (int row = 0; row < result.rows(); ++row) {
     for (int col = 0; col < result.cols(); ++col) {
-      result[row, col] = lhs[row, col] - rhs[row, col];
+      result[row, col] =
+          detail::entry(lhs, row, col) - detail::entry(rhs, row, col);
     }
   }
 
